@@ -91,3 +91,28 @@ test('a student never loses answers and gets a result and a practice', async ({ 
   await page.getByRole('button', { name: 'Проверить' }).click();
   await expect(page.getByRole('button', { name: 'Дальше' })).toBeVisible();
 });
+
+test('a test that runs out of time offline is handed in once the connection is back', async ({ page, context, baseURL }) => {
+  await signInNewStudent(context, baseURL!);
+  await page.goto('/dashboard/start');
+  await page.getByText(/^Математика \+ Физика$/).first().click();
+  await page.getByRole('button', { name: /экспресс/i }).click();
+  await page.waitForURL(/\/exam\/[0-9a-f-]+$/);
+  const sessionId = page.url().split('/').pop()!;
+  await firstOption(page).click();
+  await expect.poll(() => answeredOnServer(sessionId)).toBe(1);
+
+  // Экспресс длится 50 минут: сдвигаем начало так, чтобы осталось несколько секунд.
+  await db.testSession.update({
+    where: { id: sessionId },
+    data: { startedAt: new Date(Date.now() - 50 * 60_000 + 8_000) },
+  });
+  await page.reload();
+  await expect(firstOption(page)).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByText(/время вышло/i).first()).toBeVisible({ timeout: 15_000 });
+  await context.setOffline(false);
+  await page.waitForURL(/\/review$/, { timeout: 40_000 });
+  const session = await db.testSession.findUniqueOrThrow({ where: { id: sessionId } });
+  expect(['completed', 'timed_out']).toContain(session.status);
+});

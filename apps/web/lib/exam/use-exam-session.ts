@@ -215,9 +215,12 @@ export function useExamSession(sessionId: string) {
    * device meanwhile. Without an answer from the server the local clock decides.
    */
   const confirmTimeUp = useCallback(async () => {
-    const fresh = await reload().catch(() => undefined)
-    return !fresh || (!fresh.isPaused && Number(fresh.timeRemaining ?? 0) <= 0)
-  }, [reload])
+    // Not reload(): when the request fails SWR resolves with the cached session and its old time.
+    const fresh = await fetchSession(sessionPath(sessionId)).catch(() => undefined)
+    if (!fresh) return true
+    void mutate(fresh, { revalidate: false })
+    return fresh.status !== "in_progress" || (!fresh.isPaused && Number(fresh.timeRemaining ?? 0) <= 0)
+  }, [mutate, sessionId])
 
   const selectAnswer = useCallback(
     (questionId: string, selectedIds: readonly string[]) => outbox.set(questionId, selectedIds),
