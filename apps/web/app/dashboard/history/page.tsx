@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { SessionStatusBadge } from "@/components/dashboard/data-display"
+import { DashboardError, SessionStatusBadge } from "@/components/dashboard/data-display"
 import { useAuth } from "@/lib/api/auth-context"
 import { localize, type Locale } from "@/lib/api/i18n"
 import type { ExamType, SessionListItem } from "@/lib/api/types"
@@ -42,7 +42,7 @@ export default function ExamHistoryPage() {
   const sessionsKey = `/tests/sessions?page=${page}&limit=20${
     examTypeId !== "all" ? `&examTypeId=${encodeURIComponent(examTypeId)}` : ""
   }`
-  const { data, isLoading } = useSWR<SessionsResponse>(sessionsKey)
+  const { data, error, isLoading, isValidating, mutate } = useSWR<SessionsResponse>(sessionsKey)
   const sessions = normalizeSessions(data)
   // API returns { total, page, limit } (no totalPages) — derive it so the last
   // exact-20-item page doesn't enable "Далее" into an empty page.
@@ -91,6 +91,8 @@ export default function ExamHistoryPage() {
         <CardContent className="p-0">
           {isLoading ? (
             <HistorySkeleton />
+          ) : error && !data ? (
+            <DashboardError title="Не удалось загрузить историю" retrying={isValidating} onRetry={() => void mutate()} />
           ) : sessions.length === 0 ? (
             <EmptyHistory />
           ) : (

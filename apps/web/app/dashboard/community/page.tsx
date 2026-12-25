@@ -32,7 +32,7 @@ export default function CommunityPage() {
       <PageHeader
         title={t("Сообщество", "Қауымдастық")}
         description={t(
-          "Задавайте вопросы, делитесь успехами и готовьтесь к ЕНТ вместе.",
+          "Задавай вопросы, делись успехами и готовься к ЕНТ вместе.",
           "Сұрақ қойыңыз, жетістіктеріңізбен бөлісіңіз және ҰБТ-ға бірге дайындалыңыз.",
         )}
         actions={
@@ -48,7 +48,7 @@ export default function CommunityPage() {
                 <MessageCircle className="size-4" aria-hidden="true" />
                 {t("Сообщения", "Хабарламалар")}
                 {unread > 0 && (
-                  <span className="rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-semibold leading-none text-accent-foreground tabular-nums">
+                  <span className="rounded-full bg-accent-solid px-1.5 py-0.5 text-xs font-semibold leading-none text-accent-foreground tabular-nums">
                     {unread > 99 ? "99+" : unread}
                   </span>
                 )}
@@ -77,7 +77,7 @@ export default function CommunityPage() {
           <MyProfileCard />
           <p className="px-1 text-xs leading-relaxed text-muted-foreground">
             {t(
-              "Уважайте собеседников. Не публикуйте чужие личные данные, спам и ответы на действующие экзамены.",
+              "Уважай собеседников. Не публикуй чужие личные данные, спам и ответы на действующие экзамены.",
               "Басқаларды құрметтеңіз. Жеке деректерді, спамды және өтіп жатқан емтихан жауаптарын жарияламаңыз.",
             )}
           </p>
@@ -109,7 +109,7 @@ function MyProfileCard() {
         <div className="min-w-0">
           <p className="truncate font-semibold">{personName(person)}</p>
           <p className="text-xs text-muted-foreground">
-            {t("Ваш профиль", "Сіздің профиліңіз")}
+            {t("Твой профиль", "Сіздің профиліңіз")}
           </p>
         </div>
       </Link>
@@ -122,7 +122,7 @@ function MyProfileCard() {
           ].map(([value, label]) => (
             <div key={String(label)}>
               <p className="text-lg font-semibold tabular-nums">{value}</p>
-              <p className="text-[11px] text-muted-foreground">{label}</p>
+              <p className="text-xs text-muted-foreground">{label}</p>
             </div>
           ))}
         </div>

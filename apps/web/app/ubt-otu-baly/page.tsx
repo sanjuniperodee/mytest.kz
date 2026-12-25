@@ -105,7 +105,7 @@ export default async function UbtOtuBalyPage() {
               ҚР ҒЖБМ деректері · {LATEST_YEAR}
             </p>
             <h1 className="mt-4 text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
-              ҰБТ өту балы — грантқа <span className="text-accent">ЖОО және мамандықтар</span> бойынша
+              ҰБТ өту балы — грантқа <span className="text-accent-strong">ЖОО және мамандықтар</span> бойынша
             </h1>
             <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">
               {LATEST_YEAR} жылы {universitiesCount} ЖОО-ға {programsCount} білім беру бағдарламаларының тобы бойынша{" "}

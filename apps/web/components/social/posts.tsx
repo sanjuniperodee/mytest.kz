@@ -100,7 +100,7 @@ export function Composer({
     } catch (e) {
       setPublishError(
         t(
-          "Не удалось подтвердить публикацию. Текст сохранён. Обновите ленту перед повторной отправкой.",
+          "Не удалось подтвердить публикацию. Текст сохранён. Обнови ленту перед повторной отправкой.",
           "Жарияланғанын растау мүмкін болмады. Мәтін сақталды. Қайта жібермес бұрын лентаны жаңартыңыз.",
         ),
       );
@@ -255,12 +255,12 @@ function TopicChip({ topicKey, isPublic }: { topicKey: string; isPublic?: boolea
     <div className="mt-1 flex flex-wrap items-center gap-1.5">
       <Link
         href={`/t/${encodeURIComponent(topicKey)}`}
-        className="inline-flex items-center rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent hover:bg-accent/15"
+        className="inline-flex items-center rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent-strong hover:bg-accent/15"
       >
         {label}
       </Link>
       {isPublic && (
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {t("открытый вопрос", "ашық сұрақ")}
         </span>
       )}
@@ -515,7 +515,7 @@ export function PostCard({
               aria-pressed={liked}
               className={cn(
                 "min-h-10 gap-1.5 rounded-full px-2 text-muted-foreground transition-colors duration-150 active:scale-95",
-                liked && "text-rose-500",
+                liked && "text-destructive",
               )}
               onClick={() => void toggleLike()}
             >
@@ -560,7 +560,7 @@ export function PostCard({
               aria-pressed={reposted}
               className={cn(
                 "min-h-10 gap-1.5 rounded-full px-2 text-muted-foreground transition-colors duration-150 active:scale-95",
-                reposted && "text-emerald-600",
+                reposted && "text-success",
               )}
               onClick={() => void toggleRepost()}
             >

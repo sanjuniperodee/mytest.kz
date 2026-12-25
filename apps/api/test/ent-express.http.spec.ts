@@ -149,6 +149,8 @@ function makePrisma(bank: BankQuestion[]) {
       create: jest.fn().mockImplementation(({ data }: any) =>
         Promise.resolve({ id: 'express-1', score: null, ...data }),
       ),
+      // Прошлых экспрессов у ученика нет.
+      findFirst: jest.fn().mockResolvedValue(null),
     },
     visitEvent: { findFirst: jest.fn().mockResolvedValue(null) },
   };
@@ -265,8 +267,12 @@ describe('ENT express — start', () => {
       ['math', 8],
       ['physics', 8],
     ]);
-    // Бесплатная попытка тратится так же, как у полного ЕНТ.
-    // (сервис оборачивает Tx-вариант и делегирует в assertAndConsumeAttempt).
+    // Первый экспресс — знакомство: бесплатная попытка остаётся на полный ЕНТ.
+    expect(access.assertAndConsumeAttempt).not.toHaveBeenCalled();
+
+    // Следующий тратит попытку так же, как полный ЕНТ.
+    prisma.testSession.findFirst.mockResolvedValue({ id: 'express-1' });
+    await service.startTest('user-1', 'tpl-ent', 'ru', ['profile-1', 'profile-2'], 'express');
     expect(access.assertAndConsumeAttempt).toHaveBeenCalledTimes(1);
   });
 

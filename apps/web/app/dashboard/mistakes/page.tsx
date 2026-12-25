@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import useSWR from "swr"
-import { ArrowRight, BookOpen, CheckCheck, Crown, Play, Target } from "lucide-react"
+import { ArrowRight, BookOpen, CheckCheck, Play, Target } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { MistakesPracticeDialog } from "@/components/dashboard/mistakes-practice-dialog"
@@ -11,7 +11,6 @@ import { useUiI18n } from "@/lib/i18n/ui"
 import { useAuth } from "@/lib/api/auth-context"
 import { usePremiumAccess } from "@/lib/api/monetization"
 import { localize } from "@/lib/api/i18n"
-import { recordFunnelEvent } from "@/lib/api/analytics"
 import type { MistakesSummary } from "@/lib/api/types"
 
 type PracticeScope = { examTypeId: string; subjectId?: string }
@@ -28,7 +27,6 @@ export default function MistakesPage() {
   const practiceTrigger = useRef<HTMLButtonElement | null>(null)
   const { can } = usePremiumAccess()
   const canPractice = can("mistakesPractice")
-  const canAi = can("aiCoach")
   const exams = data?.openByExam ?? []
   const subjects = [...(data?.openBySubject ?? [])].sort((a, b) => b.count - a.count)
   const selectedExam = exams.some(exam => exam.examTypeId === examFilter) ? examFilter : "all"
@@ -49,45 +47,42 @@ export default function MistakesPage() {
       <div>
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("Работа над ошибками", "Қателермен жұмыс")}</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">{t("Мои ошибки", "Менің қателерім")}</h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{t("Разберите сложные вопросы и закрепите то, что пока не получилось.", "Қиын сұрақтарды талдап, әлі меңгермеген тақырыптарды бекітіңіз.")}</p>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{t("Разбери сложные вопросы и закрепи то, что пока не получилось.", "Қиын сұрақтарды талдап, әлі меңгермеген тақырыптарды бекітіңіз.")}</p>
       </div>
       <Link href="/dashboard/history" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium hover:underline">{t("История пробных", "Сынақтар тарихы")}<ArrowRight className="size-4" /></Link>
     </header>
 
     {error && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm">
-      <p>{t("Не удалось обновить ошибки. Попробуйте загрузить их ещё раз.", "Қателерді жаңарту мүмкін болмады. Қайта жүктеп көріңіз.")}</p>
+      <p>{t("Не удалось обновить ошибки. Попробуй загрузить их ещё раз.", "Қателерді жаңарту мүмкін болмады. Қайта жүктеп көріңіз.")}</p>
       <Button variant="outline" size="sm" disabled={isValidating} onClick={() => { void mutate().catch(() => {}) }}>{t("Повторить загрузку", "Қайта жүктеу")}</Button>
     </div>}
 
     {isLoading ? <section aria-busy="true" aria-label={t("Загрузка ошибок", "Қателер жүктелуде")} className="space-y-5 rounded-xl border border-border bg-card p-6"><Skeleton className="h-7 w-2/3" /><Skeleton className="h-12 w-full" /><Skeleton className="h-11 w-44" /><Skeleton className="h-32 w-full" /></section> : data && total === 0 ? <section className="rounded-xl border border-border bg-card p-6 sm:p-8" data-testid="mistakes-empty">
       <span className="mb-4 flex size-11 items-center justify-center rounded-full bg-muted"><CheckCheck className="size-5 text-muted-foreground" /></span>
       <h2 className="text-xl font-semibold">{t("Сейчас нет открытых ошибок", "Қазір ашық қателер жоқ")}</h2>
-      <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">{t("После завершённого пробного здесь появятся вопросы, на которые вы ответили неверно. Если ошибки уже исправлены — можно проверить себя снова.", "Аяқталған сынақтан кейін қате жауап берген сұрақтар осында пайда болады. Қателер түзетілсе, өзіңізді қайта тексере аласыз.")}</p>
+      <p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">{t("После завершённого пробного здесь появятся вопросы с неверными ответами. Если ошибки уже исправлены — можно проверить себя снова.", "Аяқталған сынақтан кейін қате жауап берген сұрақтар осында пайда болады. Қателер түзетілсе, өзіңізді қайта тексере аласыз.")}</p>
       <Button asChild className="mt-5 h-auto min-h-11 whitespace-normal py-3"><Link href="/dashboard/exams">{t("Выбрать пробный", "Сынақты таңдау")}<ArrowRight className="size-4" /></Link></Button>
     </section> : data && <>
       <section className="overflow-hidden rounded-xl border border-border bg-card" data-testid="mistakes-next-step">
         <div className="grid md:grid-cols-[minmax(0,1fr)_220px]">
           <div className="min-w-0 p-5 sm:p-6">
             <p className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground"><Target className="size-4" />{t("С чего начать", "Неден бастау керек")}</p>
-            <h2 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{recommended ? localize(recommended.subjectName, locale, t("Разберите один предмет", "Бір пәнді талдаңыз")) : t("Вернитесь к сложным вопросам", "Қиын сұрақтарға оралыңыз")}</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{recommended ? t(`Здесь больше всего открытых ошибок: ${recommended.count}. Начните с разбора тем, затем проверьте себя в короткой тренировке.`, `Ашық қателер ең көп осы пәнде: ${recommended.count}. Тақырыптарды талдап, қысқа жаттығуда өзіңізді тексеріңіз.`) : t("Выберите экзамен и повторите вопросы из прошлых попыток.", "Емтиханды таңдап, өткен әрекеттердегі сұрақтарды қайталаңыз.")}</p>
+            <h2 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{recommended ? localize(recommended.subjectName, locale, t("Разбери один предмет", "Бір пәнді талдаңыз")) : t("Вернись к сложным вопросам", "Қиын сұрақтарға оралыңыз")}</h2>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{recommended ? t(`Здесь больше всего открытых ошибок: ${recommended.count}. Они возвращаются в тренировке дня, пока не запомнятся.`, `Ашық қателер ең көп осы пәнде: ${recommended.count}. Есте қалғанша күн жаттығуында қайталанып отырады.`) : t("Выбери экзамен и повтори вопросы из прошлых попыток.", "Емтиханды таңдап, өткен әрекеттердегі сұрақтарды қайталаңыз.")}</p>
             {recommended && <p className="mt-2 text-xs text-muted-foreground">{localize(recommended.examName, locale)}</p>}
             <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {recommended && <Button asChild className="h-auto min-h-11 whitespace-normal py-3"><Link href={subjectHref(recommended)}>{t("Разобрать предмет", "Пәнді талдау")}<ArrowRight className="size-4" /></Link></Button>}
+              <Button asChild className="h-auto min-h-11 whitespace-normal py-3"><Link href="/dashboard/practice">{t("Тренировка дня", "Күн жаттығуы")}<ArrowRight className="size-4" /></Link></Button>
+              {recommended && <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal py-3"><Link href={subjectHref(recommended)}>{t("Посмотреть ошибки", "Қателерді көру")}<ArrowRight className="size-4" /></Link></Button>}
               {canPractice && exams[0] && <Button variant="outline" disabled={Boolean(error)} className="h-auto min-h-11 whitespace-normal py-3" onClick={event => openPractice({examTypeId: recommended?.examTypeId ?? exams[0].examTypeId, subjectId: recommended?.subjectId}, event.currentTarget)}><Play className="size-4" />{t("Настроить тренировку", "Жаттығуды баптау")}</Button>}
             </div>
           </div>
           <dl className="grid grid-cols-2 gap-4 border-t border-border bg-muted/30 p-5 sm:p-6 md:grid-cols-1 md:content-center md:border-l md:border-t-0">
-            <div><dt className="text-xs text-muted-foreground">{t("Ошибок в работе", "Түзетілмеген қателер")}</dt><dd className="mt-1 text-3xl font-semibold tabular-nums">{total}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">{t("Предметов с ошибками", "Қате бар пәндер")}</dt><dd className="mt-1 text-3xl font-semibold tabular-nums">{subjects.length}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{t("Ошибок в работе", "Түзетілмеген қателер")}</dt><dd className="mt-1 text-3xl font-semibold">{total}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{t("Предметов с ошибками", "Қате бар пәндер")}</dt><dd className="mt-1 text-3xl font-semibold">{subjects.length}</dd></div>
           </dl>
         </div>
       </section>
 
-      {!(canPractice && canAi) && <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
-        <div className="flex min-w-0 items-start gap-3"><Crown className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><div><h2 className="text-sm font-semibold">{t("Тренировки и AI-разбор — с Premium", "Жаттығулар мен AI талдауы — Premium арқылы")}</h2><p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">{t("Карта ошибок доступна уже сейчас. Premium добавляет разбор причин, уроки и практику по вашим вопросам.", "Қателер картасы қазір қолжетімді. Premium қате себептерін талдауды, сабақтар мен сұрақтарыңыз бойынша жаттығуды қосады.")}</p></div></div>
-        <Button asChild variant="outline" className="h-auto min-h-10 whitespace-normal py-2"><Link href="/dashboard/billing?reason=mistakes_practice" onClick={() => { void recordFunnelEvent("premium_gate", {feature:"mistakes_practice"}) }}>{t("Посмотреть тарифы", "Тарифтерді көру")}<ArrowRight className="size-4" /></Link></Button>
-      </section>}
 
       <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="mistakes-subjects-title">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
@@ -105,12 +100,12 @@ export default function MistakesPage() {
             {canPractice && <Button variant="outline" size="sm" disabled={Boolean(error)} className="mb-2 min-h-9 sm:mb-0" aria-label={`${t("Тренировать", "Жаттығу")}: ${name}`} onClick={event => openPractice({examTypeId:subject.examTypeId, subjectId:subject.subjectId}, event.currentTarget)}><Play className="size-3.5" />{t("Тренировать", "Жаттығу")}</Button>}
           </li>
         })}</ul>
-        <p className="border-t border-border px-5 py-3 text-xs leading-relaxed text-muted-foreground">{t("Здесь вопросы, на которые вы в последний раз ответили неверно. После правильного ответа в завершённом тесте ошибка исчезнет из списка.", "Мұнда соңғы рет қате жауап берген сұрақтар көрсетілген. Аяқталған тестте дұрыс жауап бергеннен кейін қате тізімнен жойылады.")}</p>
+        <p className="border-t border-border px-5 py-3 text-xs leading-relaxed text-muted-foreground">{t("Здесь вопросы, где последний ответ был неверным. После правильного ответа в завершённом тесте ошибка исчезнет из списка.", "Мұнда соңғы рет қате жауап берген сұрақтар көрсетілген. Аяқталған тестте дұрыс жауап бергеннен кейін қате тізімнен жойылады.")}</p>
       </section>
     </>}
 
     {data && recoveries.length > 0 && <section className="rounded-xl border border-border bg-card p-5" aria-labelledby="mistakes-recovered-title">
-      <h2 id="mistakes-recovered-title" className="flex items-center gap-2 text-sm font-semibold"><CheckCheck className="size-4 text-emerald-600 dark:text-emerald-400" />{t("Недавно исправлены", "Жақында түзетілген")}</h2>
+      <h2 id="mistakes-recovered-title" className="flex items-center gap-2 text-sm font-semibold"><CheckCheck className="size-4 text-success" />{t("Недавно исправлены", "Жақында түзетілген")}</h2>
       <p className="mt-1 text-xs text-muted-foreground">{t("В этих вопросах неверный ответ сменился правильным.", "Бұл сұрақтарда қате жауап дұрыс жауапқа ауысты.")}</p>
       <ul className="mt-3 divide-y divide-border">{recoveries.map((item, index) => <li key={`${item.sessionId}:${item.questionId}:${index}`}><Link href={`/exam/${item.sessionId}/review`} className="flex min-h-12 items-center justify-between gap-3 py-2 text-sm hover:underline"><span className="min-w-0 break-words">{localize(item.subjectName, locale, t("Предмет", "Пән"))}<span className="mt-0.5 block text-xs text-muted-foreground">{localize(item.examName, locale)} · {new Date(item.recoveredAt).toLocaleDateString(locale === "kk" ? "kk-KZ" : "ru-RU", {day:"2-digit",month:"2-digit",year:"numeric"})}</span></span><ArrowRight className="size-4 shrink-0 text-muted-foreground" /></Link></li>)}</ul>
     </section>}

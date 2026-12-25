@@ -295,7 +295,24 @@ suite("social HTTP + PostgreSQL", () => {
       reports.body.some((r: { postId: string }) => r.postId === post),
     ).toBe(true);
   });
+  it("lets a stranger write first only to someone who follows them", async () => {
+    await request(app.getHttpServer())
+      .post(`/social/rooms/direct/${ids[2]}`)
+      .set(auth(0))
+      .expect(403);
+    expect(
+      await db.chatRoom.count({
+        where: { key: [ids[0], ids[2]].sort().join(":") },
+      }),
+    ).toBe(0);
+  });
   it("handles concurrent room creation and does not mark unseen messages as read", async () => {
+    await db.socialFollow.createMany({
+      data: [
+        { followerId: ids[0], followingId: ids[2] },
+        { followerId: ids[2], followingId: ids[0] },
+      ],
+    });
     const pair = await Promise.all([
       request(app.getHttpServer())
         .post(`/social/rooms/direct/${ids[2]}`)

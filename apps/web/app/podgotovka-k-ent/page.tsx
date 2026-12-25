@@ -136,7 +136,7 @@ export default function PodgotovkaKEntPage() {
             </div>
             <h1 className="mt-4 text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Подготовка к ЕНТ 2027{" "}
-              <span className="text-accent">онлайн</span>
+              <span className="text-accent-strong">онлайн</span>
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               Пробные ЕНТ в реальном формате, разбор ошибок и статистика по предметам. Зарегистрируйся
@@ -197,8 +197,8 @@ export default function PodgotovkaKEntPage() {
                   { name: "Математическая грамотность", q: 10, pts: 10 },
                   { name: "Грамотность чтения", q: 10, pts: 10 },
                   { name: "История Казахстана", q: 20, pts: 20 },
-                  { name: "1-й профильный предмет", q: 50, pts: 50 },
-                  { name: "2-й профильный предмет", q: 50, pts: 50 },
+                  { name: "1-й профильный предмет", q: 40, pts: 50 },
+                  { name: "2-й профильный предмет", q: 40, pts: 50 },
                 ].map((row) => (
                   <tr key={row.name}>
                     <td className="px-5 py-3 font-medium">{row.name}</td>
@@ -208,15 +208,15 @@ export default function PodgotovkaKEntPage() {
                 ))}
                 <tr className="border-t-2 border-border bg-secondary/30 font-semibold">
                   <td className="px-5 py-3">Итого</td>
-                  <td className="px-5 py-3 text-right">140</td>
+                  <td className="px-5 py-3 text-right">120</td>
                   <td className="px-5 py-3 text-right">140</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200/60 bg-amber-50/50 dark:border-amber-400/20 dark:bg-amber-500/5 p-4 text-sm">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span className="text-amber-800 dark:text-amber-300">
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-warning/25 bg-warning/5 p-4 text-sm">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            <span className="text-foreground">
               Для прохождения ЕНТ нужно набрать минимум 50 баллов: не менее 15 по обязательным
               предметам и не менее 35 по профильным. Для гранта — смотри проходные баллы по
               специальности.
@@ -238,7 +238,7 @@ export default function PodgotovkaKEntPage() {
                 <div key={i} className="rounded-xl border border-border bg-card p-5">
                   <div className="flex items-center gap-3">
                     <Calendar className="h-5 w-5 shrink-0 text-accent" />
-                    <span className="rounded-full bg-accent/10 px-2.5 py-1 text-xs font-semibold text-accent">{step.months}</span>
+                    <span className="rounded-full bg-accent/10 px-2.5 py-1 text-xs font-semibold text-accent-strong">{step.months}</span>
                   </div>
                   <p className="mt-3 font-semibold">{step.title}</p>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
@@ -292,7 +292,7 @@ export default function PodgotovkaKEntPage() {
                 { n: "7", title: "За неделю до ЕНТ — стоп новому", text: "Никакого нового материала. Только повторение пройденного и 1–2 пробника для разгона." },
               ].map((tip) => (
                 <li key={tip.n} className="flex items-start gap-4 rounded-xl border border-border bg-card p-5">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">{tip.n}</span>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-strong">{tip.n}</span>
                   <div>
                     <p className="font-semibold">{tip.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{tip.text}</p>

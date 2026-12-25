@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -22,6 +23,24 @@ export class ChatsService {
     private readonly chatAccess: ChatAccessService,
     private readonly repository: ChatRepository,
   ) {}
+  /**
+   * На сайте школьники: написать первым можно только тому, кто сам подписан на тебя.
+   * Уже начатые переписки продолжают работать.
+   */
+  private async assertMayStartDirect(user: string, other: string, key: string) {
+    const [room, followsBack] = await Promise.all([
+      this.db.chatRoom.findUnique({ where: { key }, select: { id: true } }),
+      this.db.socialFollow.findUnique({
+        where: { followerId_followingId: { followerId: other, followingId: user } },
+        select: { followerId: true },
+      }),
+    ]);
+    if (!room && !followsBack)
+      throw new ForbiddenException(
+        "Написать можно, когда этот человек подпишется на тебя",
+      );
+  }
+
   async openRoom(user: string, other?: string) {
     if (other === user)
       throw new BadRequestException("Выберите другого пользователя");
@@ -36,6 +55,7 @@ export class ChatsService {
         throw new NotFoundException();
     }
     const key = other ? [user, other].sort().join(":") : "global";
+    if (other) await this.assertMayStartDirect(user, other, key);
     const upsert = () =>
       this.db.chatRoom.upsert({
         where: { key },

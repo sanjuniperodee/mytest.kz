@@ -23,7 +23,7 @@ export function AttemptAccessNote({ access }: { access: AccessByExamItem | undef
   if (!waiting) {
     return (
       <p className="text-sm text-muted-foreground" data-no-translate>
-        <Gift className="mr-1.5 inline size-4 align-[-3px] text-emerald-600" aria-hidden />
+        <Gift className="mr-1.5 inline size-4 align-[-3px] text-success" aria-hidden />
         {weekly
           ? t(
               `На этой неделе бесплатно: ${free.remainingToday} из ${free.dailyLimit} пробных ЕНТ`,
@@ -42,7 +42,7 @@ export function AttemptAccessNote({ access }: { access: AccessByExamItem | undef
 
   return (
     <p className="text-sm leading-relaxed text-muted-foreground" data-no-translate>
-      <Hourglass className="mr-1.5 inline size-4 align-[-3px] text-amber-600" aria-hidden />
+      <Hourglass className="mr-1.5 inline size-4 align-[-3px] text-warning" aria-hidden />
       {weekly
         ? t("Бесплатный ЕНТ на этой неделе использован. Следующий —", "Осы аптадағы тегін ҰБТ пайдаланылды. Келесісі —")
         : t("Бесплатный ЕНТ на сегодня использован. Следующий —", "Бүгінгі тегін ҰБТ пайдаланылды. Келесісі —")}{" "}

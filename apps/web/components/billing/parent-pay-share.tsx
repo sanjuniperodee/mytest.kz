@@ -69,7 +69,7 @@ export function ParentPayShare({
       setCopied(true)
       toast.success(t("Ссылка скопирована", "Сілтеме көшірілді"))
     } catch {
-      toast.info(t("Ссылка готова — выделите и скопируйте её ниже", "Сілтеме дайын — төменнен белгілеп, көшіріп алыңыз"))
+      toast.info(t("Ссылка готова — выдели и скопируй её ниже", "Сілтеме дайын — төменнен белгілеп, көшіріп алыңыз"))
     }
   }
 
@@ -101,7 +101,7 @@ export function ParentPayShare({
       else openShareTarget(channelUrl(channel, url), popup)
     } catch {
       popup?.close()
-      toast.error(t("Не удалось создать ссылку. Попробуйте ещё раз.", "Сілтеме жасалмады. Қайталап көріңіз."))
+      toast.error(t("Не удалось создать ссылку. Попробуй ещё раз.", "Сілтеме жасалмады. Қайталап көріңіз."))
     } finally {
       setBusy(null)
     }

@@ -51,7 +51,7 @@ function ThemeContent({ themeId, language }: {themeId:string; language:"ru"|"kk"
       const lesson = await api<AiTopicLesson>("/ai/mistakes/theme-lesson",{method:"POST",body:{themeId,language}})
       await mutate(current => current ? {...current,lesson} : current,{revalidate:false})
     } catch(err) {
-      setFailure(err instanceof ApiError && err.message==="AI_DAILY_LIMIT" ? t("Лимит AI на сегодня исчерпан. Практика остаётся доступной.", "Бүгінгі AI лимиті таусылды. Жаттығу қолжетімді.") : t("Не удалось подготовить урок. Попробуйте позже или начните практику.", "Сабақты дайындау мүмкін болмады. Кейінірек көріңіз немесе жаттығуды бастаңыз."))
+      setFailure(err instanceof ApiError && err.message==="AI_DAILY_LIMIT" ? t("Лимит AI на сегодня исчерпан. Практика остаётся доступной.", "Бүгінгі AI лимиті таусылды. Жаттығу қолжетімді.") : t("Не удалось подготовить урок. Попробуй позже или начни практику.", "Сабақты дайындау мүмкін болмады. Кейінірек көріңіз немесе жаттығуды бастаңыз."))
     } finally {generating.current=false;setBusy(false)}
   }
   const sendNote = async () => {
@@ -60,21 +60,21 @@ function ThemeContent({ themeId, language }: {themeId:string; language:"ru"|"kk"
     try {
       await api(`/ai/mistakes/theme-lesson/${lesson.lessonId}/note`,{method:"POST",body:{message:note.trim()}})
       setNote("");setNoteOpen(false);setNoteSent(true)
-    } catch {setNoteError(t("Не удалось отправить. Текст сохранён — попробуйте ещё раз.", "Жіберу мүмкін болмады. Мәтін сақталған — қайталап көріңіз."))}
+    } catch {setNoteError(t("Не удалось отправить. Текст сохранён — попробуй ещё раз.", "Жіберу мүмкін болмады. Мәтін сақталған — қайталап көріңіз."))}
     finally {sending.current=false;setNoteBusy(false)}
   }
   return <div className="flex min-w-0 flex-col gap-6">
     <Link href={back} className="inline-flex min-h-10 w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground" data-no-translate><ArrowLeft className="size-4" />{data ? t("К предмету", "Пәнге оралу") : t("Мои ошибки", "Менің қателерім")}</Link>
     {authLoading || isLoading ? <Skeleton className="h-52 w-full rounded-xl" /> : !paid ? <section className="rounded-xl border border-border bg-card p-5" data-no-translate><h1 className="text-xl font-semibold">{t("Уроки по ошибкам с Premium", "Premium арқылы қателер бойынша сабақтар")}</h1><p className="mt-2 text-sm text-muted-foreground">{t("Урок помогает разобраться в теме перед тренировкой.", "Сабақ жаттығу алдында тақырыпты түсінуге көмектеседі.")}</p><Button asChild className="mt-4"><Link href="/dashboard/billing?reason=theme_lesson">{t("Посмотреть тарифы", "Тарифтерді көру")}</Link></Button></section> : null}
-    {error && <section role="alert" className="rounded-xl border border-border bg-card p-5" data-no-translate><p>{t("Не удалось открыть тему. Она может быть недоступна для вашего аккаунта.", "Тақырыпты ашу мүмкін болмады. Ол аккаунтыңыз үшін қолжетімсіз болуы мүмкін.")}</p><Button className="mt-3" variant="outline" disabled={isValidating} onClick={() => {void mutate().catch(()=>{})}}>{t("Повторить", "Қайталау")}</Button></section>}
+    {error && <section role="alert" className="rounded-xl border border-border bg-card p-5" data-no-translate><p>{t("Не удалось открыть тему. Она может быть недоступна для твоего аккаунта.", "Тақырыпты ашу мүмкін болмады. Ол аккаунтыңыз үшін қолжетімсіз болуы мүмкін.")}</p><Button className="mt-3" variant="outline" disabled={isValidating} onClick={() => {void mutate().catch(()=>{})}}>{t("Повторить", "Қайталау")}</Button></section>}
     {data && <>
       <section className="rounded-xl border border-border bg-card p-5 sm:p-6" data-no-translate data-testid="theme-summary">
         <p className="text-xs text-muted-foreground">{localize(data.examName,language)} · {localize(data.subjectName,language)}</p>
         <h1 className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{localize(data.themeName,language)}</h1>
         <dl className="mt-5 grid grid-cols-3 gap-3 border-y border-border py-4">
-          {[[t("Ошибок", "Қателер"),data.openCount],[t("Для практики", "Жаттығуға"),data.activeOpenCount],[t("Исправлено", "Түзетілген"),data.resolvedCount]].map(([label,value])=><div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd></div>)}
+          {[[t("Ошибок", "Қателер"),data.openCount],[t("Для практики", "Жаттығуға"),data.activeOpenCount],[t("Исправлено", "Түзетілген"),data.resolvedCount]].map(([label,value])=><div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value}</dd></div>)}
         </dl>
-        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{data.openCount===0 ? t("Ошибки по этой теме закрыты. Сохранённый урок остаётся доступен для повторения.", "Бұл тақырыптағы қателер түзетілген. Сақталған сабақ қайталау үшін қолжетімді.") : t("Изучите объяснение, попробуйте задания без подсказок и затем проверьте себя в тренировке.", "Түсіндірмені оқып, тапсырмаларды көмексіз орындап, содан кейін жаттығуда өзіңізді тексеріңіз.")}</p>
+        <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{data.openCount===0 ? t("Ошибки по этой теме закрыты. Сохранённый урок остаётся доступен для повторения.", "Бұл тақырыптағы қателер түзетілген. Сақталған сабақ қайталау үшін қолжетімді.") : t("Изучи объяснение, попробуй задания без подсказок и затем проверь себя в тренировке.", "Түсіндірмені оқып, тапсырмаларды көмексіз орындап, содан кейін жаттығуда өзіңізді тексеріңіз.")}</p>
         <Button className="mt-4 h-auto min-h-11 whitespace-normal py-2" disabled={Boolean(error) || data.activeOpenCount===0} onClick={event=>{practiceTrigger.current=event.currentTarget;setPractice({examTypeId:data.examTypeId,subjectId:data.subjectId,themeId,title:localize(data.themeName,language),available:data.activeOpenCount})}}><Play className="size-4" />{t("Практика по теме", "Тақырып бойынша жаттығу")}</Button>
         {data.openCount>data.activeOpenCount && <p className="mt-2 text-xs text-muted-foreground">{t("Архивные вопросы не включаются в практику.", "Мұрағаттағы сұрақтар жаттығуға кірмейді.")}</p>}
       </section>
@@ -89,7 +89,7 @@ function ThemeContent({ themeId, language }: {themeId:string; language:"ru"|"kk"
         <section className="rounded-xl border border-border bg-muted/30 p-5">
           <h2 className="text-lg font-semibold" data-no-translate>{t("Что разберём", "Нені талдаймыз")}</h2>
           <RichText value={lesson.studentGoal} locale={language} as="div" className="mt-2 text-sm leading-relaxed" />
-          <p className="mt-3 text-xs text-muted-foreground" data-no-translate>{t("Материал подготовлен AI и может содержать неточности. Самопроверка в уроке не меняет статистику — для этого завершите тренировку.", "Материалды AI дайындаған, қателіктер болуы мүмкін. Сабақтағы өзін-өзі тексеру статистиканы өзгертпейді — ол үшін жаттығуды аяқтаңыз.")}</p>
+          <p className="mt-3 text-xs text-muted-foreground" data-no-translate>{t("Материал подготовлен AI и может содержать неточности. Самопроверка в уроке не меняет статистику — для этого заверши тренировку.", "Материалды AI дайындаған, қателіктер болуы мүмкін. Сабақтағы өзін-өзі тексеру статистиканы өзгертпейді — ол үшін жаттығуды аяқтаңыз.")}</p>
         </section>
         <FullLessonReader key={`${lesson.lessonId ?? themeId}:${language}`} lesson={lesson} language={language} />
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4" data-no-translate>
@@ -102,9 +102,9 @@ function ThemeContent({ themeId, language }: {themeId:string; language:"ru"|"kk"
     {practice && <MistakesPracticeDialog fixedScope={practice} onClose={()=>setPractice(null)} onRestoreFocus={()=>practiceTrigger.current?.focus()} />}
     <Dialog open={noteOpen} onOpenChange={open=>{if(!sending.current)setNoteOpen(open)}}>
       <DialogContent showCloseButton={false} data-no-translate onCloseAutoFocus={event=>{event.preventDefault();noteTrigger.current?.focus()}}>
-        <DialogHeader><DialogTitle>{t("Ошибка в уроке", "Сабақтағы қате")}</DialogTitle><DialogDescription>{t("Укажите пример или формулу и опишите неточность. Замечание получит модератор.", "Мысалды немесе формуланы көрсетіп, қатені сипаттаңыз. Ескерту модераторға жіберіледі.")}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{t("Ошибка в уроке", "Сабақтағы қате")}</DialogTitle><DialogDescription>{t("Укажи пример или формулу и опиши неточность. Замечание получит модератор.", "Мысалды немесе формуланы көрсетіп, қатені сипаттаңыз. Ескерту модераторға жіберіледі.")}</DialogDescription></DialogHeader>
         <form className="space-y-4" onSubmit={event=>{event.preventDefault();void sendNote()}}>
-          <label className="block text-sm">{t("Ваше замечание", "Ескертуіңіз")}<textarea className="mt-2 min-h-32 w-full rounded-lg border border-input bg-background p-3" minLength={12} maxLength={2000} required value={note} disabled={noteBusy} onChange={event=>setNote(event.target.value)} /></label>
+          <label className="block text-sm">{t("Твоё замечание", "Ескертуіңіз")}<textarea className="mt-2 min-h-32 w-full rounded-lg border border-input bg-background p-3" minLength={12} maxLength={2000} required value={note} disabled={noteBusy} onChange={event=>setNote(event.target.value)} /></label>
           {noteError && <p role="alert" className="text-sm text-destructive">{noteError}</p>}
           <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={noteBusy} onClick={()=>setNoteOpen(false)}>{t("Отмена", "Бас тарту")}</Button><Button type="submit" disabled={noteBusy || note.trim().length<12}>{noteBusy && <Spinner className="size-4" />}{t("Отправить", "Жіберу")}</Button></div>
         </form>

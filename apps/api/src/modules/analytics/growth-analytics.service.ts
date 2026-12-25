@@ -30,7 +30,7 @@ export class GrowthAnalyticsService {
         stages AS (
           SELECT c.id, s.started, f.finished, p.paid
           FROM cohort c
-          LEFT JOIN LATERAL (SELECT min(started_at) AS started FROM test_sessions WHERE user_id=c.id AND started_at>=c.created_at AND started_at<${end}) s ON true
+          LEFT JOIN LATERAL (SELECT min(started_at) AS started FROM test_sessions WHERE user_id=c.id AND status<>'practice' AND started_at>=c.created_at AND started_at<${end}) s ON true
           LEFT JOIN LATERAL (SELECT min(finished_at) AS finished FROM test_sessions WHERE user_id=c.id AND started_at>=s.started AND status IN ('completed','timed_out') AND finished_at<${end}) f ON true
           LEFT JOIN LATERAL (SELECT min(paid_at) AS paid FROM payment_orders WHERE user_id=c.id AND status='paid' AND amount>0 AND paid_at>=f.finished AND paid_at<${end}) p ON true
         ) SELECT count(*)::int registered, count(started)::int started, count(finished)::int finished, count(paid)::int paid FROM stages`;

@@ -5,17 +5,9 @@ import { CountUp } from "@/components/motion/count-up"
 
 import { useMemo, useRef, useState } from "react"
 import { ArrowRight, Check, Gauge, Sparkles, Target } from "lucide-react"
+import { ENT_PROFILE_PAIR_LABELS } from "@/lib/ent-profile-pairs"
 import { recordPublicFunnelEvent } from "@/lib/api/analytics"
 import { ConversionLink } from "./conversion-link"
-
-const profiles = [
-  "Математика — Физика",
-  "Математика — Информатика",
-  "Биология — Химия",
-  "Биология — География",
-  "Иностранный язык — Всемирная история",
-  "География — Иностранный язык",
-]
 
 const currentScorePresets = [60, 80, 100]
 const targetScorePresets = [90, 110, 125]
@@ -60,7 +52,7 @@ function getPlan(gap: number) {
 export function Diagnostic() {
   const [currentScore, setCurrentScore] = useState(78)
   const [targetScore, setTargetScore] = useState(105)
-  const [profile, setProfile] = useState(profiles[0])
+  const [profile, setProfile] = useState(ENT_PROFILE_PAIR_LABELS[0])
   const [completed, setCompleted] = useState(false)
   const startedRef = useRef(false)
   const gap = Math.max(0, targetScore - currentScore)
@@ -97,13 +89,12 @@ export function Diagnostic() {
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
         <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
           <Reveal className="lg:sticky lg:top-28">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-accent">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-accent-inverse">
               <Sparkles className="size-4" />
               Бесплатная диагностика · 60 секунд
             </span>
             <h2 className="mt-5 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-              Не покупай подготовку{" "}
-              <span className="font-serif font-normal italic text-accent">вслепую.</span>
+              Не покупай подготовку вслепую.
             </h2>
             <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-background/65">
               Укажи текущий и целевой балл. Мы покажем размер разрыва и подходящий
@@ -112,14 +103,14 @@ export function Diagnostic() {
 
             <div className="mt-8 grid grid-cols-2 gap-3">
               <div className="rounded-2xl border border-background/10 bg-background/[0.06] p-4">
-                <Gauge className="size-5 text-accent" />
-                <div className="mt-3 text-2xl font-semibold tabular-nums"><CountUp value={gap} animateOnMount={false} duration={500} /></div>
-                <div className="mt-1 text-xs text-background/55">баллов до цели</div>
+                <Gauge className="size-5 text-accent-inverse" />
+                <div className="mt-3 text-2xl font-semibold"><CountUp value={gap} animateOnMount={false} duration={500} /></div>
+                <div className="mt-1 text-xs text-background/70">баллов до цели</div>
               </div>
               <div className="rounded-2xl border border-background/10 bg-background/[0.06] p-4">
-                <Target className="size-5 text-accent" />
-                <div className="mt-3 text-2xl font-semibold tabular-nums"><CountUp value={targetScore} animateOnMount={false} duration={500} /></div>
-                <div className="mt-1 text-xs text-background/55">твоя цель</div>
+                <Target className="size-5 text-accent-inverse" />
+                <div className="mt-3 text-2xl font-semibold"><CountUp value={targetScore} animateOnMount={false} duration={500} /></div>
+                <div className="mt-1 text-xs text-background/70">твоя цель</div>
               </div>
             </div>
           </Reveal>
@@ -133,7 +124,7 @@ export function Diagnostic() {
                   </div>
                   <div className="mt-1 text-lg font-semibold">Точка A → целевой балл</div>
                 </div>
-                <span className="rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent">
+                <span className="rounded-full bg-accent/10 px-3 py-1.5 text-xs font-semibold text-accent-strong">
                   Без телефона
                 </span>
               </div>
@@ -155,7 +146,7 @@ export function Diagnostic() {
                       setCurrentScore(clampScore(Number(event.target.value)))
                     }}
                     aria-label="Текущий балл, точное значение"
-                    className="h-10 w-20 rounded-xl border border-input bg-secondary px-2 text-center font-mono text-lg font-semibold outline-none focus:ring-2 focus:ring-ring"
+                    className="h-10 w-20 rounded-xl border border-input bg-secondary px-2 text-center text-lg font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring"
                   />
                 </span>
                 <input
@@ -172,7 +163,7 @@ export function Diagnostic() {
                     setCompleted(false)
                     setCurrentScore(Number(event.target.value))
                   }}
-                  className="mt-4 w-full accent-[oklch(0.65_0.18_35)]"
+                  className="mt-4 w-full accent-accent"
                 />
                 <span className="mt-2 flex justify-between text-xs text-muted-foreground">
                   <span>0</span>
@@ -215,7 +206,7 @@ export function Diagnostic() {
                       setTargetScore(clampScore(Number(event.target.value), 50))
                     }}
                     aria-label="Целевой балл, точное значение"
-                    className="h-10 w-20 rounded-xl border border-input bg-secondary px-2 text-center font-mono text-lg font-semibold outline-none focus:ring-2 focus:ring-ring"
+                    className="h-10 w-20 rounded-xl border border-input bg-secondary px-2 text-center text-lg font-semibold tabular-nums outline-none focus:ring-2 focus:ring-ring"
                   />
                 </span>
                 <input
@@ -232,7 +223,7 @@ export function Diagnostic() {
                     setCompleted(false)
                     setTargetScore(Number(event.target.value))
                   }}
-                  className="mt-4 w-full accent-[oklch(0.65_0.18_35)]"
+                  className="mt-4 w-full accent-accent"
                 />
                 <span className="mt-2 flex justify-between text-xs text-muted-foreground">
                   <span>50</span>
@@ -272,7 +263,7 @@ export function Diagnostic() {
                   }}
                   className="mt-2 h-12 w-full rounded-xl border border-input bg-background px-4 text-sm outline-none focus:ring-2 focus:ring-ring"
                 >
-                  {profiles.map((item) => (
+                  {ENT_PROFILE_PAIR_LABELS.map((item) => (
                     <option key={item}>{item}</option>
                   ))}
                 </select>
@@ -283,7 +274,7 @@ export function Diagnostic() {
                   <div>
                     <div className="mb-2 flex items-center justify-between gap-3 text-xs">
                       <span className="font-medium text-muted-foreground">Путь к цели</span>
-                      <span className="font-mono font-semibold">{goalProgress}%</span>
+                      <span className="font-semibold tabular-nums">{goalProgress}%</span>
                     </div>
                     <div
                       className="h-2 overflow-hidden rounded-full bg-secondary"
@@ -315,12 +306,12 @@ export function Diagnostic() {
                 <div className="animate-in fade-in slide-in-from-bottom-2 rounded-2xl border border-accent/25 bg-accent/[0.06] p-5 duration-300">
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <div className="text-xs font-semibold uppercase tracking-wider text-accent">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-accent-strong">
                         Рекомендация
                       </div>
                       <h3 className="mt-2 text-2xl font-semibold">{plan.name}</h3>
                     </div>
-                    <span className="rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground">
+                    <span className="rounded-full bg-accent-solid px-3 py-1 text-sm font-bold text-accent-foreground">
                       {gap > 0 ? `${gap} до цели` : "Цель взята"}
                     </span>
                   </div>
@@ -338,7 +329,7 @@ export function Diagnostic() {
                   <ConversionLink
                     href={loginHref}
                     placement="diagnostic_result"
-                    className="group mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+                    className="group mt-5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent-solid px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
                   >
                     Проверить точку A бесплатно
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />

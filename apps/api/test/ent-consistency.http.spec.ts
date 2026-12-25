@@ -1830,7 +1830,7 @@ describe('ENT 120/140 consistency', () => {
     );
   });
 
-  it('falls back to active profile questions when locale-tagged ENT full pool is too small', async () => {
+  it('tops up from active profile questions when locale-tagged ENT full pool is too small', async () => {
     const localeTagged = Array.from({ length: 12 }, (_, i) => ({
       id: `p1-locale-${i + 1}`,
       answerOptions: makeAnswerOptions(4, 1),
@@ -1882,7 +1882,8 @@ describe('ENT 120/140 consistency', () => {
     );
 
     expect(result[0].questionIds).toHaveLength(ENT_CONFIG.profileQuestionsPerSubject);
-    expect(result[0].questionIds.every((id) => id.startsWith('p1-any-'))).toBe(true);
+    // Все 12 вопросов на языке теста остаются, из других языков — только недостающие.
+    expect(result[0].questionIds.filter((id) => id.startsWith('p1-locale-'))).toHaveLength(12);
   });
 
   it('merges per-question review scoring into the review response contract', async () => {

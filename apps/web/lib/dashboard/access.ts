@@ -52,7 +52,7 @@ export function examAccessStatus(
 
 /** Tailwind classes for an access badge by tone. */
 export const ACCESS_TONE_CLASSES: Record<AccessTone, string> = {
-  ok: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  limit: "border-amber-200 bg-amber-50 text-amber-800",
+  ok: "border-success/25 bg-success/10 text-success",
+  limit: "border-warning/25 bg-warning/10 text-warning",
   locked: "border-border bg-secondary text-muted-foreground",
 }

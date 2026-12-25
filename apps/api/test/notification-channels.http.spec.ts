@@ -725,6 +725,64 @@ describe('NotificationsService channels', () => {
     expect(text).toContain('Premium');
   });
 
+  it('recaps an express with the estimate out of 140, not the raw 13 of 32', async () => {
+    const name = (ru: string) => ({ ru, kk: ru });
+    const { service, mailer } = harness({
+      campaignKey: 'result_recap',
+      mail: true,
+      sessions: [
+        {
+          id: 'express-1',
+          rawScore: 13,
+          maxScore: 32,
+          metadata: { entScope: 'express' },
+          finishedAt: new Date(),
+          user: { ...googleUser, preferredLanguage: 'ru' },
+        },
+      ],
+      score: {
+        rawScore: 13,
+        maxScore: 32,
+        sections: [
+          { subjectSlug: 'history_kz', subjectName: name('История Казахстана'), correctCount: 4, totalCount: 8 },
+          { subjectSlug: 'math', subjectName: name('Математика'), correctCount: 4, totalCount: 8 },
+          { subjectSlug: 'physics', subjectName: name('Физика'), correctCount: 1, totalCount: 8 },
+        ],
+      },
+    });
+    await service.runAutomation('manual', { campaignKey: 'result_recap' });
+    const mail = mailer.send.mock.calls[0][0];
+    expect(mail.subject).toBe('Ваш примерный балл ЕНТ: ≈41 из 140');
+    expect(mail.text).toContain('• Физика — −44');
+    expect(mail.text).toContain(
+      '/exam/express-1/review?utm_source=email&utm_medium=notification&utm_campaign=result_recap',
+    );
+  });
+
+  it('reminds about an unfinished test only while it can still be continued', async () => {
+    const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
+    const session = (id: string, startedAt: Date, metadata: object, userId: string) => ({
+      id,
+      startedAt,
+      metadata,
+      template: { durationMins: 240 },
+      user: { ...googleUser, id: userId },
+    });
+    const { service, prisma } = harness({
+      campaignKey: 'abandoned_test',
+      mail: true,
+      sessions: [
+        session('full-running', minutesAgo(60), {}, '11111111-1111-4111-8111-111111111111'),
+        session('express-expired', minutesAgo(60), { entSessionDurationMins: 50 }, '11111111-1111-4111-8111-111111111112'),
+        session('express-paused', minutesAgo(900), { entSessionDurationMins: 50, pausedAt: minutesAgo(880).toISOString() }, '11111111-1111-4111-8111-111111111113'),
+        session('full-expired', minutesAgo(300), {}, '11111111-1111-4111-8111-111111111114'),
+      ],
+    });
+    await service.runAutomation('manual', { campaignKey: 'abandoned_test' });
+    const reminded = prisma.notificationDelivery.upsert.mock.calls.map(([args]) => args.create.dedupeKey);
+    expect(reminded).toEqual(['abandoned_test:full-running:email', 'abandoned_test:express-paused:email']);
+  });
+
   it('creates the new campaigns switched off; existing ones keep running', async () => {
     const { service, prisma } = harness({ campaignKey: 'welcome' });
     await service.ensureDefaultCampaigns();

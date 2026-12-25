@@ -311,7 +311,7 @@ export function ParentPayFlow({
   // ---------- Оплачено ----------
   if (order?.status === "paid") {
     return (
-      <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-50 sm:p-8" aria-live="polite">
+      <section className="rounded-2xl border border-success/25 bg-success/10 p-6 text-foreground sm:p-8" aria-live="polite">
         <CheckCircle2 className="size-8" aria-hidden />
         <h1 className="mt-3 text-2xl font-semibold tracking-tight">{t("Оплата прошла — спасибо!", "Төлем өтті — рақмет!")}</h1>
         <p className="mt-2 text-sm leading-relaxed opacity-90">
@@ -351,7 +351,7 @@ export function ParentPayFlow({
         </p>
 
         {noticeText && (
-          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+          <p className="mt-3 rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-sm text-foreground">
             {noticeText}
           </p>
         )}
@@ -416,7 +416,7 @@ export function ParentPayFlow({
                 {showQr ? t("Скрыть QR-код", "QR-кодты жасыру") : t("Показать QR-код", "QR-кодты көрсету")}
               </button>
               <div className={cn("mt-4 flex-col items-center gap-3 rounded-xl border border-border bg-secondary/40 p-4 sm:flex sm:flex-row sm:items-center sm:gap-5", showQr ? "flex" : "hidden")}>
-                <div className="rounded-xl bg-white p-3 text-neutral-950 shadow-sm">
+                <div className="rounded-xl bg-white p-3 text-black shadow-sm">
                   <QRCode value={payUrl} size={168} bgColor="#ffffff" fgColor="#0a0a0a" aria-label={t("QR-код для оплаты в Kaspi", "Kaspi арқылы төлеуге арналған QR-код")} />
                 </div>
                 <p className="text-center text-sm leading-relaxed text-muted-foreground sm:text-left">
@@ -471,7 +471,7 @@ export function ParentPayFlow({
           </p>
         )}
         {error && (
-          <p className="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">
+          <p className="mt-3 text-sm text-destructive" role="alert">
             {error}
           </p>
         )}
@@ -526,7 +526,7 @@ export function ParentPayFlow({
       </section>
 
       {info.access.active && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+        <p className="rounded-xl border border-warning/25 bg-warning/10 px-4 py-3 text-sm leading-relaxed text-foreground">
           {info.access.until
             ? t(
                 `Платный доступ у ученика уже открыт — до ${formatDate(info.access.until, lang)}. Новый тариф начнёт действовать сразу после оплаты: дни к текущему не прибавляются.`,
@@ -540,7 +540,7 @@ export function ParentPayFlow({
       )}
 
       {noticeText && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100" role="status">
+        <p className="rounded-xl border border-warning/25 bg-warning/10 px-4 py-3 text-sm leading-relaxed text-foreground" role="status">
           {noticeText}
         </p>
       )}
@@ -577,7 +577,7 @@ export function ParentPayFlow({
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span className="font-medium">{p.name}</span>
                     {p.highlight && (
-                      <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-medium text-foreground">{p.highlight}</span>
+                      <span className="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-foreground">{p.highlight}</span>
                     )}
                   </span>
                   <span className="block text-sm text-muted-foreground">
@@ -599,7 +599,7 @@ export function ParentPayFlow({
           <ul className="mt-4 space-y-1.5 text-sm">
             {plan.features.slice(0, 4).map((feature, i) => (
               <li key={i} className="flex items-start gap-2">
-                <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />
+                <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                 <span>{feature}</span>
               </li>
             ))}
@@ -625,7 +625,7 @@ export function ParentPayFlow({
         </p>
 
         {error && !invoiceOpen && (
-          <p className="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">
+          <p className="mt-3 text-sm text-destructive" role="alert">
             {error}
           </p>
         )}
@@ -658,7 +658,7 @@ export function ParentPayFlow({
                 aria-describedby="parent-pay-phone-hint"
                 className={cn(
                   "h-12 w-full rounded-lg border bg-background px-3 text-base outline-none transition-colors focus-visible:border-foreground focus-visible:ring-2 focus-visible:ring-ring/40",
-                  error ? "border-red-500" : "border-border",
+                  error ? "border-destructive" : "border-border",
                 )}
               />
               <p id="parent-pay-phone-hint" className="text-xs leading-relaxed text-muted-foreground">
@@ -668,7 +668,7 @@ export function ParentPayFlow({
                 )}
               </p>
               {error && (
-                <p className="text-sm text-red-600 dark:text-red-400" role="alert">
+                <p className="text-sm text-destructive" role="alert">
                   {error}
                 </p>
               )}

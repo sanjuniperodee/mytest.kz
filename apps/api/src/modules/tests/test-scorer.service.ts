@@ -43,6 +43,8 @@ interface ScoreResult {
   score: number; // percentage
   sections: SectionScore[];
   answerScores: AnswerScore[];
+  /** Варианты, выбранные учеником, с тех пор заменены: баллы нельзя пересчитать точно. */
+  hasLostOptions: boolean;
 }
 
 type QuestionPlacement = {
@@ -255,6 +257,8 @@ export class TestScorerService {
     /** Экспресс-ЕНТ: каждый вопрос — 1 балл (ни scoreWeight, ни profileHeavyFrom не действуют). */
     const entExpress = examSlug === 'ent' && entScope === 'express';
 
+    let hasLostOptions = false;
+
     for (const answer of session.answers) {
       const correctOptionIds = answer.question.answerOptions
         .filter((o) => o.isCorrect)
@@ -279,11 +283,16 @@ export class TestScorerService {
             : entMaxPointsForPlacement(pos, qSw)
           : 1;
 
-      const { earned: wEarned, errors } = earnEntQuestionPoints(
-        wMax,
-        correctOptionIds,
-        selectedIds,
-      );
+      // Вариантов, которые выбрал ученик, у вопроса больше нет (их заменили после теста):
+      // пересчитать нельзя, верим результату, сохранённому при завершении.
+      const optionsLost =
+        selectedIds.length > 0 &&
+        !answer.question.answerOptions.some((option) => selectedIds.includes(option.id));
+      if (optionsLost) hasLostOptions = true;
+      const { earned: wEarned, errors } =
+        optionsLost && answer.isCorrect === true
+          ? { earned: wMax, errors: 0 }
+          : earnEntQuestionPoints(wMax, correctOptionIds, selectedIds);
 
       const isPerfectlyCorrect = selectedIds.length > 0 && errors === 0;
       const reviewStatus = getReviewAnswerStatus(selectedIds, wEarned, wMax);
@@ -347,6 +356,7 @@ export class TestScorerService {
         score,
         sections,
         answerScores,
+        hasLostOptions,
       };
     }
 
@@ -373,6 +383,7 @@ export class TestScorerService {
       score,
       sections,
       answerScores,
+      hasLostOptions,
     };
   }
 }

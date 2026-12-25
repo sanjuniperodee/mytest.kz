@@ -1,5 +1,5 @@
 import { Reveal } from "@/components/motion/reveal"
-import { Bell, BookCheck, Sparkles, Target, Trophy } from "lucide-react"
+import { BookCheck, GraduationCap, HeartHandshake, Target, Trophy, type LucideIcon } from "lucide-react"
 import { LiveActivityStrip } from "./live-activity-strip"
 
 export function Features() {
@@ -7,13 +7,11 @@ export function Features() {
     <section id="features" className="border-b border-border/60">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
         <Reveal className="max-w-3xl">
-          <span className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
+          <span className="text-xs font-medium uppercase tracking-[0.18em] text-accent-strong">
             Возможности
           </span>
           <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-            Не просто тест.{" "}
-            <span className="font-serif italic font-normal">Тренажёр</span>, который
-            учит думать как на ЕНТ.
+            Не просто тест. Тренажёр, который учит думать как на ЕНТ.
           </h2>
         </Reveal>
 
@@ -21,7 +19,7 @@ export function Features() {
         <div className="mt-14 grid gap-4 md:grid-cols-6 md:grid-rows-2">
           {/* Big — analytics dashboard */}
           <Reveal as="article" className="md:col-span-4 md:row-span-1 flex flex-col overflow-hidden rounded-2xl border border-border bg-card p-7">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-accent">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-accent-strong">
               <Target className="h-4 w-4" />
               Аналитика по темам
             </div>
@@ -67,7 +65,7 @@ export function Features() {
 
           {/* Tall — score chart */}
           <Reveal as="article" delay={90} className="md:col-span-2 md:row-span-2 flex flex-col overflow-hidden rounded-2xl bg-foreground p-7 text-background">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-accent">
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-accent-inverse">
               <Trophy className="h-4 w-4" />
               Динамика балла
             </div>
@@ -92,18 +90,18 @@ export function Features() {
                         style={{ height: `${h}%`, "--bar-i": i } as React.CSSProperties}
                       />
                     </div>
-                    <span className="text-[10px] text-background/50">П{i + 1}</span>
+                    <span className="text-xs text-background/70">П{i + 1}</span>
                   </div>
                 ))}
               </div>
               <div className="mt-5 flex items-baseline justify-between border-t border-background/10 pt-4">
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-background/60">
+                  <div className="text-xs uppercase tracking-wider text-background/60">
                     Текущий балл
                   </div>
                   <div className="mt-1 text-3xl font-semibold tracking-tight">128</div>
                 </div>
-                <div className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent">
+                <div className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent-inverse">
                   +41
                 </div>
               </div>
@@ -114,21 +112,21 @@ export function Features() {
           <FeatureCard
             icon={BookCheck}
             title="Разбор каждой ошибки"
-            text="Не просто «правильный ответ B». Полное решение, формулы, ссылки на теорию."
+            text="Не просто «правильный ответ B», а решение: почему он верный и где ты ошибся."
             className="md:col-span-2"
             delay={60}
           />
           <FeatureCard
-            icon={Sparkles}
-            title="Адаптивный режим"
-            text="Слабые темы повторяются чаще. Сильные — реже. Готовишься точечно."
+            icon={GraduationCap}
+            title="Цель по грантам"
+            text="Выбираешь вуз и специальность — видишь, с какими баллами туда поступали на грант."
             className="md:col-span-1"
             delay={120}
           />
           <FeatureCard
-            icon={Bell}
-            title="Расписание подготовки"
-            text="План до дня экзамена. Напоминания в Telegram, чтобы не сорваться."
+            icon={HeartHandshake}
+            title="Отчёт родителю"
+            text="Ссылка с баллами, целью и слабыми предметами. Открывается без входа."
             className="md:col-span-1"
             delay={180}
           />
@@ -147,7 +145,7 @@ function FeatureCard({
   className,
   delay,
 }: {
-  icon: typeof Bell
+  icon: LucideIcon
   title: string
   text: string
   className?: string
@@ -162,7 +160,7 @@ function FeatureCard({
         className ?? "",
       ].join(" ")}
     >
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent-strong">
         <Icon className="h-5 w-5" />
       </span>
       <h3 className="mt-5 text-lg font-semibold tracking-tight">{title}</h3>

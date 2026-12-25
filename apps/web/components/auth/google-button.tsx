@@ -43,7 +43,7 @@ export function GoogleButton() {
         body: { credential },
       })
       setSession(data)
-      toast.success("Вы вошли через Google")
+      toast.success("Вход через Google выполнен")
       router.replace(loginDestination())
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : "Не удалось войти через Google"
@@ -60,7 +60,7 @@ export function GoogleButton() {
           callback: (resp) => handleCredential(resp.credential),
         })
         window.google.accounts.id.renderButton(containerRef.current, {
-          theme: "outline",
+          theme: document.documentElement.classList.contains("dark") ? "outline" : "filled_black",
           size: "large",
           width: 320,
           type: "standard",

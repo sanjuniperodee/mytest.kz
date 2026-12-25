@@ -24,13 +24,14 @@ describe('TestSessionService session filters', () => {
 
     expect(prismaMock.testSession.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: 'user-1' },
+        // Без фильтра — все тесты, но не «тренировка дня»: у неё нет разбора.
+        where: { userId: 'user-1', status: { not: 'practice' } },
         skip: 10,
         take: 10,
       }),
     );
     expect(prismaMock.testSession.count).toHaveBeenCalledWith({
-      where: { userId: 'user-1' },
+      where: { userId: 'user-1', status: { not: 'practice' } },
     });
   });
 

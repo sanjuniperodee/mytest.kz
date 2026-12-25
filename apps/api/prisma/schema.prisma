@@ -184,6 +184,8 @@ model User {
   emailOptOutAt        DateTime? @map("email_opt_out_at") @db.Timestamptz
   entTrialUsed        Int       @default(0) @map("ent_trial_used")
   isAdmin              Boolean   @default(false) @map("is_admin")
+  /// Личный план: профильная пара и дата ЕНТ (`StudyProfile` из @bilimland/shared).
+  studyProfile         Json?     @map("study_profile")
   createdAt            DateTime  @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz
 

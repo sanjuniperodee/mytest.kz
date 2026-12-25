@@ -43,7 +43,7 @@ export function TelegramButton() {
           body: { initData: params.toString() },
         })
         setSession(data)
-        toast.success("Вы вошли через Telegram")
+        toast.success("Вход через Telegram выполнен")
         router.replace(loginDestination())
       } catch (err) {
         const msg = err instanceof ApiError ? err.message : "Не удалось войти через Telegram"

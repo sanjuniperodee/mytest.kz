@@ -98,6 +98,14 @@ export interface MonetizationFreeTier {
   periodDays: FreeTierPeriodDays;
 }
 
+/** «Тренировка дня»: сколько вопросов в подборке. С подпиской подборок за день сколько угодно. */
+export interface MonetizationDailyPractice {
+  freeQuestions: number;
+  paidQuestions: number;
+}
+
+export const DAILY_PRACTICE_QUESTIONS_MAX = 30;
+
 export const FREE_TIER_PERIOD_DAYS = [1, 7] as const;
 export type FreeTierPeriodDays = (typeof FREE_TIER_PERIOD_DAYS)[number];
 
@@ -113,6 +121,7 @@ export interface MonetizationAds {
 
 export interface MonetizationConfig {
   freeTier: MonetizationFreeTier;
+  dailyPractice: MonetizationDailyPractice;
   premiumFeatures: Record<PremiumFeatureKey, boolean>;
   plans: MonetizationPlan[];
   ads: MonetizationAds;
@@ -123,6 +132,7 @@ export interface MonetizationConfig {
 /** То, что видят клиенты: тарифы в продаже уже на языке запроса. */
 export interface PublicMonetizationConfig {
   freeTier: MonetizationFreeTier;
+  dailyPractice: MonetizationDailyPractice;
   premiumFeatures: Record<PremiumFeatureKey, boolean>;
   plans: BillingPlanDto[];
   ads: MonetizationAds;
@@ -248,6 +258,7 @@ export const SEASON_PLAN_CODE = 'season';
 
 export const DEFAULT_MONETIZATION_CONFIG: MonetizationConfig = {
   freeTier: { enabled: true, dailyEntAttempts: 1, periodDays: 1 },
+  dailyPractice: { freeQuestions: 5, paidQuestions: 10 },
   premiumFeatures: {
     aiCoach: true,
     explanations: true,
@@ -347,6 +358,7 @@ export function normalizeMonetizationConfig(raw: unknown): MonetizationConfig {
     return {
       ...d,
       freeTier: { ...d.freeTier },
+      dailyPractice: { ...d.dailyPractice },
       premiumFeatures: { ...d.premiumFeatures },
       plans: clonePlans(d.plans),
       ads: { ...d.ads, slots: { ...d.ads.slots } },
@@ -354,6 +366,7 @@ export function normalizeMonetizationConfig(raw: unknown): MonetizationConfig {
   }
 
   const free = isRecord(raw.freeTier) ? raw.freeTier : {};
+  const practice = isRecord(raw.dailyPractice) ? raw.dailyPractice : {};
   const features = isRecord(raw.premiumFeatures) ? raw.premiumFeatures : {};
   const ads = isRecord(raw.ads) ? raw.ads : {};
   const slots = isRecord(ads.slots) ? ads.slots : {};
@@ -375,6 +388,10 @@ export function normalizeMonetizationConfig(raw: unknown): MonetizationConfig {
       enabled: bool(free.enabled, d.freeTier.enabled),
       dailyEntAttempts: int(free.dailyEntAttempts, d.freeTier.dailyEntAttempts),
       periodDays: free.periodDays === 7 ? 7 : free.periodDays === 1 ? 1 : d.freeTier.periodDays,
+    },
+    dailyPractice: {
+      freeQuestions: int(practice.freeQuestions, d.dailyPractice.freeQuestions),
+      paidQuestions: int(practice.paidQuestions, d.dailyPractice.paidQuestions),
     },
     premiumFeatures: Object.fromEntries(
       PREMIUM_FEATURE_KEYS.map((key) => [key, bool(features[key], d.premiumFeatures[key])]),
@@ -442,6 +459,14 @@ export function validateMonetizationConfig(
   }
   if (!(FREE_TIER_PERIOD_DAYS as readonly number[]).includes(config.freeTier.periodDays)) {
     add('freeTier.periodDays', 'Период: день или неделя');
+  }
+
+  for (const key of ['freeQuestions', 'paidQuestions'] as const) {
+    const count = config.dailyPractice[key];
+    const min = key === 'freeQuestions' ? 0 : 1;
+    if (!Number.isInteger(count) || count < min || count > DAILY_PRACTICE_QUESTIONS_MAX) {
+      add(`dailyPractice.${key}`, `От ${min} до ${DAILY_PRACTICE_QUESTIONS_MAX} вопросов`);
+    }
   }
 
   if (config.plans.length > 12) add('plans', 'Не больше 12 тарифов');
@@ -513,6 +538,7 @@ export function toPublicMonetizationConfig(
   const daily = freeDailyEntAttempts(config);
   return {
     freeTier: { enabled: daily > 0, dailyEntAttempts: daily, periodDays: freeTierPeriodDays(config) },
+    dailyPractice: { ...config.dailyPractice },
     premiumFeatures: { ...config.premiumFeatures },
     plans: config.plans.filter((plan) => plan.isActive).map((plan) => toBillingPlanDto(plan, lang)),
     ads: {

@@ -183,7 +183,7 @@ export default async function EntTopicTestPage({ params }: Props) {
             </ul>
             <Link
               href={`/ent/${subject}`}
-              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-accent-strong hover:underline"
             >
               <BookOpen className="h-4 w-4" aria-hidden="true" />
               {info.ru} на ЕНТ: темы, частые ошибки, план подготовки

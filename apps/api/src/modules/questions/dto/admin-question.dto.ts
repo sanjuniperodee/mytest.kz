@@ -17,6 +17,11 @@ import {
 } from 'class-validator';
 
 export class AdminAnswerOptionDto {
+  /** ID существующего варианта — чтобы правка не создала новый и не обнулила прошлые ответы. */
+  @IsOptional()
+  @IsUUID()
+  id?: string;
+
   @IsObject()
   content!: Prisma.InputJsonValue;
 

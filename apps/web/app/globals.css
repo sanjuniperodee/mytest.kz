@@ -24,11 +24,24 @@
   --muted: oklch(0.93 0.012 82);
   --muted-foreground: oklch(0.45 0.015 65);
 
-  /* bold coral accent */
+  /* Coral. --accent is for shapes, borders and icons only: as text it has 3.2:1.
+     -strong: coral text on page/card surfaces. -solid: fill under --accent-foreground text.
+     -inverse: coral text on bg-foreground panels. */
   --accent: oklch(0.65 0.18 35);
+  --accent-strong: oklch(0.52 0.175 35);
+  --accent-solid: oklch(0.56 0.185 35);
+  --accent-inverse: oklch(0.72 0.17 35);
   --accent-foreground: oklch(0.99 0.005 80);
 
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Statuses: every colour reads as text (≥ 4.5:1) on the page, on cards and on its own /10 tint;
+     -foreground is the text on the solid fill. lib/design/design-system.test.mjs checks it. */
+  --success: oklch(0.47 0.11 155);
+  --success-foreground: oklch(0.99 0.005 80);
+  --warning: oklch(0.48 0.1 68);
+  --warning-foreground: oklch(0.99 0.005 80);
+  --info: oklch(0.48 0.12 245);
+  --info-foreground: oklch(0.99 0.005 80);
+  --destructive: oklch(0.5 0.2 27);
   --destructive-foreground: oklch(0.99 0 0);
 
   --border: oklch(0.88 0.014 80);
@@ -67,18 +80,32 @@
   --muted: oklch(0.26 0.012 60);
   --muted-foreground: oklch(0.7 0.015 70);
   --accent: oklch(0.7 0.18 35);
+  --accent-strong: oklch(0.7 0.18 35);
+  --accent-solid: oklch(0.7 0.18 35);
+  --accent-inverse: oklch(0.48 0.16 35);
   --accent-foreground: oklch(0.16 0.012 60);
-  --destructive: oklch(0.396 0.141 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --success: oklch(0.78 0.15 155);
+  --success-foreground: oklch(0.16 0.012 60);
+  --warning: oklch(0.82 0.14 80);
+  --warning-foreground: oklch(0.16 0.012 60);
+  --info: oklch(0.76 0.12 245);
+  --info-foreground: oklch(0.16 0.012 60);
+  --destructive: oklch(0.72 0.17 24);
+  --destructive-foreground: oklch(0.16 0.012 60);
   --border: oklch(0.28 0.012 60);
   --input: oklch(0.28 0.012 60);
   --ring: oklch(0.7 0.18 35);
+  --chart-1: oklch(0.7 0.18 35);
+  --chart-2: oklch(0.74 0.08 250);
+  --chart-3: oklch(0.8 0.12 85);
+  --chart-4: oklch(0.74 0.1 170);
+  --chart-5: oklch(0.78 0.02 60);
 }
 
 @theme inline {
-  --font-sans: var(--font-manrope), 'Manrope Fallback', system-ui, sans-serif;
-  --font-serif: var(--font-instrument-serif), 'Instrument Serif Fallback', serif;
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-sans: var(--font-onest), system-ui, sans-serif;
+  /* System fonts only: monospace is for code, numbers use the sans with tabular-nums. */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -92,7 +119,16 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-inverse: var(--accent-inverse);
   --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -185,7 +221,6 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: 'ss01', 'cv11';
     text-rendering: optimizeLegibility;
   }
 
@@ -372,8 +407,7 @@
   }
 
   .rich-text .rich-code-block code {
-    font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-      "Liberation Mono", "Courier New", monospace;
+    font-family: var(--font-mono);
   }
 
   .rich-text .katex {

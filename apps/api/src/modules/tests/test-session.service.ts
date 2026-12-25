@@ -4,6 +4,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { TestGeneratorService } from './test-generator.service';
 import { TestScorerService } from './test-scorer.service';
 import { MistakesService } from './mistakes.service';
+import { PRACTICE_SESSION_STATUS } from './session-status';
 import { SESSION_QUESTION_SELECT, toSessionQuestionPayload } from './session-question-payload';
 import {
   ENT_CONFIG,
@@ -181,7 +182,13 @@ export class TestSessionService {
       userId,
       template.examTypeId,
     );
-    if (access && !access.allowed) {
+    // Первый экспресс — знакомство с тестом: попытку не тратит, чтобы следом можно было
+    // сдать полный ЕНТ, на который зовёт экран результата.
+    const isIntroExpress =
+      resolvedEntScope === 'express' &&
+      access?.tier !== 'paid' &&
+      !(await this.hasStartedExpress(userId, template.examTypeId));
+    if (access && !access.allowed && !isIntroExpress) {
       const denied = accessDeniedError(
         access.reasonCode ?? 'NO_ENTITLEMENT',
         access.nextAllowedAt,
@@ -200,7 +207,7 @@ export class TestSessionService {
     // будет другой. Платные попытки остаются рандомизированными (+ свежие вопросы
     // вперёд). seed детерминируется по предмету внутри генератора (`seed|subjectId`).
     const freeSeed =
-      access?.tier === 'free'
+      access?.tier === 'free' || isIntroExpress
         ? `free|${templateId}|${language ?? ''}|${freeTestDayKey(new Date())}`
         : undefined;
     const generatorOpts =
@@ -321,13 +328,7 @@ export class TestSessionService {
             include: {
               question: {
                 select: {
-                  id: true,
-                  difficulty: true,
-                  type: true,
-                  content: true,
-                  imageUrls: true,
-                  subjectId: true,
-                  subject: { select: { id: true, name: true, slug: true } },
+                  ...SESSION_QUESTION_SELECT,
                   answerOptions: {
                     select: { id: true, content: true, sortOrder: true },
                     orderBy: { sortOrder: 'asc' },
@@ -339,12 +340,14 @@ export class TestSessionService {
         },
       });
 
-      await this.accessService.assertAndConsumeAttemptTx(
-        tx,
-        userId,
-        template.examTypeId,
-        created.id,
-      );
+      if (!isIntroExpress) {
+        await this.accessService.assertAndConsumeAttemptTx(
+          tx,
+          userId,
+          template.examTypeId,
+          created.id,
+        );
+      }
 
       if (visit) {
         await tx.funnelStep.create({
@@ -371,7 +374,7 @@ export class TestSessionService {
       throw error;
     }
 
-    return this.normalizeSessionScore(session);
+    return this.toStartedSession(session);
   }
 
   async getSession(sessionId: string, userId: string) {
@@ -454,6 +457,17 @@ export class TestSessionService {
     }));
   }
 
+  /** Ответ «тест начат»: без объяснений и картинок к ним, как и у `getSession`. */
+  private toStartedSession(
+    session: Awaited<ReturnType<typeof this.prisma.testSession.create>>,
+  ) {
+    const normalized = this.normalizeSessionScore(session);
+    const answers: unknown = (session as { answers?: unknown }).answers;
+    return Array.isArray(answers)
+      ? { ...normalized, answers: this.withoutExplanationText(answers) }
+      : normalized;
+  }
+
   async getSessions(
     userId: string,
     page = 1,
@@ -463,7 +477,8 @@ export class TestSessionService {
     const where = {
       userId,
       ...(filters?.examTypeId ? { examTypeId: filters.examTypeId } : {}),
-      ...(filters?.status ? { status: filters.status } : {}),
+      // «Тренировка дня» — не тест: у неё нет ни результата, ни разбора по этой ссылке.
+      status: filters?.status ?? { not: PRACTICE_SESSION_STATUS },
     };
 
     const [items, total] = await Promise.all([
@@ -483,6 +498,14 @@ export class TestSessionService {
       page,
       limit,
     };
+  }
+
+  private async hasStartedExpress(userId: string, examTypeId: string): Promise<boolean> {
+    const started = await this.prisma.testSession.findFirst({
+      where: { userId, examTypeId, metadata: { path: ['entScope'], equals: 'express' } },
+      select: { id: true },
+    });
+    return started !== null;
   }
 
   async submitAnswer(
@@ -520,6 +543,8 @@ export class TestSessionService {
           serverTimeRemaining = Math.max(0, durationMins * 60 - elapsed);
         }
 
+        // Условное обновление берёт блокировку строки сессии: параллельные ответы встают в
+        // очередь, а завершение теста и ответ не могут пройти одновременно.
         const sessionGuard = await tx.testSession.updateMany({
           where: { id: sessionId, userId, status: 'in_progress' },
           data: {
@@ -553,8 +578,6 @@ export class TestSessionService {
         });
 
         return { ...updated, serverTimeRemaining };
-      }, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       });
     } catch (error) {
       if (shouldFinishTimedOut) {
@@ -626,8 +649,6 @@ export class TestSessionService {
       }
 
       return scored;
-    }, {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
     });
 
     return this.normalizeSessionScore(updated);
@@ -798,10 +819,15 @@ export class TestSessionService {
       : null;
     return {
       ...normalized,
-      correctCount: scoreResult.correctCount,
-      rawScore: scoreResult.rawScore,
-      maxScore: scoreResult.maxScore,
-      score: scoreResult.score,
+      // Часть вариантов заменили после теста — итог берём сохранённый, а не пересчитанный.
+      ...(scoreResult.hasLostOptions && session.rawScore != null
+        ? {}
+        : {
+            correctCount: scoreResult.correctCount,
+            rawScore: scoreResult.rawScore,
+            maxScore: scoreResult.maxScore,
+            score: scoreResult.score,
+          }),
       ...(entEstimate ? { entEstimate } : {}),
       answers: this.withoutExplanationText(normalized.answers ?? []).map((answer) => {
         const answerScore = answerScoresById.get(answer.id);
@@ -877,7 +903,7 @@ export class TestSessionService {
     if ((source.examType as { slug?: string } | null)?.slug !== 'ent') {
       throw new BadRequestException('ENT_RETAKE_ONLY');
     }
-    if (source.status === 'in_progress') {
+    if (!['completed', 'timed_out'].includes(source.status)) {
       throw new BadRequestException('SOURCE_SESSION_NOT_FINISHED');
     }
 
@@ -949,13 +975,7 @@ export class TestSessionService {
             include: {
               question: {
                 select: {
-                  id: true,
-                  difficulty: true,
-                  type: true,
-                  content: true,
-                  imageUrls: true,
-                  subjectId: true,
-                  subject: { select: { id: true, name: true, slug: true } },
+                  ...SESSION_QUESTION_SELECT,
                   answerOptions: {
                     select: { id: true, content: true, sortOrder: true },
                     orderBy: { sortOrder: 'asc' },
@@ -1000,7 +1020,7 @@ export class TestSessionService {
       throw error;
     }
 
-    return this.normalizeSessionScore(session);
+    return this.toStartedSession(session);
   }
 
   async startRemediationSession(
@@ -1213,7 +1233,7 @@ export class TestSessionService {
       }
     }
 
-    return this.normalizeSessionScore(session);
+    return this.toStartedSession(session);
   }
 
   private shuffleInPlace<T>(arr: T[]): void {

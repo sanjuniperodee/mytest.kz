@@ -4,7 +4,7 @@ import { Reveal } from "@/components/motion/reveal"
 
 import { useState } from "react"
 import type { FormEvent } from "react"
-import { ArrowRight, CheckCircle2 } from "lucide-react"
+import { ArrowRight, CheckCircle2, CircleAlert } from "lucide-react"
 import { api, ApiError } from "@/lib/api/client"
 import { recordPublicFunnelEvent } from "@/lib/api/analytics"
 import { useLandingSettings } from "@/lib/api/landing"
@@ -30,7 +30,7 @@ export function CTA() {
 
     if (trimmedName.length < 2 || trimmedPhone.length < 5) {
       setStatus("error")
-      setError("Укажите имя и корректный номер телефона.")
+      setError("Укажи имя и корректный номер телефона.")
       return
     }
 
@@ -75,16 +75,15 @@ export function CTA() {
           <div className="absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-accent/15 blur-3xl" aria-hidden="true" />
 
           <div className="relative mx-auto max-w-3xl text-center">
-            <span className="inline-block text-xs font-medium uppercase tracking-[0.2em] text-accent">
+            <span className="inline-block text-xs font-medium uppercase tracking-[0.2em] text-accent-inverse">
               {landingSettings?.campaign?.eyebrow || "Подготовка к ЕНТ 2027"}
             </span>
             <h2 className="mt-5 text-balance text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-              Не угадывай свой балл.{" "}
-              <span className="font-serif italic font-normal">Узнай его.</span>
+              Не угадывай свой балл. Узнай его.
             </h2>
             <p className="mx-auto mt-6 max-w-xl text-pretty text-base leading-relaxed text-background/70 sm:text-lg">
-              Разовый доступ открывает полный пробный ЕНТ, подробный разбор и
-              понятную картину, где ты стоишь.
+              Пробный ЕНТ покажет балл по каждому предмету и темы, на которых ты его
+              теряешь. Есть вопросы — оставь заявку, мы ответим.
             </p>
 
             <form
@@ -136,7 +135,7 @@ export function CTA() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-60 sm:col-span-2"
+                className="group inline-flex h-12 items-center justify-center gap-2 rounded-full bg-accent-solid px-6 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-60 sm:col-span-2"
               >
                 {submitting ? "Отправляем..." : "Оставить заявку"}
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -144,17 +143,18 @@ export function CTA() {
               {status === "success" && (
                 <p
                   role="status"
-                  className="flex items-center justify-center gap-2 text-center text-sm font-medium text-accent sm:col-span-2"
+                  className="flex items-center justify-center gap-2 text-center text-sm font-medium text-accent-inverse sm:col-span-2"
                 >
                   <CheckCircle2 className="size-4" />
-                  Заявка отправлена. Мы скоро свяжемся с вами.
+                  Заявка отправлена. Мы скоро свяжемся с тобой.
                 </p>
               )}
               {status === "error" && (
                 <p
                   role="alert"
-                  className="text-center text-sm font-medium text-red-200 sm:col-span-2"
+                  className="flex items-center justify-center gap-2 text-center text-sm font-semibold text-background sm:col-span-2"
                 >
+                  <CircleAlert className="size-4 shrink-0 text-accent-inverse" aria-hidden="true" />
                   {error || "Не удалось отправить заявку."}
                 </p>
               )}

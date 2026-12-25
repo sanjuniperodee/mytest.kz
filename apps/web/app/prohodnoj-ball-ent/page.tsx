@@ -82,7 +82,7 @@ const jsonLd = {
       name: "Сколько баллов нужно для гранта ЕНТ 2027?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Проходной балл для гранта зависит от специальности и вуза. Для популярных специальностей (медицина, IT, право) в ведущих вузах нужно 100–125+ баллов. Для менее конкурентных специальностей в региональных вузах — от 70–80 баллов. Точный проходной балл по вашей специальности можно проверить в нашем калькуляторе.",
+        text: "Проходной балл для гранта зависит от специальности и вуза. Для популярных специальностей (медицина, IT, право) в ведущих вузах нужно 100–125+ баллов. Для менее конкурентных специальностей в региональных вузах — от 70–80 баллов. Точный проходной балл по своей специальности можно проверить в нашем калькуляторе.",
       },
     },
     {
@@ -138,7 +138,7 @@ export default async function ProhodnoiBallEntPage() {
             </div>
             <h1 className="mt-4 text-balance text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Проходной балл ЕНТ 2027{" "}
-              <span className="text-accent">для гранта</span>
+              <span className="text-accent-strong">для гранта</span>
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground sm:mt-5 sm:text-lg">
               Сколько нужно набрать на ЕНТ, чтобы получить грант? Реальные проходные баллы {LATEST_YEAR}{" "}
@@ -191,7 +191,7 @@ export default async function ProhodnoiBallEntPage() {
           <div className="mt-6 space-y-4">
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-lg font-bold text-accent">50</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-lg font-bold text-accent-strong">50</span>
                 <div>
                   <p className="font-semibold">Минимальный порог для поступления</p>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -203,7 +203,7 @@ export default async function ProhodnoiBallEntPage() {
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-500/10 text-base font-bold text-amber-700 dark:text-amber-400">70+</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-warning/10 text-base font-bold text-warning">70+</span>
                 <div>
                   <p className="font-semibold">Реальный старт для грантовой конкуренции</p>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -215,7 +215,7 @@ export default async function ProhodnoiBallEntPage() {
             </div>
             <div className="rounded-xl border border-border bg-card p-5">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-green-100 dark:bg-green-500/10 text-base font-bold text-green-700 dark:text-green-400">100+</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-success/10 text-base font-bold text-success">100+</span>
                 <div>
                   <p className="font-semibold">Зона уверенного гранта</p>
                   <p className="mt-1 text-sm text-muted-foreground">
@@ -227,9 +227,9 @@ export default async function ProhodnoiBallEntPage() {
             </div>
           </div>
 
-          <div className="mt-5 flex items-start gap-2 rounded-xl border border-amber-200/60 bg-amber-50/50 dark:border-amber-400/20 dark:bg-amber-500/5 p-4 text-sm">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span className="text-amber-800 dark:text-amber-300">
+          <div className="mt-5 flex items-start gap-2 rounded-xl border border-warning/25 bg-warning/5 p-4 text-sm">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+            <span className="text-foreground">
               Проходные баллы меняются каждый год в зависимости от конкурса. Ниже — реальные баллы{" "}
               {LATEST_YEAR} года: ориентир на {NEXT_YEAR} с запасом в 3–5 баллов. Шансы по своим
               баллам и квоте — в{" "}
@@ -275,7 +275,7 @@ export default async function ProhodnoiBallEntPage() {
               },
             ].map((item) => (
               <li key={item.n} className="flex items-start gap-4 rounded-xl border border-border bg-card p-5">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent">{item.n}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-bold text-accent-strong">{item.n}</span>
                 <div>
                   <p className="font-semibold">{item.title}</p>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{item.text}</p>
@@ -309,7 +309,7 @@ export default async function ProhodnoiBallEntPage() {
 
         {/* Internal links */}
         <Reveal as="section" className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-          <p className="mb-4 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Смотрите также</p>
+          <p className="mb-4 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">Смотри также</p>
           <div className="flex flex-wrap gap-3">
             <Link href="/probnyy-ent" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-secondary">
               <Gift className="h-3.5 w-3.5 text-accent" />

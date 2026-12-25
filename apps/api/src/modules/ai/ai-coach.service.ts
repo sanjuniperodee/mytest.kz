@@ -32,7 +32,7 @@ import {
 } from './ai.prompts';
 
 // Bump when prompt/schema changes so cached analyses regenerate.
-const PROMPT_VERSION = 'v1';
+const PROMPT_VERSION = 'v2';
 const LESSON_VERSION = 'v3';
 const MAX_SUBJECTS = 6;
 const MAX_QUESTIONS_PER_SUBJECT = 6;
@@ -44,6 +44,12 @@ const QUESTION_CHAR_CAP = 320;
 const OPTION_CHAR_CAP = 160;
 const PASSAGE_CHAR_CAP = 600;
 const EXPLANATION_CHAR_CAP = 500;
+// Разбор одного вопроса: здесь важна точность, поэтому вопрос и текст уходят целиком.
+// Предел — только защита от аномально длинных записей.
+const EXPLAIN_QUESTION_CHAR_CAP = 4000;
+const EXPLAIN_OPTION_CHAR_CAP = 600;
+const EXPLAIN_PASSAGE_CHAR_CAP = 8000;
+const EXPLAIN_REFERENCE_CHAR_CAP = 4000;
 const EXPLAIN_CACHE_TTL_SECS = 30 * 24 * 60 * 60; // 30 days
 
 type Severity = 'high' | 'medium' | 'low';
@@ -486,8 +492,7 @@ export class AiCoachService {
         };
       });
 
-    await this.quota.reserve(userId, 'analyze');
-    const raw = await this.deepseek.chatJson<RawAnalysis>({
+    const raw = await this.quota.spend(userId, 'analyze', () => this.deepseek.chatJson<RawAnalysis>({
       system: weakZoneSystemPrompt(language),
       user: weakZoneUserPrompt({
         language,
@@ -497,7 +502,7 @@ export class AiCoachService {
       }),
       temperature: 0.4,
       maxTokens: 2600,
-    });
+    }));
 
     const analysis = this.attachPointsAtStake(
       await this.hydrateAnalysisExamples(
@@ -545,17 +550,6 @@ export class AiCoachService {
       .update([...(ans.selectedIds ?? [])].sort().join(','))
       .digest('hex')
       .slice(0, 16);
-    const cacheKey = `ai:explain:${PROMPT_VERSION}:${opts.questionId}:${selectedHash}:${language}`;
-
-    const cached = await this.redis.get(cacheKey).catch(() => null);
-    if (cached) {
-      try {
-        return JSON.parse(cached) as MistakeExplanation;
-      } catch {
-        /* regenerate below */
-      }
-    }
-
     const question = await this.prisma.question.findUnique({
       where: { id: opts.questionId },
       include: {
@@ -566,26 +560,39 @@ export class AiCoachService {
     });
     if (!question) throw new NotFoundException('QUESTION_NOT_FOUND');
 
+    // Версия вопроса в ключе: после исправления ответа старое объяснение не показываем.
+    const cacheKey = `ai:explain:${PROMPT_VERSION}:${opts.questionId}:${question.updatedAt.getTime()}:${selectedHash}:${language}`;
+
+    const cached = await this.redis.get(cacheKey).catch(() => null);
+    if (cached) {
+      try {
+        return JSON.parse(cached) as MistakeExplanation;
+      } catch {
+        /* regenerate below */
+      }
+    }
+
     const selected = new Set(ans.selectedIds ?? []);
     const options = question.answerOptions.map((o) => ({
-      text: truncate(localizeFlat(o.content, language), OPTION_CHAR_CAP),
+      text: truncate(localizeFlat(o.content, language), EXPLAIN_OPTION_CHAR_CAP),
       isCorrect: o.isCorrect,
       chosen: selected.has(o.id),
     }));
 
-    await this.quota.reserve(userId, 'explain');
-    const raw = await this.deepseek.chatJson<RawExplanation>({
+    const raw = await this.quota.spend(userId, 'explain', () => this.deepseek.chatJson<RawExplanation>({
       system: explainSystemPrompt(language),
       user: explainUserPrompt({
         subject: localizeFlat(question.subject.name, language, question.subject.slug),
         topic: localizeFlat(question.topic?.name, language, ''),
-        question: truncate(extractQuestionText(question.content, language), QUESTION_CHAR_CAP),
-        passage: truncate(extractPassage(question.content, language), PASSAGE_CHAR_CAP),
+        question: truncate(extractQuestionText(question.content, language), EXPLAIN_QUESTION_CHAR_CAP),
+        passage: truncate(extractPassage(question.content, language), EXPLAIN_PASSAGE_CHAR_CAP),
+        reference: truncate(localizeFlat(question.explanation, language, ''), EXPLAIN_REFERENCE_CHAR_CAP),
+        hasImage: Array.isArray(question.imageUrls) && question.imageUrls.length > 0,
         options,
       }),
       temperature: 0.3,
       maxTokens: 1200,
-    });
+    }));
 
     const explanation: MistakeExplanation = {
       questionId: opts.questionId,
@@ -692,8 +699,7 @@ export class AiCoachService {
       .digest('hex')
       .slice(0, 64);
 
-    await this.quota.reserve(userId, 'lesson');
-    const raw = await this.deepseek.chatJson<RawTopicLesson>({
+    const raw = await this.quota.spend(userId, 'lesson', () => this.deepseek.chatJson<RawTopicLesson>({
       system: topicLessonSystemPrompt(language),
       user: topicLessonUserPrompt({
         language,
@@ -706,7 +712,7 @@ export class AiCoachService {
       reasoningEffort: 'high',
       maxTokens: FULL_LESSON_MAX_TOKENS,
       timeoutMs: FULL_LESSON_TIMEOUT_MS,
-    });
+    }));
 
     const lesson = this.sanitizeTopicLesson(raw, {
       examTypeId: topic.subject.examType.id,
@@ -771,8 +777,7 @@ export class AiCoachService {
       language: AiLanguage;
     },
   ): Promise<TopicLesson> {
-    await this.quota.reserve(userId, 'lesson');
-    const raw = await this.deepseek.chatJson<RawTopicLesson>({
+    const raw = await this.quota.spend(userId, 'lesson', () => this.deepseek.chatJson<RawTopicLesson>({
       system: topicLessonSystemPrompt(input.language),
       user: topicLessonUserPrompt({
         language: input.language,
@@ -785,7 +790,7 @@ export class AiCoachService {
       reasoningEffort: 'high',
       maxTokens: FULL_LESSON_MAX_TOKENS,
       timeoutMs: FULL_LESSON_TIMEOUT_MS,
-    });
+    }));
     return this.sanitizeTopicLesson(raw, {
       examTypeId: input.examTypeId,
       subjectId: input.subjectId,

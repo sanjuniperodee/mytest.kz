@@ -1,0 +1,14 @@
+{
+  // Проверка типов (`npm run typecheck`). В корне монорепо лежат @types/react 18 (мобилка), в вебе — 19;
+  // без явного пути библиотеки из корня берут старые типы. В основной tsconfig это нельзя: пути читает и сборщик.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "paths": {
+      "@/*": ["./*"],
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"]
+    }
+  },
+  "exclude": ["node_modules", ".next"]
+}

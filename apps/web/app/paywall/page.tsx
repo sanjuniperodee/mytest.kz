@@ -31,7 +31,7 @@ export default async function PaywallPage({
           <div
             className={[
               "inline-flex size-14 items-center justify-center rounded-2xl",
-              success ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700",
+              success ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
             ].join(" ")}
           >
             {success ? <CheckCircle2 className="size-7" /> : <XCircle className="size-7" />}
@@ -43,8 +43,8 @@ export default async function PaywallPage({
 
           <p className="max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
             {success
-              ? "Если платёж уже прошёл, откройте тарифы или кабинет: статус обновится автоматически. Обычно это занимает совсем немного времени."
-              : "Вы можете вернуться к тарифам и попробовать снова: выбрать Freedom Pay или Kaspi и завершить оплату удобным способом."}
+              ? "Если платёж уже прошёл, открой тарифы или кабинет: статус обновится автоматически. Обычно это занимает совсем немного времени."
+              : "Можно вернуться к тарифам и попробовать снова: выбрать Freedom Pay или Kaspi и завершить оплату удобным способом."}
           </p>
 
           <div className="flex flex-wrap gap-3 pt-2">

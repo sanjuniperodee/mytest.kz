@@ -13,7 +13,7 @@ function BrandCard({
     <div
       aria-label={label}
       className={cn(
-        "inline-flex h-11 min-w-28 items-center justify-center rounded-xl border border-border bg-card px-4 shadow-sm",
+        "inline-flex h-11 min-w-28 items-center justify-center rounded-xl border border-border bg-white px-4 shadow-sm",
         className,
       )}
     >
@@ -47,7 +47,7 @@ export function PaymentBrandStrip({
       </BrandCard>
 
       <BrandCard label="Freedom Pay" className={compact ? "h-10 min-w-24" : undefined}>
-        <span className="text-sm font-semibold tracking-tight text-foreground">
+        <span className="text-sm font-semibold tracking-tight text-black">
           Freedom <span className="text-emerald-600">Pay</span>
         </span>
       </BrandCard>

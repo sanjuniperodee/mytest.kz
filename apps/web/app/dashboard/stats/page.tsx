@@ -145,7 +145,7 @@ function StatisticsContent({
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs uppercase tracking-wider text-muted-foreground">
-            {t("Ваш прогресс", "Сіздің ілгерілеуіңіз")}
+            {t("Твой прогресс", "Сіздің ілгерілеуіңіз")}
           </p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">
             {t("Статистика", "Статистика")}
@@ -233,7 +233,7 @@ function StatisticsContent({
           <p className="mt-2 text-sm text-muted-foreground">
             {data
               ? t(
-                  "Ниже сохранённые данные. Повторите загрузку.",
+                  "Ниже сохранённые данные. Повтори загрузку.",
                   "Төменде сақталған деректер. Қайта жүктеңіз.",
                 )
               : t(
@@ -273,7 +273,7 @@ function StatisticsContent({
               </h2>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
                 {t(
-                  "Попробуйте другой период или формат. Незавершённые тесты появятся здесь после окончания.",
+                  "Попробуй другой период или формат. Незавершённые тесты появятся здесь после окончания.",
                   "Басқа кезеңді немесе форматты таңдаңыз. Аяқталмаған сынақтар аяқталғаннан кейін көрсетіледі.",
                 )}
               </p>
@@ -338,7 +338,7 @@ function StatisticsContent({
                       <p className="text-xs text-muted-foreground">
                         {metric.label}
                       </p>
-                      <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight">
+                      <p className="mt-2 text-3xl font-semibold tracking-tight">
                         {metric.value}
                       </p>
                       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -519,11 +519,11 @@ function StatisticsContent({
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     {focus
                       ? t(
-                          "Среди предметов с 10 и более проверенными вопросами здесь самая низкая точность. Проверьте, какие ошибки ещё остались.",
+                          "Среди предметов с 10 и более проверенными вопросами здесь самая низкая точность. Проверь, какие ошибки ещё остались.",
                           "10 және одан көп тексерілген сұрағы бар пәндердің ішінде дәлдік ең төмен. Қандай қателер қалғанын тексеріңіз.",
                         )
                       : t(
-                          "Посмотрите актуальные ошибки или пройдите следующий пробный. Исправление вопроса не меняет прошлые результаты.",
+                          "Посмотри актуальные ошибки или пройди следующий пробный. Исправление вопроса не меняет прошлые результаты.",
                           "Ағымдағы қателерді қараңыз немесе келесі сынақты тапсырыңыз. Сұрақты түзету бұрынғы нәтижелерді өзгертпейді.",
                         )}
                   </p>

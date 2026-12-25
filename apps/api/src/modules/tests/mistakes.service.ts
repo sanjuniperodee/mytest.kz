@@ -1,3 +1,4 @@
+import { PRACTICE_SESSION_STATUS } from './session-status';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
@@ -64,11 +65,26 @@ function entTierLabel(total: number): string {
   return 'топовый результат';
 }
 
+/** Прогноз обещает разбор стольких тем, а не всех ошибок сразу. */
+const PROJECTION_TOPICS = 3;
+
+function topTopicsCount(rows: MistakeLatestRow[], topics: number): number {
+  const byTopic = new Map<string, number>();
+  for (const row of rows) byTopic.set(row.topicId, (byTopic.get(row.topicId) ?? 0) + 1);
+  return [...byTopic.values()]
+    .sort((a, b) => b - a)
+    .slice(0, topics)
+    .reduce((sum, count) => sum + count, 0);
+}
+
 @Injectable()
 export class MistakesService {
   constructor(private prisma: PrismaService) {}
 
-  /** Latest graded outcome per question (finished sessions only). */
+  /**
+   * Latest graded outcome per question (finished sessions only). A skipped question is not a
+   * mistake — the student never answered it — and it does not hide an earlier wrong answer.
+   */
   async getLatestOutcomes(userId: string): Promise<MistakeLatestRow[]> {
     return this.prisma.$queryRaw<MistakeLatestRow[]>`
       SELECT DISTINCT ON (ta.question_id)
@@ -81,8 +97,9 @@ export class MistakesService {
       INNER JOIN test_sessions ts ON ts.id = ta.session_id
       INNER JOIN questions q ON q.id = ta.question_id
       WHERE ts.user_id = ${userId}::uuid
-        AND ts.status IN ('completed', 'timed_out')
+        AND ts.status IN ('completed', 'timed_out', ${PRACTICE_SESSION_STATUS})
         AND ta.is_correct IS NOT NULL
+        AND cardinality(ta.selected_ids) > 0
       ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
     `;
   }
@@ -104,8 +121,9 @@ export class MistakesService {
         FROM test_answers ta
         INNER JOIN test_sessions ts ON ts.id = ta.session_id
         WHERE ts.user_id = ${userId}::uuid
-          AND ts.status IN ('completed', 'timed_out')
+          AND ts.status IN ('completed', 'timed_out', ${PRACTICE_SESSION_STATUS})
           AND ta.is_correct IS NOT NULL
+          AND cardinality(ta.selected_ids) > 0
       )
       SELECT
         a."questionId",
@@ -213,6 +231,59 @@ export class MistakesService {
     };
   }
 
+  /** Свои ошибки по предмету со ссылкой на тест, где они сделаны: разбор там открыт бесплатно. */
+  async getSubjectQuestions(userId: string, subjectId: string, limit = 50) {
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        questionId: string;
+        sessionId: string;
+        content: unknown;
+        topicId: string;
+        topicName: unknown;
+        answeredAt: Date | null;
+      }>
+    >`
+      WITH latest AS (
+        SELECT DISTINCT ON (ta.question_id)
+          ta.question_id, ta.is_correct, ts.finished_at
+        FROM test_answers ta
+        INNER JOIN test_sessions ts ON ts.id = ta.session_id
+        INNER JOIN questions q ON q.id = ta.question_id
+        WHERE ts.user_id = ${userId}::uuid
+          AND q.subject_id = ${subjectId}::uuid
+          AND ts.status IN ('completed', 'timed_out', ${PRACTICE_SESSION_STATUS})
+          AND ta.is_correct IS NOT NULL
+          AND cardinality(ta.selected_ids) > 0
+        ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
+      )
+      SELECT
+        latest.question_id AS "questionId",
+        reviewed.session_id AS "sessionId",
+        q.content,
+        t.id AS "topicId",
+        t.name AS "topicName",
+        latest.finished_at AS "answeredAt"
+      FROM latest
+      INNER JOIN questions q ON q.id = latest.question_id
+      INNER JOIN topics t ON t.id = q.topic_id
+      -- Разбор есть только у теста, поэтому ссылка ведёт на последний тест с этим вопросом.
+      INNER JOIN LATERAL (
+        SELECT ts.id AS session_id
+        FROM test_answers ta
+        INNER JOIN test_sessions ts ON ts.id = ta.session_id
+        WHERE ta.question_id = latest.question_id
+          AND ts.user_id = ${userId}::uuid
+          AND ts.status IN ('completed', 'timed_out')
+        ORDER BY ts.finished_at DESC NULLS LAST
+        LIMIT 1
+      ) reviewed ON true
+      WHERE latest.is_correct = false AND q.is_active
+      ORDER BY latest.finished_at DESC, q.id
+      LIMIT ${limit}
+    `;
+    return { items: rows };
+  }
+
   async getSubjectDetail(userId: string, subjectId: string, examTypeId?: string) {
     const subject = await this.prisma.subject.findFirst({
       where: {
@@ -243,8 +314,9 @@ export class MistakesService {
         INNER JOIN test_sessions ts ON ts.id = ta.session_id
         INNER JOIN questions q ON q.id = ta.question_id
         WHERE ts.user_id = ${userId}::uuid
-          AND ts.status IN ('completed', 'timed_out')
+          AND ts.status IN ('completed', 'timed_out', ${PRACTICE_SESSION_STATUS})
           AND ta.is_correct IS NOT NULL
+          AND cardinality(ta.selected_ids) > 0
         ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
       )
       SELECT
@@ -291,9 +363,9 @@ export class MistakesService {
 
   /**
    * Deterministic ЕНТ score projection: "you scored X on your last full ЕНТ;
-   * closing your open mistakes would take you to ~Y". Each open mistake counts as
-   * ≈1 recoverable point (conservative — profile questions are worth up to 2),
-   * capped at the points actually lost on that exam. Recomputed on every summary
+   * closing your weakest topics would take you to ~Y". Only the PROJECTION_TOPICS topics
+   * with the most open mistakes count (nobody closes all of them before the next test),
+   * ≈1 point per question, capped at the points actually lost on that exam. Recomputed on every summary
    * load, so it updates as the student closes mistakes / takes new exams.
    */
   private async computeEntScoreImpact(
@@ -327,9 +399,10 @@ export class MistakesService {
 
     const lastScore = bestEnt.rawScore;
     const maxScore = bestEnt.maxScore;
-    const openCount = open.filter((r) => r.examTypeId === entExam.id).length;
+    const entOpen = open.filter((r) => r.examTypeId === entExam.id);
+    const openCount = entOpen.length;
     const lostPoints = Math.max(0, maxScore - lastScore);
-    const recoverable = Math.min(openCount, lostPoints);
+    const recoverable = Math.min(lostPoints, topTopicsCount(entOpen, PROJECTION_TOPICS));
     const potentialScore = Math.min(maxScore, lastScore + recoverable);
     const resolvedCount = recoveries.filter((r) => r.examTypeId === entExam.id).length;
 
@@ -365,8 +438,9 @@ export class MistakesService {
       INNER JOIN test_sessions ts ON ts.id = ta.session_id
       WHERE ts.user_id = ${userId}::uuid
         AND ta.question_id = ANY(${questionIds}::uuid[])
-        AND ts.status IN ('completed', 'timed_out')
+        AND ts.status IN ('completed', 'timed_out', ${PRACTICE_SESSION_STATUS})
         AND ta.is_correct IS NOT NULL
+        AND cardinality(ta.selected_ids) > 0
       ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
     `;
   }

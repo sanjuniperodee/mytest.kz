@@ -97,8 +97,8 @@ export function PracticeQuiz({ questions, ctaHref }: { questions: PracticeQuizQu
                       className={cn(
                         "flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition-colors",
                         !isAnswered && "border-border bg-background hover:border-foreground/40 hover:bg-secondary/50",
-                        isAnswered && isCorrect && "border-emerald-500 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-50",
-                        isAnswered && isPicked && !isCorrect && "border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-50",
+                        isAnswered && isCorrect && "border-success bg-success/10 text-foreground",
+                        isAnswered && isPicked && !isCorrect && "border-destructive/40 bg-destructive/10 text-foreground",
                         isAnswered && !isCorrect && !isPicked && "border-border bg-background opacity-60",
                       )}
                     >
@@ -106,8 +106,8 @@ export function PracticeQuiz({ questions, ctaHref }: { questions: PracticeQuizQu
                         {LETTERS[oi]}
                       </span>
                       <span className={cn(RICH, "min-w-0 flex-1 leading-relaxed")} dangerouslySetInnerHTML={{ __html: html }} />
-                      {isAnswered && isCorrect && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-label="Верно" />}
-                      {isAnswered && isPicked && !isCorrect && <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" aria-label="Неверно" />}
+                      {isAnswered && isCorrect && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-label="Верно" />}
+                      {isAnswered && isPicked && !isCorrect && <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-label="Неверно" />}
                     </button>
                   )
                 })}

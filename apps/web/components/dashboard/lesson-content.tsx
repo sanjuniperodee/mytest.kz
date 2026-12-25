@@ -99,16 +99,16 @@ export function FullLessonReader({
       <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2 text-sm font-semibold">
-            <BookOpen className="size-4 text-emerald-600" />
+            <BookOpen className="size-4 text-success" />
             Страницы урока
           </div>
           <div className="flex items-center gap-3">
-            <p className="text-xs font-semibold uppercase text-emerald-700">
+            <p className="text-xs font-semibold uppercase text-success">
               {pageIndex + 1}/{pages.length}
             </p>
             <div className="h-2 w-36 overflow-hidden rounded-full bg-secondary">
               <div
-                className="bar-w h-full rounded-full bg-emerald-600"
+                className="bar-w h-full rounded-full bg-success"
                 style={{ width: `${Math.round(((pageIndex + 1) / pages.length) * 100)}%` }}
               />
             </div>
@@ -124,14 +124,14 @@ export function FullLessonReader({
               className={cn(
                 "grid min-w-[12rem] max-w-[18rem] flex-1 grid-cols-[2rem_minmax(0,1fr)] items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors",
                 index === pageIndex
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-950"
+                  ? "border-success/25 bg-success/10 text-foreground"
                   : "border-transparent bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground",
               )}
             >
               <span
                 className={cn(
                   "flex size-8 items-center justify-center rounded-md text-xs font-semibold tabular-nums",
-                  index === pageIndex ? "bg-emerald-600 text-white" : "bg-background text-muted-foreground",
+                  index === pageIndex ? "bg-success text-success-foreground" : "bg-background text-muted-foreground",
                 )}
               >
                 {index + 1}
@@ -144,16 +144,16 @@ export function FullLessonReader({
 
       <article className="min-w-0 rounded-xl border border-border bg-card p-5 sm:p-6 lg:p-8">
         <div className="mb-5 border-b border-border pb-5">
-          <p className="text-xs font-semibold uppercase text-emerald-700">
+          <p className="text-xs font-semibold uppercase text-success">
             Страница {pageIndex + 1} из {pages.length}
           </p>
           <RichText value={page.title} locale={language} as="div" className="mt-2 text-2xl font-semibold leading-tight" />
         </div>
 
         {page.goal && (
-          <div className="mb-5 rounded-lg border border-emerald-100 bg-emerald-50 p-4">
-            <p className="mb-1 text-xs font-semibold uppercase text-emerald-700">Цель страницы</p>
-            <RichText value={page.goal} locale={language} as="div" className="text-sm leading-6 text-emerald-950" />
+          <div className="mb-5 rounded-lg border border-success/25 bg-success/10 p-4">
+            <p className="mb-1 text-xs font-semibold uppercase text-success">Цель страницы</p>
+            <RichText value={page.goal} locale={language} as="div" className="text-sm leading-6 text-foreground" />
           </div>
         )}
 
@@ -181,12 +181,12 @@ export function FullLessonReader({
                     value={example.answer}
                     locale={language}
                     as="div"
-                    className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-950"
+                    className="mt-3 rounded-lg bg-success/10 p-3 text-sm leading-6 text-foreground"
                   />
                 )}
                 {example.trap && (
-                  <div className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <div className="mt-3 flex gap-2 rounded-lg bg-warning/10 p-3 text-sm text-foreground">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                     <RichText value={example.trap} locale={language} as="div" className="leading-6" />
                   </div>
                 )}
@@ -203,8 +203,8 @@ export function FullLessonReader({
         )}
 
         {page.checklist.length > 0 && (
-          <div className="mt-7 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
-            <h3 className="mb-3 text-lg font-semibold text-emerald-950">Проверь себя</h3>
+          <div className="mt-7 rounded-xl border border-success/25 bg-success/10 p-4">
+            <h3 className="mb-3 text-lg font-semibold text-foreground">Проверь себя</h3>
             <BulletList items={page.checklist} language={language} tone="emerald" />
           </div>
         )}
@@ -223,7 +223,7 @@ export function FullLessonReader({
             type="button"
             onClick={() => setActiveIndex((current) => Math.min(pages.length - 1, current + 1))}
             disabled={!canGoNext}
-            className="inline-flex h-10 items-center gap-2 rounded-md bg-emerald-600 px-3 text-sm font-medium text-white transition-colors hover:bg-emerald-700 disabled:pointer-events-none disabled:opacity-45"
+            className="inline-flex h-10 items-center gap-2 rounded-md bg-success px-3 text-sm font-medium text-success-foreground transition-colors hover:bg-success/90 disabled:pointer-events-none disabled:opacity-45"
           >
             Дальше
             <ChevronRight className="size-4" />
@@ -265,10 +265,10 @@ export function LessonContent({
         <LessonSection id="formuly" icon={<Wand2 className="size-4" />} title="Формулы">
           <div className="grid gap-3">
             {lesson.formulas.map((formula, index) => (
-              <div key={`${formula.latex}-${index}`} className="rounded-xl border border-violet-100 bg-violet-50/60 p-4">
+              <div key={`${formula.latex}-${index}`} className="rounded-xl border border-accent/25 bg-accent/10 p-4">
                 <RichText value={`$$${formula.latex}$$`} locale={language} as="div" className="overflow-x-auto" />
                 {formula.note && (
-                  <RichText value={formula.note} locale={language} as="div" className="mt-2 text-sm leading-6 text-violet-950" />
+                  <RichText value={formula.note} locale={language} as="div" className="mt-2 text-sm leading-6 text-foreground" />
                 )}
               </div>
             ))}
@@ -308,12 +308,12 @@ export function LessonContent({
                     value={example.answer}
                     locale={language}
                     as="div"
-                    className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-950"
+                    className="mt-3 rounded-lg bg-success/10 p-3 text-sm leading-6 text-foreground"
                   />
                 )}
                 {example.trap && (
-                  <div className="mt-3 flex gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <div className="mt-3 flex gap-2 rounded-lg bg-warning/10 p-3 text-sm text-foreground">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                     <RichText value={example.trap} locale={language} as="div" className="leading-6" />
                   </div>
                 )}
@@ -433,9 +433,9 @@ function LessonVisualization({
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center gap-2">
         {visual.type === "line" ? (
-          <LineChartIcon className="size-4 shrink-0 text-emerald-600" />
+          <LineChartIcon className="size-4 shrink-0 text-success" />
         ) : (
-          <BarChart3 className="size-4 shrink-0 text-emerald-600" />
+          <BarChart3 className="size-4 shrink-0 text-success" />
         )}
         <RichText value={visual.title} locale={language} as="div" className="min-w-0 text-sm font-semibold" />
       </div>
@@ -488,7 +488,7 @@ function BulletList({
           key={`${item}-${index}`}
           className={cn(
             "rounded-lg p-3 text-sm leading-6",
-            tone === "amber" ? "bg-amber-50 text-amber-950" : "bg-emerald-50 text-emerald-950",
+            tone === "amber" ? "bg-warning/10 text-foreground" : "bg-success/10 text-foreground",
           )}
         >
           <RichText value={item} locale={language} as="div" />
@@ -512,7 +512,7 @@ function TaskList({
         return (
           <div key={`${task.prompt}-${index}`} className="rounded-xl border border-border p-4">
             <div className="flex gap-2">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent-strong">
                 {index + 1}
               </span>
               <RichText value={task.prompt} locale={language} as="div" className="min-w-0 flex-1 text-sm font-medium leading-6" />
@@ -521,7 +521,7 @@ function TaskList({
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {options.map((option, optionIndex) => (
                   <div key={`${option}-${optionIndex}`} className="flex items-start gap-2 rounded-lg bg-secondary/50 p-3 text-sm">
-                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-[11px] font-semibold text-muted-foreground">
+                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-muted-foreground">
                       {String.fromCharCode(65 + optionIndex)}
                     </span>
                     <RichText value={option} locale={language} as="div" className="min-w-0 flex-1 leading-6" />
@@ -536,7 +536,7 @@ function TaskList({
                 value={task.answer}
                 locale={language}
                 as="div"
-                className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm leading-6 text-emerald-950"
+                className="mt-3 rounded-lg bg-success/10 p-3 text-sm leading-6 text-foreground"
               />
             )}
             {task.explanation && (

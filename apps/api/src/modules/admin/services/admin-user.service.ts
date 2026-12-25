@@ -1,3 +1,4 @@
+import { PRACTICE_SESSION_STATUS } from '../../tests/session-status';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { EntitlementStatus, EntitlementTier, Prisma } from '@prisma/client';
 import { PrismaService } from '../../../database/prisma.service';
@@ -364,7 +365,7 @@ export class AdminUserService {
     const userWithEntitlements = user;
 
     const sessions = await this.prisma.testSession.findMany({
-      where: { userId: id },
+      where: { userId: id, status: { not: PRACTICE_SESSION_STATUS } },
       include: {
         examType: { select: { id: true, slug: true, name: true } },
       },

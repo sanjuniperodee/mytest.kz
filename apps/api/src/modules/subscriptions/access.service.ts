@@ -1,3 +1,4 @@
+import { PRACTICE_SESSION_STATUS } from '../tests/session-status';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -320,6 +321,33 @@ export class AccessService {
     } catch {
       return fallback;
     }
+  }
+
+  /** Есть ли сейчас оплаченный или выданный доступ (к любому экзамену). */
+  async hasPaidAccess(userId: string, now = new Date()): Promise<boolean> {
+    const [entitlement, subscription] = await Promise.all([
+      this.prisma.userExamEntitlement.findFirst({
+        where: {
+          userId,
+          tier: { in: [EntitlementTier.paid, EntitlementTier.admin] },
+          status: EntitlementStatus.active,
+          windowStartsAt: { lte: now },
+          OR: [{ windowEndsAt: null }, { windowEndsAt: { gt: now } }],
+        },
+        select: { id: true },
+      }),
+      this.prisma.subscription.findFirst({
+        where: {
+          userId,
+          isActive: true,
+          startsAt: { lte: now },
+          expiresAt: { gt: now },
+          planType: { not: 'free' },
+        },
+        select: { id: true },
+      }),
+    ]);
+    return entitlement !== null || subscription !== null;
   }
 
   async getUserAccessByExam(userId: string): Promise<AccessExamStatus[]> {
@@ -743,6 +771,7 @@ export class AccessService {
           userId,
           examTypeId,
           startedAt: { gte: sub.startsAt, lt: sub.expiresAt },
+          status: { not: PRACTICE_SESSION_STATUS },
           ...(excludeSessionId ? { NOT: { id: excludeSessionId } } : {}),
         },
       });
@@ -814,7 +843,8 @@ export class AccessService {
           hasAccess: true,
           reasonCode: null,
           nextAllowedAt: null,
-          hasPaidTier: true,
+          // Экзамен открыт всем: это не подписка, иначе каждый ученик числился бы платным.
+          hasPaidTier: false,
           total: { used: 0, limit: null, remaining: null, isUnlimited: true },
           daily: { used: 0, limit: null, remaining: null, isUnlimited: true, nextResetAt: null },
           free: null,
@@ -839,6 +869,7 @@ export class AccessService {
             userId,
             examTypeId: exam.id,
             startedAt: { gte: sub.startsAt, lt: sub.expiresAt },
+            status: { not: PRACTICE_SESSION_STATUS },
           },
         });
         paidLimit += limit;
@@ -1121,6 +1152,7 @@ export class AccessService {
               userId,
               examTypeId: exam.id,
               startedAt: { gte: sub.startsAt, lt: sub.expiresAt },
+              status: { not: PRACTICE_SESSION_STATUS },
             },
           })
         : 0;

@@ -94,7 +94,7 @@ export function EditProfileDialog({
     if (!AVATAR_MIME_TYPES.includes(file.type)) {
       toast.error(
         t(
-          "Загрузите изображение JPG, PNG или WebP",
+          "Загрузи изображение JPG, PNG или WebP",
           "JPG, PNG немесе WebP суретін жүктеңіз",
         ),
       );
@@ -188,7 +188,7 @@ export function EditProfileDialog({
           <DialogTitle>{t("Редактировать профиль", "Профильді өңдеу")}</DialogTitle>
           <DialogDescription>
             {t(
-              "Имя и фото видят другие участники. Язык и часовой пояс — только вы.",
+              "Имя и фото видят другие участники. Язык и часовой пояс — только ты.",
               "Аты мен фотоны басқа қатысушылар көреді. Тіл мен уақыт белдеуін тек сіз көресіз.",
             )}
           </DialogDescription>

@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from "react"
 import Link from "next/link"
+import useSWR from "swr"
 import { ArrowRight, Check, Clock3, Crown, Hourglass, Play } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Dialog,
   DialogContent,
@@ -14,7 +16,8 @@ import {
 import { ApiError } from "@/lib/api/client"
 import { recordFunnelEvent } from "@/lib/api/analytics"
 import { cheapestPlanPrice, usePublicMonetization } from "@/lib/api/monetization"
-import type { AccessReasonCode } from "@/lib/api/types"
+import type { AccessReasonCode, PaginatedResponse, TestSession } from "@/lib/api/types"
+import { canContinue } from "@/lib/exam/player"
 import { useUiI18n } from "@/lib/i18n/ui"
 import { cn } from "@/lib/utils"
 import { formatResetMoment, formatWait, useCountdown } from "./free-reset"
@@ -43,6 +46,7 @@ export function parseAttemptDenial(err: unknown): AttemptDenial | null {
 /**
  * Окно, которое ученик видит, когда попытки закончились: честно показываем, сколько
  * ждать до следующего бесплатного ЕНТ, и рядом — вариант не ждать (подписка).
+ * Если попытка ушла на тест, который ещё идёт, главное действие — вернуться к нему.
  * Без рекламы внутри: это всплывающее окно, AdSense такое запрещает.
  */
 export function AttemptLimitDialog({
@@ -50,17 +54,29 @@ export function AttemptLimitDialog({
   onOpenChange,
   onRetry,
   examTypeId,
+  activeSession,
 }: {
   denial: AttemptDenial | null
   onOpenChange: (open: boolean) => void
   /** Попробовать снова, когда таймер дошёл до нуля. */
   onRetry?: () => void
   examTypeId?: string
+  /** Незаконченный тест, если он уже известен; без него окно узнаёт само. */
+  activeSession?: Pick<TestSession, "id" | "metadata"> | null
 }) {
   const { locale } = useUiI18n()
   const t = (ru: string, kk: string) => (locale === "kk" ? kk : ru)
   const { data: config } = usePublicMonetization()
   const open = denial != null
+  const unfinished = useSWR<PaginatedResponse<TestSession>>(
+    open && activeSession === undefined
+      ? `/tests/sessions?page=1&limit=5&status=in_progress${examTypeId ? `&examTypeId=${examTypeId}` : ""}`
+      : null,
+  )
+  const continuable =
+    activeSession ??
+    unfinished.data?.items.find((item) => item.metadata?.kind !== "remediation" && canContinue(item, Date.now())) ??
+    null
   const isDaily = denial?.reason === "DAILY_LIMIT_REACHED" && Boolean(denial.nextAllowedAt)
   const secondsLeft = useCountdown(denial?.nextAllowedAt ?? null, open && isDaily)
   const freeAgain = isDaily && secondsLeft === 0
@@ -92,6 +108,19 @@ export function AttemptLimitDialog({
     ...(config?.ads.enabled && config.ads.hideForPremium ? [t("Без рекламы", "Жарнамасыз")] : []),
   ]
 
+  if (unfinished.isLoading) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent data-no-translate aria-describedby={undefined}>
+          <DialogTitle className="flex items-center justify-center gap-2 py-8 text-base font-medium">
+            <Spinner className="size-4" />
+            {t("Проверяем твои попытки…", "Әрекеттеріңді тексеріп жатырмыз…")}
+          </DialogTitle>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:max-w-2xl" data-no-translate>
@@ -99,44 +128,66 @@ export function AttemptLimitDialog({
           <span
             className={cn(
               "mb-1 flex size-12 items-center justify-center rounded-full",
-              freeAgain ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600",
+              continuable || freeAgain ? "bg-success/10 text-success" : "bg-warning/10 text-warning",
             )}
             aria-hidden
           >
-            {freeAgain ? <Play className="size-5" /> : <Hourglass className="size-5" />}
+            {continuable || freeAgain ? <Play className="size-5" /> : <Hourglass className="size-5" />}
           </span>
           <DialogTitle className="text-xl">
-            {freeAgain
-              ? t("Бесплатная попытка снова доступна", "Тегін әрекет қайта қолжетімді")
-              : isDaily
-                ? weekly
-                  ? t("Бесплатный ЕНТ на этой неделе пройден", "Осы аптадағы тегін ҰБТ тапсырылды")
-                  : t("Бесплатный ЕНТ на сегодня пройден", "Бүгінгі тегін ҰБТ тапсырылды")
-                : t("Попытки закончились", "Әрекеттер таусылды")}
+            {continuable
+              ? t("У тебя есть незаконченный тест", "Сенде аяқталмаған тест бар")
+              : freeAgain
+                ? t("Бесплатная попытка снова доступна", "Тегін әрекет қайта қолжетімді")
+                : isDaily
+                  ? weekly
+                    ? t("Бесплатный ЕНТ на этой неделе пройден", "Осы аптадағы тегін ҰБТ тапсырылды")
+                    : t("Бесплатный ЕНТ на сегодня пройден", "Бүгінгі тегін ҰБТ тапсырылды")
+                  : t("Попытки закончились", "Әрекеттер таусылды")}
           </DialogTitle>
           <DialogDescription className="max-w-md">
-            {freeAgain
-              ? t("Можно начинать новый пробный прямо сейчас.", "Жаңа сынақты қазір бастауға болады.")
-              : isDaily
-                ? weekly
-                  ? t(
-                      `Бесплатно — ${freeDaily || 1} пробный ЕНТ в неделю. Подождите до следующего или продолжайте без ожидания с подпиской.`,
-                      `Тегін — аптасына ${freeDaily || 1} ҰБТ сынағы. Келесісін күтіңіз немесе жазылыммен күтпей жалғастырыңыз.`,
-                    )
-                  : t(
-                      `Каждый день — ${freeDaily || 1} бесплатный пробный ЕНТ. Подождите до следующего или продолжайте без ожидания с подпиской.`,
-                      `Күн сайын — ${freeDaily || 1} тегін ҰБТ сынағы. Келесісін күтіңіз немесе жазылыммен күтпей жалғастырыңыз.`,
-                    )
+            {continuable
+              ? continuable.metadata?.pausedAt
+                ? t(
+                    "Он на паузе: время стоит, ответы сохранены.",
+                    "Ол паузада тұр: уақыт тоқтаған, жауаптар сақталған.",
+                  )
                 : t(
-                    "Чтобы пройти пробный ЕНТ, оформите подписку.",
-                    "ҰБТ сынағын тапсыру үшін жазылым рәсімдеңіз.",
-                  )}
+                    "Ответы сохранены, но время идёт — вернись, пока оно не вышло.",
+                    "Жауаптар сақталған, бірақ уақыт жүріп жатыр — ол біткенше орал.",
+                  )
+              : freeAgain
+                ? t("Можно начинать новый пробный прямо сейчас.", "Жаңа сынақты қазір бастауға болады.")
+                : isDaily
+                  ? weekly
+                    ? t(
+                        `Бесплатно — ${freeDaily || 1} пробный ЕНТ в неделю. Подожди до следующего или продолжай без ожидания с подпиской.`,
+                        `Тегін — аптасына ${freeDaily || 1} ҰБТ сынағы. Келесісін күт немесе жазылыммен күтпей жалғастыр.`,
+                      )
+                    : t(
+                        `Каждый день — ${freeDaily || 1} бесплатный пробный ЕНТ. Подожди до следующего или продолжай без ожидания с подпиской.`,
+                        `Күн сайын — ${freeDaily || 1} тегін ҰБТ сынағы. Келесісін күт немесе жазылыммен күтпей жалғастыр.`,
+                      )
+                  : t(
+                      "Чтобы пройти пробный ЕНТ, оформи подписку.",
+                      "ҰБТ сынағын тапсыру үшін жазылым рәсімде.",
+                    )}
           </DialogDescription>
         </DialogHeader>
+
+        {continuable && (
+          <Button asChild size="lg" className="w-full">
+            <Link href={`/exam/${continuable.id}`}>
+              <Play className="size-4" />
+              {t("Продолжить тест", "Тестті жалғастыру")}
+            </Link>
+          </Button>
+        )}
 
         {freeAgain ? (
           <Button
             size="lg"
+            variant={continuable ? "outline" : "default"}
             className="w-full"
             onClick={() => {
               onOpenChange(false)
@@ -184,13 +235,13 @@ export function AttemptLimitDialog({
               <ul className="mt-3 flex flex-col gap-1.5 text-sm">
                 {perks.map((perk) => (
                   <li key={perk} className="flex items-start gap-2">
-                    <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                    <Check className="mt-0.5 size-4 shrink-0 text-success" />
                     {perk}
                   </li>
                 ))}
               </ul>
               <div className="mt-auto pt-4">
-                <Button asChild className="w-full">
+                <Button asChild variant={continuable ? "outline" : "default"} className="w-full">
                   <Link
                     href={billingHref}
                     onClick={() =>

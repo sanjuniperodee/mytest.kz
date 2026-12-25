@@ -185,7 +185,7 @@ export function ChatPage() {
                       </p>
                       {last && (
                         <time
-                          className="shrink-0 text-[10px] text-muted-foreground"
+                          className="shrink-0 text-xs text-muted-foreground"
                           dateTime={last.createdAt}
                         >
                           {new Date(last.createdAt).toLocaleDateString(
@@ -196,7 +196,7 @@ export function ChatPage() {
                       )}
                     </div>
                     <p className="mt-1 truncate text-xs text-muted-foreground">
-                      {last?.authorId === user?.id ? `${t("Вы", "Сіз")}: ` : ""}
+                      {last?.authorId === user?.id ? `${t("Ты", "Сіз")}: ` : ""}
                       {preview(room)}
                     </p>
                     {room.archived && (
@@ -224,16 +224,16 @@ export function ChatPage() {
                     ? t("Чаты не найдены", "Чаттар табылмады")
                     : filter === "unread"
                       ? t("Всё прочитано", "Бәрі оқылды")
-                      : t("Начните разговор", "Әңгіме бастаңыз")}
+                      : t("Начни разговор", "Әңгіме бастаңыз")}
                 </h2>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                   {search.trim()
                     ? t(
-                        "Проверьте имя или очистите поиск.",
+                        "Проверь имя или очисти поиск.",
                         "Атын тексеріңіз немесе іздеуді тазалаңыз.",
                       )
                     : t(
-                        "Найдите человека в сообществе или создайте учебную группу.",
+                        "Найди человека в сообществе или создай учебную группу.",
                         "Қауымдастықтан адам табыңыз немесе оқу тобын құрыңыз.",
                       )}
                 </p>
@@ -267,7 +267,7 @@ export function ChatPage() {
           <div className="hidden flex-1 flex-col items-center justify-center p-8 text-center md:flex">
             <MessageCircle className="mb-4 size-8 text-muted-foreground" />
             <h2 className="text-lg font-semibold">
-              {t("Выберите разговор", "Әңгімені таңдаңыз")}
+              {t("Выбери разговор", "Әңгімені таңдаңыз")}
             </h2>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
               {t(

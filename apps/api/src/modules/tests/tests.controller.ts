@@ -4,6 +4,7 @@ import {
   Post,
   Body,
   Param,
+  ParseUUIDPipe,
   Query,
   UseGuards,
   Req,
@@ -40,6 +41,14 @@ export class TestsController {
     @Query('examTypeId') examTypeId?: string,
   ) {
     return this.mistakesService.getSubjectDetail(userId, subjectId, examTypeId);
+  }
+
+  @Get('mistakes/subjects/:subjectId/questions')
+  async mistakesSubjectQuestions(
+    @CurrentUser('id') userId: string,
+    @Param('subjectId', ParseUUIDPipe) subjectId: string,
+  ) {
+    return this.mistakesService.getSubjectQuestions(userId, subjectId);
   }
 
   @Post('mistakes/practice')

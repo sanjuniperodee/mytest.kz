@@ -74,9 +74,9 @@ interface AiMistakesCoachProps {
 }
 
 const severityStyles: Record<AiSeverity, { label: string; chip: string; bar: string }> = {
-  high: { label: "Высокий приоритет", chip: "bg-red-100 text-red-700", bar: "bg-red-500" },
-  medium: { label: "Средний приоритет", chip: "bg-amber-100 text-amber-700", bar: "bg-amber-500" },
-  low: { label: "Низкий приоритет", chip: "bg-emerald-100 text-emerald-700", bar: "bg-emerald-500" },
+  high: { label: "Высокий приоритет", chip: "bg-destructive/10 text-destructive", bar: "bg-destructive" },
+  medium: { label: "Средний приоритет", chip: "bg-warning/10 text-warning", bar: "bg-warning" },
+  low: { label: "Низкий приоритет", chip: "bg-success/10 text-success", bar: "bg-success" },
 }
 
 type ExplainState = {
@@ -174,7 +174,7 @@ export function AiMistakesCoach({
         })
         setAnalysis(result)
       } catch (err) {
-        let message = "Не удалось выполнить анализ. Попробуйте ещё раз."
+        let message = "Не удалось выполнить анализ. Попробуй ещё раз."
         if (err instanceof ApiError) {
           if (err.message === "NO_OPEN_MISTAKES") {
             message = "Нет открытых ошибок для анализа"
@@ -183,11 +183,11 @@ export function AiMistakesCoach({
           } else if (err.message === "AI_DAILY_LIMIT") {
             message = "Дневной лимит AI на сегодня исчерпан — продолжишь завтра."
           } else if (err.message === "AI_BUSY") {
-            message = "AI временно перегружен. Попробуйте чуть позже."
+            message = "AI временно перегружен. Попробуй чуть позже."
           } else if (err.status === 429) {
-            message = "Слишком часто. Подождите минуту и попробуйте снова."
+            message = "Слишком часто. Подожди минуту и попробуй снова."
           } else if (err.status === 503) {
-            message = "AI-сервис перегружен. Попробуйте чуть позже."
+            message = "AI-сервис перегружен. Попробуй чуть позже."
           }
         }
         toast.error(message)
@@ -226,7 +226,7 @@ export function AiMistakesCoach({
           err instanceof ApiError && err.message === "AI_DAILY_LIMIT"
             ? "Дневной лимит AI исчерпан — продолжишь завтра"
             : err instanceof ApiError && err.status === 429
-              ? "Слишком часто, подождите минуту"
+              ? "Слишком часто, подожди минуту"
               : "Не удалось получить объяснение"
         setExplanations((prev) => ({
           ...prev,
@@ -258,18 +258,18 @@ export function AiMistakesCoach({
           [topicId]: { loading: false, data, error: null },
         }))
       } catch (err) {
-        let message = "Не удалось подготовить урок. Попробуйте ещё раз."
+        let message = "Не удалось подготовить урок. Попробуй ещё раз."
         if (err instanceof ApiError) {
           if (err.message === "NO_OPEN_MISTAKES_FOR_TOPIC") {
             message = "Эта тема уже не числится среди открытых ошибок"
           } else if (err.message === "AI_DAILY_LIMIT") {
             message = "Дневной лимит AI на сегодня исчерпан — продолжишь завтра."
           } else if (err.message === "AI_BUSY") {
-            message = "AI временно перегружен. Попробуйте чуть позже."
+            message = "AI временно перегружен. Попробуй чуть позже."
           } else if (err.status === 429) {
-            message = "Слишком часто. Подождите минуту и попробуйте снова."
+            message = "Слишком часто. Подожди минуту и попробуй снова."
           } else if (err.status === 503) {
-            message = "AI-сервис перегружен. Попробуйте чуть позже."
+            message = "AI-сервис перегружен. Попробуй чуть позже."
           }
         }
         setLessons((prev) => ({
@@ -291,14 +291,14 @@ export function AiMistakesCoach({
 
   return (
     <>
-    <Card className="overflow-hidden border-violet-200 bg-gradient-to-br from-violet-50/80 to-background">
+    <Card className="overflow-hidden border-accent/25 bg-gradient-to-br from-accent/10 to-background">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-violet-600 text-white">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-accent-solid text-accent-foreground">
             <BrainCircuit className="size-4" />
           </span>
           {title}
-          <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+          <span className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent-strong">
             DeepSeek
           </span>
         </CardTitle>
@@ -312,7 +312,7 @@ export function AiMistakesCoach({
           <Button
             onClick={() => runAnalysis(hasAnalysis)}
             disabled={disabledRun}
-            className="h-10 shrink-0 bg-violet-600 hover:bg-violet-700"
+            className="h-10 shrink-0 bg-accent-solid hover:bg-accent-solid/90"
           >
             {loading ? (
               <Spinner className="size-4" />
@@ -392,9 +392,9 @@ function StaleBanner({
   onRefresh: () => void
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-2 text-sm text-amber-900">
-        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-amber-600" />
+    <div className="flex flex-col gap-3 rounded-xl border border-warning/25 bg-warning/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex items-start gap-2 text-sm text-foreground">
+        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-warning" />
         <p className="leading-relaxed">
           {resolvedCount > 0
             ? `Ты закрыл ${resolvedCount} ${pluralMistakes(resolvedCount)} с момента анализа. Разбор обновлён, а для свежей картины пересобери его.`
@@ -406,7 +406,7 @@ function StaleBanner({
         size="sm"
         onClick={onRefresh}
         disabled={loading}
-        className="shrink-0 border-amber-300 bg-white text-amber-800 hover:bg-amber-100"
+        className="shrink-0 border-warning/40 bg-card text-foreground hover:bg-warning/10"
       >
         {loading ? <Spinner className="size-4" /> : <RefreshCw className="size-4" />}
         Пересобрать
@@ -417,13 +417,13 @@ function StaleBanner({
 
 function ClearedState({ resolvedCount }: { resolvedCount: number }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-8 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full bg-emerald-600 text-white">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-success/25 bg-success/10 p-8 text-center">
+      <span className="flex size-12 items-center justify-center rounded-full bg-success text-success-foreground">
         <PartyPopper className="size-6" />
       </span>
       <div>
-        <p className="text-lg font-semibold text-emerald-950">Все ошибки закрыты!</p>
-        <p className="mt-1 text-sm text-emerald-900">
+        <p className="text-lg font-semibold text-foreground">Все ошибки закрыты!</p>
+        <p className="mt-1 text-sm text-foreground">
           {resolvedCount > 0
             ? `Ты проработал ${resolvedCount} ${pluralMistakes(resolvedCount)} из прошлого разбора. Отличная работа — слабых зон не осталось.`
             : "Открытых ошибок нет. Пройди новый пробник, чтобы продолжить тренировку."}
@@ -480,7 +480,7 @@ function AnalysisView({
       {analysis.weakZones.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Target className="size-4 text-violet-600" />
+            <Target className="size-4 text-accent-strong" />
             Слабые зоны
           </h3>
           {analysis.weakZones.map((zone, i) => {
@@ -498,11 +498,11 @@ function AnalysisView({
                       )}
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", sev.chip)}>
+                      <span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", sev.chip)}>
                         {sev.label}
                       </span>
                       {zone.pointsAtStake > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                           <TrendingUp className="size-3" />
                           ≈ +{zone.pointsAtStake} {pluralPoints(zone.pointsAtStake)}
                         </span>
@@ -512,7 +512,7 @@ function AnalysisView({
 
                   {zone.rootCause && (
                     <div className="flex gap-2 rounded-lg bg-secondary/60 p-3 text-sm">
-                      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                       <p className="leading-relaxed">{zone.rootCause}</p>
                     </div>
                   )}
@@ -521,7 +521,7 @@ function AnalysisView({
                     <ul className="flex flex-col gap-1.5">
                       {zone.recommendations.map((rec, ri) => (
                         <li key={ri} className="flex items-start gap-2 text-sm">
-                          <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-violet-600" />
+                          <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-accent-strong" />
                           <span className="leading-relaxed">{rec}</span>
                         </li>
                       ))}
@@ -557,12 +557,12 @@ function AnalysisView({
                               <span className="min-w-0 flex-1 font-medium">
                                 Открыть разбор
                                 {ex.topic && (
-                                  <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-[11px] font-normal text-muted-foreground">
+                                  <span className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-xs font-normal text-muted-foreground">
                                     {ex.topic}
                                   </span>
                                 )}
                               </span>
-                              <span className="shrink-0 text-xs font-medium text-violet-600">
+                              <span className="shrink-0 text-xs font-medium text-accent-strong">
                                 Почему?
                               </span>
                             </button>
@@ -614,7 +614,7 @@ function AnalysisView({
                           size="sm"
                           onClick={() => onOpenLesson(zone.topicId!)}
                           disabled={lessonState?.loading}
-                          className="bg-emerald-600 hover:bg-emerald-700"
+                          className="bg-success hover:bg-success/90"
                         >
                           {lessonState?.loading ? (
                             <Spinner className="size-4" />
@@ -657,19 +657,19 @@ function AnalysisView({
       {analysis.studyPlan.length > 0 && (
         <div className="flex flex-col gap-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <CalendarRange className="size-4 text-violet-600" />
+            <CalendarRange className="size-4 text-accent-strong" />
             Персональный план подготовки
           </h3>
           <ol className="flex flex-col gap-2">
             {analysis.studyPlan.map((step) => (
               <li key={step.order} className="flex gap-3 rounded-xl border border-border bg-card p-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-600 text-sm font-semibold text-white">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-solid text-sm font-semibold text-accent-foreground">
                   {step.order}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <p className="font-medium">{step.focus}</p>
-                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-muted-foreground">
                       ~{step.days} дн.
                     </span>
                   </div>
@@ -682,13 +682,13 @@ function AnalysisView({
       )}
 
       {analysis.motivation && (
-        <div className="flex items-start gap-2 rounded-xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-violet-600" />
+        <div className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent/10 p-4 text-sm text-foreground">
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-accent-strong" />
           <p className="leading-relaxed">{analysis.motivation}</p>
         </div>
       )}
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Сгенерировано AI на основе твоих ошибок · {analysis.cached ? "сохранённый анализ" : "обновлено только что"}
       </p>
     </div>
@@ -697,10 +697,10 @@ function AnalysisView({
 
 function ExplanationView({ data }: { data: AiMistakeExplanation }) {
   const rows: { label: string; value: string; icon: React.ReactNode }[] = [
-    { label: "Почему ты ошибся", value: data.diagnosis, icon: <AlertTriangle className="size-3.5 text-amber-600" /> },
-    { label: "Как решать правильно", value: data.correctApproach, icon: <Target className="size-3.5 text-emerald-600" /> },
-    { label: "Ключевое правило", value: data.keyConcept, icon: <BrainCircuit className="size-3.5 text-violet-600" /> },
-    { label: "Совет на будущее", value: data.tip, icon: <Lightbulb className="size-3.5 text-violet-600" /> },
+    { label: "Почему ты ошибся", value: data.diagnosis, icon: <AlertTriangle className="size-3.5 text-warning" /> },
+    { label: "Как решать правильно", value: data.correctApproach, icon: <Target className="size-3.5 text-success" /> },
+    { label: "Ключевое правило", value: data.keyConcept, icon: <BrainCircuit className="size-3.5 text-accent-strong" /> },
+    { label: "Совет на будущее", value: data.tip, icon: <Lightbulb className="size-3.5 text-accent-strong" /> },
   ].filter((r) => r.value)
 
   return (
@@ -802,7 +802,7 @@ function TopicLessonDialog({
       <DialogContent className="!flex max-h-[92dvh] gap-0 overflow-hidden p-0 sm:!w-[calc(100vw-1rem)] sm:!max-w-[calc(100vw-1rem)] md:!w-[min(96vw,1280px)] md:!max-w-[min(96vw,1280px)]">
         <DialogHeader className="border-b border-border px-4 py-4 pr-12 sm:px-5 sm:pr-14">
           <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <NotepadText className="size-5 text-emerald-600" />
+            <NotepadText className="size-5 text-success" />
             {lesson?.title ?? "Урок по теме"}
           </DialogTitle>
           <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -848,21 +848,21 @@ function TopicLessonDialog({
                     className={cn(
                       "flex min-w-40 shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors lg:min-w-0",
                       currentTab === tab.id
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-950 shadow-sm"
+                        ? "border-success/40 bg-success/10 text-foreground shadow-sm"
                         : "border-transparent bg-background/70 text-muted-foreground hover:bg-background hover:text-foreground",
                     )}
                   >
                     <span
                       className={cn(
                         "flex size-7 shrink-0 items-center justify-center rounded-md",
-                        currentTab === tab.id ? "bg-emerald-600 text-white" : "bg-secondary text-muted-foreground",
+                        currentTab === tab.id ? "bg-success text-success-foreground" : "bg-secondary text-muted-foreground",
                       )}
                     >
                       {tab.icon}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{tab.label}</span>
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         {tab.count ? `${tab.count} элем.` : `Шаг ${index + 1}`}
                       </span>
                     </span>
@@ -874,7 +874,7 @@ function TopicLessonDialog({
                 <p className="font-medium text-foreground">Прогресс урока</p>
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
                   <div
-                    className="bar-w h-full rounded-full bg-emerald-600"
+                    className="bar-w h-full rounded-full bg-success"
                     style={{ width: `${Math.max(12, ((tabs.findIndex((tab) => tab.id === currentTab) + 1) / Math.max(tabs.length, 1)) * 100)}%` }}
                   />
                 </div>
@@ -896,28 +896,28 @@ function TopicLessonDialog({
                   <div className="flex flex-col gap-5">
                     <div className="grid gap-3 md:grid-cols-2">
                       {lesson.studentGoal && (
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                          <p className="mb-1 text-xs font-semibold uppercase text-emerald-700">
+                        <div className="rounded-lg border border-success/25 bg-success/10 p-4">
+                          <p className="mb-1 text-xs font-semibold uppercase text-success">
                             Цель
                           </p>
                           <RichText
                             value={lesson.studentGoal}
                             locale={language}
                             as="div"
-                            className="text-sm leading-relaxed text-emerald-950"
+                            className="text-sm leading-relaxed text-foreground"
                           />
                         </div>
                       )}
                       {lesson.whyItMatters && (
-                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
-                          <p className="mb-1 text-xs font-semibold uppercase text-amber-700">
+                        <div className="rounded-lg border border-warning/25 bg-warning/10 p-4">
+                          <p className="mb-1 text-xs font-semibold uppercase text-warning">
                             Зачем это на ЕНТ
                           </p>
                           <RichText
                             value={lesson.whyItMatters}
                             locale={language}
                             as="div"
-                            className="text-sm leading-relaxed text-amber-950"
+                            className="text-sm leading-relaxed text-foreground"
                           />
                         </div>
                       )}
@@ -931,15 +931,15 @@ function TopicLessonDialog({
                               key={tab.id}
                               type="button"
                               onClick={() => setActiveTab(tab.id)}
-                              className="flex items-center gap-2 rounded-lg border border-border bg-card p-3 text-left text-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50"
+                              className="flex items-center gap-2 rounded-lg border border-border bg-card p-3 text-left text-sm transition-colors hover:border-success/40 hover:bg-success/10"
                             >
-                              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-emerald-700">
+                              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-success">
                                 {tab.icon}
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block font-medium">{tab.label}</span>
                                 {tab.count && (
-                                  <span className="block text-[11px] text-muted-foreground">
+                                  <span className="block text-xs text-muted-foreground">
                                     {tab.count} элементов
                                   </span>
                                 )}
@@ -1041,7 +1041,7 @@ function TopicLessonDialog({
                 )}
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {lesson.cached ? "Сохранённый урок из базы" : "Сгенерировано сейчас"} · {lesson.model}
                   </p>
                 </div>
@@ -1066,7 +1066,7 @@ function LessonSectionBlock({
   return (
     <section className="flex flex-col gap-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <span className="text-emerald-600">{icon}</span>
+        <span className="text-success">{icon}</span>
         {title}
       </h3>
       {children}
@@ -1112,9 +1112,9 @@ function LessonVisualizationView({
     <div className="rounded-lg border border-border p-4">
       <div className="mb-3 flex items-center gap-2">
         {visual.type === "line" ? (
-          <LineChartIcon className="size-4 text-emerald-600" />
+          <LineChartIcon className="size-4 text-success" />
         ) : (
-          <BarChart3 className="size-4 text-emerald-600" />
+          <BarChart3 className="size-4 text-success" />
         )}
         <p className="text-sm font-semibold">{visual.title}</p>
       </div>
@@ -1175,14 +1175,14 @@ function WorkedExamplesList({
             className={cn(
               "flex min-w-44 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors xl:min-w-0",
               activeIndex === index
-                ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+                ? "border-success/40 bg-success/10 text-foreground"
                 : "border-border bg-card text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
             )}
           >
             <span
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                activeIndex === index ? "bg-emerald-600 text-white" : "bg-secondary text-muted-foreground",
+                activeIndex === index ? "bg-success text-success-foreground" : "bg-secondary text-muted-foreground",
               )}
             >
               {index + 1}
@@ -1194,7 +1194,7 @@ function WorkedExamplesList({
 
       <div className="rounded-lg border border-border p-4">
         <div className="mb-3 flex items-center gap-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-semibold text-white">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-sm font-semibold text-success-foreground">
             {activeIndex + 1}
           </span>
           <h4 className="font-semibold">{activeExample.title || "Пример"}</h4>
@@ -1211,13 +1211,13 @@ function WorkedExamplesList({
           </ol>
         )}
         {activeExample.answer && (
-          <div className="mt-3 rounded-md bg-emerald-50 p-3 text-sm text-emerald-950">
+          <div className="mt-3 rounded-md bg-success/10 p-3 text-sm text-foreground">
             <RichText value={activeExample.answer} locale={language} as="div" />
           </div>
         )}
         {activeExample.trap && (
-          <div className="mt-2 flex gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-950">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <div className="mt-2 flex gap-2 rounded-md bg-warning/10 p-3 text-sm text-foreground">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
             <RichText value={activeExample.trap} locale={language} as="div" className="leading-relaxed" />
           </div>
         )}
@@ -1302,14 +1302,14 @@ function PracticeList({
                     className={cn(
                       "flex items-start gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors",
                       selected
-                        ? "border-violet-300 bg-violet-50 text-violet-950"
-                        : "border-border bg-secondary/40 hover:border-violet-200 hover:bg-violet-50/60",
+                        ? "border-accent/40 bg-accent/10 text-foreground"
+                        : "border-border bg-secondary/40 hover:border-accent/25 hover:bg-accent/10",
                     )}
                   >
                     <span
                       className={cn(
-                        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
-                        selected ? "bg-violet-600 text-white" : "bg-background text-muted-foreground",
+                        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                        selected ? "bg-accent-solid text-accent-foreground" : "bg-background text-muted-foreground",
                       )}
                     >
                       {String.fromCharCode(65 + optionIndex)}
@@ -1341,8 +1341,8 @@ function PracticeList({
           {revealed[index] && (
             <div className="mt-3 grid gap-2">
               {task.answer && (
-                <div className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-950">
-                  <p className="mb-1 text-xs font-semibold uppercase text-emerald-700">Ответ</p>
+                <div className="rounded-md bg-success/10 p-3 text-sm text-foreground">
+                  <p className="mb-1 text-xs font-semibold uppercase text-success">Ответ</p>
                   <RichText value={task.answer} locale={language} as="div" />
                 </div>
               )}
@@ -1381,7 +1381,7 @@ function ChecklistList({
     <div className="rounded-lg border border-border p-4">
       <div className="mb-3 flex items-center justify-between gap-3 text-sm">
         <p className="font-medium">Готовность</p>
-        <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-700">
+        <span className="rounded-full bg-success/10 px-2 py-1 text-xs font-semibold text-success">
           {checkedCount}/{items.length}
         </span>
       </div>
@@ -1395,8 +1395,8 @@ function ChecklistList({
               className={cn(
                 "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors",
                 checked[index]
-                  ? "border-emerald-600 bg-emerald-600 text-white"
-                  : "border-emerald-300 bg-background text-transparent hover:bg-emerald-50",
+                  ? "border-success bg-success text-success-foreground"
+                  : "border-success/40 bg-background text-transparent hover:bg-success/10",
               )}
             >
               <CheckCircle2 className="size-3.5" />
@@ -1407,7 +1407,7 @@ function ChecklistList({
               as="div"
               className={cn(
                 "min-w-0 flex-1 leading-relaxed",
-                checked[index] && "text-muted-foreground line-through decoration-emerald-500/70",
+                checked[index] && "text-muted-foreground line-through decoration-success/70",
               )}
             />
           </li>
@@ -1426,7 +1426,7 @@ function SimpleList({
   language: "ru" | "kk"
   tone: "amber" | "emerald"
 }) {
-  const bullet = tone === "amber" ? "bg-amber-500" : "bg-emerald-600"
+  const bullet = tone === "amber" ? "bg-warning" : "bg-success"
   return (
     <ul className="flex flex-col gap-2 rounded-lg border border-border p-4">
       {items.map((item, index) => (

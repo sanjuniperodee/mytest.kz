@@ -1,0 +1,144 @@
+# Проверки кода: на каждый PR и перед каждой выкаткой (deploy.yml вызывает этот файл).
+name: Проверки
+
+on:
+  pull_request:
+  workflow_call:
+
+jobs:
+  api:
+    name: API — типы и тесты
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: exam
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/exam
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - run: npm --prefix packages/shared run build
+      - name: Типы
+        working-directory: apps/api
+        run: npx tsc --noEmit
+      # Две одинаковые базы: наборы тестов чистят данные за собой и мешали бы друг другу.
+      - name: Базы для тестов
+        working-directory: apps/api
+        run: |
+          npx prisma migrate deploy
+          PGPASSWORD=test psql -h 127.0.0.1 -U postgres -c 'create database social template exam'
+      - name: Тесты
+        working-directory: apps/api
+        run: npm run test:api
+        env:
+          EXAM_TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/exam
+          SOCIAL_TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/social
+          SALES_TEST_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/social
+          SOCIAL_TEST_REDIS_URL: redis://127.0.0.1:6379
+          CHAT_MEDIA_DIR: /tmp/chat-media
+
+  web:
+    name: Сайт — типы и тесты
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - run: npm --prefix packages/shared run build
+      - name: Типы
+        working-directory: apps/web
+        run: npm run typecheck
+      - name: Тесты
+        working-directory: apps/web
+        run: npm test
+
+  journey:
+    name: Путь ученика в браузере
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: journey
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+    env:
+      DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/journey
+      E2E_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/journey
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: ci-only-access-secret-000000000000000000
+      JWT_REFRESH_SECRET: ci-only-refresh-secret-00000000000000000
+      API_PORT: 3001
+      NODE_ENV: development
+      # Как на проде: доступ считает новый движок с досинхронизацией старых подписок.
+      SUBSCRIPTION_ENGINE_V2: 'true'
+      TELEGRAM_BOT_DISABLED: 1
+      NOTIFICATIONS_ENABLED: 'false'
+      KASPI_RECONCILE_ENABLED: 'false'
+      DB_SNAPSHOT_ENABLED: 'false'
+      DEV_FIXED_OTP_PHONE: '77000000001'
+      DEV_FIXED_OTP_CODE: '123456'
+      ALLOWED_ORIGINS: http://localhost:3000
+      TS_NODE_TRANSPILE_ONLY: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - run: npx playwright install --with-deps chromium
+      - name: База с сидом и сборка API
+        working-directory: apps/api
+        run: |
+          npm run build
+          npx prisma migrate deploy
+          npx ts-node prisma/seed.ts
+      - name: API и сайт
+        run: |
+          (cd apps/api && node dist/main.js > /tmp/api.log 2>&1 &)
+          (cd apps/web && npx next dev --webpack -p 3000 > /tmp/web.log 2>&1 &)
+          for url in http://127.0.0.1:3001/api/v1/billing/plans http://localhost:3000/login; do
+            curl -sf --retry 60 --retry-delay 2 --retry-all-errors -o /dev/null "$url"
+          done
+        env:
+          NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:3001
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      - name: Путь ученика
+        run: npx playwright test e2e/student-journey.spec.ts
+        env:
+          PW_NO_WEB_SERVER: 1
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+      - name: Логи при падении
+        if: failure()
+        run: tail -n 100 /tmp/api.log /tmp/web.log
