@@ -820,7 +820,7 @@ export class TestSessionService {
     return {
       ...normalized,
       // Часть вариантов заменили после теста — итог берём сохранённый, а не пересчитанный.
-      ...(scoreResult.hasLostOptions && session.rawScore != null
+      ...(scoreResult.isIncomplete && session.rawScore != null
         ? {}
         : {
             correctCount: scoreResult.correctCount,

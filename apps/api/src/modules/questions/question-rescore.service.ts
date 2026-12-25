@@ -123,7 +123,7 @@ export class QuestionRescoreService {
   ): Promise<'updated' | 'skipped' | 'same'> {
     if (hasDeletedChoice(session)) return 'skipped';
     const score = await this.scorer.calculateScore(session.id, undefined, { readOnly: true });
-    if (score.hasLostOptions) return 'skipped';
+    if (score.isIncomplete) return 'skipped';
 
     const stored = new Map(session.answers.map((answer) => [answer.id, answer]));
     const same =

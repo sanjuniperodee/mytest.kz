@@ -7,7 +7,7 @@ export function LandingProofLine() {
   const { data } = useLandingProof()
   return (
     <p className="mt-8 min-h-5 text-sm text-muted-foreground">
-      {data && (
+      {data?.completedTrials != null && (
         <span className="animate-fade">
           Уже завершено тестов: <span className="font-semibold text-foreground">{data.completedTrials.toLocaleString("ru-RU")}</span>
         </span>

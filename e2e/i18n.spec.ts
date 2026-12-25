@@ -71,7 +71,7 @@ test('selected language overrides profile and revalidates API data', async ({ pa
 test('new landing copy and interpolated labels translate and restore', async ({ page }) => {
   await page.goto('/?lang=kk');
   await expect(page.locator('html')).toHaveAttribute('lang', 'kk');
-  await expect(page.locator('h1')).not.toContainText('Сдай');
+  await expect(page.locator('h1')).not.toContainText('Пробный ЕНТ');
   await page.evaluate(() => {
     const p = document.createElement('p');
     p.id = 'dynamic-probe';
@@ -89,7 +89,7 @@ test('new landing copy and interpolated labels translate and restore', async ({ 
   await expect(page.locator('#exam-content')).toHaveAttribute('title', 'Закрыть');
   await page.getByRole('button', { name: 'Русский язык' }).first().click();
   await expect(page.locator('#dynamic-probe')).toHaveText('Страница 12');
-  await expect(page.locator('h1')).toContainText('Сдай');
+  await expect(page.locator('h1')).toContainText('Пробный ЕНТ');
 });
 
 test('legacy current tariff translates on every render and restores Russian', async ({ page }) => {

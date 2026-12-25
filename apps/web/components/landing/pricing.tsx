@@ -23,7 +23,7 @@ const perDay = (plan: BillingPlanDto) => `${formatPrice(Math.round(plan.priceKzt
 
 export function Pricing() {
   const { data } = usePublicMonetization()
-  const plans = [...(data?.plans.length ? data.plans : fallbackPlans)].sort((a, b) => a.priceKzt - b.priceKzt)
+  const plans = [...(data?.plans?.length ? data.plans : fallbackPlans)].sort((a, b) => a.priceKzt - b.priceKzt)
 
   return (
     <section id="pricing" className="border-b border-border/60 bg-secondary/40">
