@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { planAnswerOptionChanges, type AnswerOptionInput } from './domain/answer-options';
 import { PrismaService } from '../../database/prisma.service';
 import {
   QUESTION_METADATA_LOCALE_KEY,
@@ -218,7 +219,7 @@ export class QuestionsService {
       explanation?: Prisma.InputJsonValue | null;
       imageUrls?: string[] | null;
       contentLocale?: QuestionContentLocale;
-      answerOptions?: { content: Prisma.InputJsonValue; isCorrect: boolean; sortOrder: number }[];
+      answerOptions?: AnswerOptionInput[];
       scoreWeight?: number | null;
     },
   ) {
@@ -246,7 +247,18 @@ export class QuestionsService {
 
     return this.prisma.$transaction(async (tx) => {
       if (replaceAnswers) {
-        await tx.answerOption.deleteMany({ where: { questionId: id } });
+        const stored = await tx.answerOption.findMany({
+          where: { questionId: id },
+          orderBy: { sortOrder: 'asc' },
+        });
+        const changes = planAnswerOptionChanges(stored, data.answerOptions!);
+        await tx.answerOption.deleteMany({ where: { id: { in: changes.deleteIds } } });
+        for (const { id: optionId, data: option } of changes.update) {
+          await tx.answerOption.update({ where: { id: optionId }, data: option });
+        }
+        await tx.answerOption.createMany({
+          data: changes.create.map((option) => ({ ...option, questionId: id })),
+        });
       }
 
       return tx.question.update({
@@ -279,17 +291,6 @@ export class QuestionsService {
               }
             : {}),
           ...(data.contentLocale !== undefined ? { metadata: prevMeta as Prisma.InputJsonValue } : {}),
-          ...(replaceAnswers
-            ? {
-                answerOptions: {
-                  create: data.answerOptions!.map((opt) => ({
-                    content: opt.content,
-                    isCorrect: opt.isCorrect,
-                    sortOrder: opt.sortOrder,
-                  })),
-                },
-              }
-            : {}),
         },
         include: {
           answerOptions: { orderBy: { sortOrder: 'asc' } },

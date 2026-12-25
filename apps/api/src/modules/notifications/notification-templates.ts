@@ -9,6 +9,8 @@ export type NotificationContext =
       sessionId: string;
       rawScore: number | null;
       maxScore: number | null;
+      /** Экспресс: балл — оценка по короткому тесту. */
+      estimated?: boolean;
       /** Up to three subjects with the most lost points. */
       weakSubjects: Array<{ name: string; lost: number }>;
       showPremium: boolean;
@@ -47,6 +49,15 @@ export function notificationLanguage(preferred: string | null | undefined): Noti
 export function absoluteUrl(siteUrl: string, path: string) {
   const base = (siteUrl || DEFAULT_SITE_URL).replace(/\/+$/, '');
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+/** Метки, по которым виден возврат из письма или Telegram (`visit_events.source/medium/campaign`). */
+export function campaignUrl(url: string, channel: 'email' | 'telegram', campaignKey: string) {
+  const target = new URL(url);
+  target.searchParams.set('utm_source', channel);
+  target.searchParams.set('utm_medium', 'notification');
+  target.searchParams.set('utm_campaign', campaignKey);
+  return target.toString();
 }
 
 function pluralRu(n: number, one: string, few: string, many: string) {
@@ -91,7 +102,11 @@ export function renderNotification(
   if (context?.kind === 'result_recap') {
     const hasScore = context.rawScore != null && context.maxScore != null && context.maxScore > 0;
     const title = hasScore
-      ? kk
+      ? context.estimated
+        ? kk
+          ? `ҰБТ болжамды балыңыз: ≈${formatPoints(context.rawScore!)} / ${formatPoints(context.maxScore!)}`
+          : `Ваш примерный балл ЕНТ: ≈${formatPoints(context.rawScore!)} из ${formatPoints(context.maxScore!)}`
+        : kk
         ? `ҰБТ нәтижеңіз: ${formatPoints(context.rawScore!)} / ${formatPoints(context.maxScore!)}`
         : `Ваш результат ЕНТ: ${formatPoints(context.rawScore!)} из ${formatPoints(context.maxScore!)}`
       : definition.headline[lang];

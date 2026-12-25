@@ -62,12 +62,12 @@ swap_back() {
   done
 }
 
-# Сайт должен отдать главную (200), API — ответить хоть чем-то по HTTP (у корня API 404 — это нормально).
+# Сайт должен отдать главную, API — тарифы: этот ответ требует и живого кода, и базы.
 healthy() {
   local i
   for i in $(seq 1 60); do
     if [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' localhost:3000/)" = 200 ] &&
-       [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' localhost:3001/)" != 000 ]; then
+       [ "$(curl -s -m 10 -o /dev/null -w '%{http_code}' localhost:3001/api/v1/billing/plans)" = 200 ]; then
       return 0
     fi
     sleep 2

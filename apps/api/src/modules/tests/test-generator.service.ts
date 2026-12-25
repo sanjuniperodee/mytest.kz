@@ -32,6 +32,13 @@ interface GenContext {
   canonical: boolean;
 }
 
+interface StrictPoolQuestion {
+  id: string;
+  content: unknown;
+  answerOptions: Array<{ isCorrect: boolean }>;
+  subject: { slug: string } | null;
+}
+
 @Injectable()
 export class TestGeneratorService {
   constructor(private prisma: PrismaService) {}
@@ -441,11 +448,7 @@ export class TestGeneratorService {
       return selected;
     }
 
-    const fallbackSelected = await selectFromWhere(makeWhere(false));
-    if (fallbackSelected.length <= selected.length) {
-      return selected;
-    }
-    return fallbackSelected;
+    return this.padSubjectQuestionIds(subjectId, selected, count, language, ctx);
   }
 
   /** Добирает вопросы того же предмета до targetCount (строгий отбор уже взял часть пула). */
@@ -501,39 +504,67 @@ export class TestGeneratorService {
     language: string | undefined,
     ctx: GenContext,
   ): Promise<string[]> {
-    const selectedWithLocale = await this.selectStrictEntProfileQuestionsFromPool(
+    const pick = (own: StrictPoolQuestion[], rest: StrictPoolQuestion[]) => {
+      const subjectSlug = [...own, ...rest].find((q) => q.subject?.slug)?.subject?.slug;
+      const ids = (questions: StrictPoolQuestion[]) =>
+        this.orderWithFreshFirst(questions.map((q) => q.id), ctx);
+      const pickTier = (matches: (q: StrictPoolQuestion) => boolean, count: number) =>
+        this.takeUnique([ids(own.filter(matches)), ids(rest.filter(matches))], count);
+
+      const isTier1 = (q: StrictPoolQuestion) => this.isStrictEntProfileTier1Question(q);
+      const ownTier1 = own.filter(isTier1);
+      const tier1 =
+        subjectSlug === 'informatics'
+          ? this.takeUnique([ids(ownTier1)], ENT_CONFIG.profileTier1Count)
+          : this.selectProfileTier1WithTextBlock(ownTier1, ctx);
+
+      return [
+        ...this.takeUnique([tier1, ids(rest.filter(isTier1))], ENT_CONFIG.profileTier1Count),
+        ...this.shuffle(
+          pickTier((q) => this.isStrictEntProfileTier2AQuestion(q), ENT_CONFIG.profileTier2ACount),
+          ctx.rng,
+        ),
+        ...this.shuffle(
+          pickTier((q) => this.isStrictEntProfileTier2BQuestion(q), ENT_CONFIG.profileTier2BCount),
+          ctx.rng,
+        ),
+      ];
+    };
+    return this.pickWithLanguageTopUp(
       subjectId,
       language,
-      ctx,
+      ENT_CONFIG.profileQuestionsPerSubject,
+      pick,
     );
-    if (
-      selectedWithLocale.length >= ENT_CONFIG.profileQuestionsPerSubject ||
-      !language
-    ) {
-      return selectedWithLocale;
-    }
-
-    const selectedWithFallback = await this.selectStrictEntProfileQuestionsFromPool(
-      subjectId,
-      undefined,
-      ctx,
-    );
-    if (selectedWithFallback.length <= selectedWithLocale.length) {
-      return selectedWithLocale;
-    }
-    return selectedWithFallback;
   }
 
-  private async selectStrictEntProfileQuestionsFromPool(
+  /**
+   * Сначала собирает блок только из вопросов на языке теста. Если какого-то формата не
+   * хватило, добирает из остальных языков ровно недостающие вопросы, а не весь предмет.
+   */
+  private async pickWithLanguageTopUp(
     subjectId: string,
     language: string | undefined,
-    ctx: GenContext,
+    expectedCount: number,
+    pick: (own: StrictPoolQuestion[], rest: StrictPoolQuestion[]) => string[],
   ): Promise<string[]> {
-    const localeWhere = questionWhereForTestLanguage(language);
-    const questions = await this.prisma.question.findMany({
+    const own = await this.loadStrictPool(subjectId, language);
+    const selected = pick(own, []);
+    if (selected.length >= expectedCount || !language) return selected;
+
+    const ownIds = new Set(own.map((q) => q.id));
+    const rest = (await this.loadStrictPool(subjectId, undefined)).filter((q) => !ownIds.has(q.id));
+    return rest.length > 0 ? pick(own, rest) : selected;
+  }
+
+  private loadStrictPool(
+    subjectId: string,
+    language: string | undefined,
+  ): Promise<StrictPoolQuestion[]> {
+    return this.prisma.question.findMany({
       where: {
         AND: language
-          ? [...this.questionPoolScope(subjectId), localeWhere]
+          ? [...this.questionPoolScope(subjectId), questionWhereForTestLanguage(language)]
           : this.questionPoolScope(subjectId),
       },
       select: {
@@ -543,42 +574,6 @@ export class TestGeneratorService {
         subject: { select: { slug: true } },
       },
     });
-    if (questions.length === 0) return [];
-
-    const subjectSlug = questions.find((q) => q.subject?.slug)?.subject?.slug;
-    const tier1Questions = questions.filter((q) =>
-      this.isStrictEntProfileTier1Question(q),
-    );
-    const regularIds = tier1Questions.map((q) => q.id);
-    const tier2AIds = questions
-      .filter((q) => this.isStrictEntProfileTier2AQuestion(q))
-      .map((q) => q.id);
-    const tier2BIds = questions
-      .filter((q) => this.isStrictEntProfileTier2BQuestion(q))
-      .map((q) => q.id);
-
-    const orderedRegular = this.orderWithFreshFirst(regularIds, ctx);
-    const orderedTier2A = this.orderWithFreshFirst(tier2AIds, ctx);
-    const orderedTier2B = this.orderWithFreshFirst(tier2BIds, ctx);
-
-    const selectedTier1 =
-      subjectSlug === 'informatics'
-        ? this.takeUnique([orderedRegular], ENT_CONFIG.profileTier1Count)
-        : this.selectProfileTier1WithTextBlock(tier1Questions, ctx);
-    const selectedTier2A = this.takeUnique(
-      [orderedTier2A],
-      ENT_CONFIG.profileTier2ACount,
-    );
-    const selectedTier2B = this.takeUnique(
-      [orderedTier2B],
-      ENT_CONFIG.profileTier2BCount,
-    );
-
-    return [
-      ...selectedTier1,
-      ...this.shuffle(selectedTier2A, ctx.rng),
-      ...this.shuffle(selectedTier2B, ctx.rng),
-    ];
   }
 
   private selectProfileTier1WithTextBlock(
@@ -671,60 +666,26 @@ export class TestGeneratorService {
     language: string | undefined,
     ctx: GenContext,
   ): Promise<string[]> {
-    const selectedWithLocale = await this.selectStrictEntHistoryQuestionsFromPool(
+    const half = ENT_CONFIG.mandatoryQuestionCounts.history_kz / 2;
+    const pick = (own: StrictPoolQuestion[], rest: StrictPoolQuestion[]) => {
+      const pickHalf = (withText: boolean) => {
+        const ids = (questions: StrictPoolQuestion[]) =>
+          this.orderWithFreshFirst(
+            questions
+              .filter((q) => this.isHistoryTextQuestion(q.content) === withText)
+              .map((q) => q.id),
+            ctx,
+          );
+        return this.shuffle(this.takeUnique([ids(own), ids(rest)], half), ctx.rng);
+      };
+      return [...pickHalf(false), ...pickHalf(true)];
+    };
+    return this.pickWithLanguageTopUp(
       subjectId,
       language,
-      ctx,
+      ENT_CONFIG.mandatoryQuestionCounts.history_kz,
+      pick,
     );
-    const expected = ENT_CONFIG.mandatoryQuestionCounts.history_kz;
-    if (selectedWithLocale.length >= expected || !language) {
-      return selectedWithLocale;
-    }
-
-    const selectedWithFallback = await this.selectStrictEntHistoryQuestionsFromPool(
-      subjectId,
-      undefined,
-      ctx,
-    );
-    if (selectedWithFallback.length <= selectedWithLocale.length) {
-      return selectedWithLocale;
-    }
-    return selectedWithFallback;
-  }
-
-  private async selectStrictEntHistoryQuestionsFromPool(
-    subjectId: string,
-    language: string | undefined,
-    ctx: GenContext,
-  ): Promise<string[]> {
-    const localeWhere = questionWhereForTestLanguage(language);
-    const questions = await this.prisma.question.findMany({
-      where: {
-        AND: language
-          ? [...this.questionPoolScope(subjectId), localeWhere]
-          : this.questionPoolScope(subjectId),
-      },
-      select: {
-        id: true,
-        content: true,
-      },
-    });
-    if (questions.length === 0) return [];
-
-    const noTextIds = questions
-      .filter((q) => !this.isHistoryTextQuestion(q.content))
-      .map((q) => q.id);
-    const textIds = questions
-      .filter((q) => this.isHistoryTextQuestion(q.content))
-      .map((q) => q.id);
-
-    const orderedNoText = this.orderWithFreshFirst(noTextIds, ctx);
-    const orderedText = this.orderWithFreshFirst(textIds, ctx);
-
-    return [
-      ...this.shuffle(this.takeUnique([orderedNoText], 10), ctx.rng),
-      ...this.shuffle(this.takeUnique([orderedText], 10), ctx.rng),
-    ];
   }
 
   private isStrictEntProfileTier1Question(question: {

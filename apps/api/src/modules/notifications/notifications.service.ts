@@ -3,7 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { EntitlementStatus, EntitlementTier, Prisma } from '@prisma/client';
 import Redis from 'ioredis';
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
-import { freeDailyEntAttempts, freeTierPeriodDays } from '@bilimland/shared';
+import {
+  estimateEntScoreFromExpress,
+  freeDailyEntAttempts,
+  freeTierPeriodDays,
+} from '@bilimland/shared';
 import { PrismaService } from '../../database/prisma.service';
 import { REDIS_CLIENT } from '../../database/redis.module';
 import { TelegramBotService } from '../telegram/telegram-bot.service';
@@ -35,6 +39,7 @@ import {
   type RenderedNotification,
   notificationLanguage,
   renderEmail,
+  campaignUrl,
   renderNotification,
   renderTelegramText,
 } from './notification-templates';
@@ -86,6 +91,13 @@ type DeliveryOutcome = 'sent' | 'skipped' | 'failed';
 type ChannelOutcome = DeliveryOutcome | 'gone';
 
 type RunSource = 'scheduler' | 'manual';
+
+/** Столько минут без ответов — ученик ушёл из теста. */
+const ABANDONED_IDLE_MINUTES = 40;
+
+function isExpressSession(metadata: Prisma.JsonValue): boolean {
+  return (metadata as { entScope?: unknown } | null)?.entScope === 'express';
+}
 
 @Injectable()
 export class NotificationsService {
@@ -547,7 +559,7 @@ export class NotificationsService {
             language,
             channelButtons: definition.channelButtons === true,
             // Web accounts that linked Telegram log in on the site, not in the Mini App.
-            ...(user.phone ? {} : { url: rendered.url, buttonLabel: rendered.ctaLabel }),
+            ...(user.phone ? {} : { url: campaignUrl(rendered.url, 'telegram', definition.key), buttonLabel: rendered.ctaLabel }),
           },
         );
         await this.markSent(deliveryId);
@@ -574,7 +586,11 @@ export class NotificationsService {
         return gone ? 'gone' : 'failed';
       }
 
-      const email = renderEmail(rendered, language, unsubscribeUrl!);
+      const email = renderEmail(
+        { ...rendered, url: campaignUrl(rendered.url, 'email', definition.key) },
+        language,
+        unsubscribeUrl!,
+      );
       const result = await this.mailer.send(
         {
           to: user.email!,
@@ -705,13 +721,20 @@ export class NotificationsService {
     const showPremium = !(await this.hasPaidAccess(candidate.user.id, now));
     try {
       const score = await this.scorer.calculateScore(sessionId, undefined, { readOnly: true });
+      const estimate = (candidate.metadata as { express?: unknown } | undefined)?.express
+        ? estimateEntScoreFromExpress(score.sections)
+        : null;
+      const estimatedLoss = new Map(
+        estimate?.sections.map((section) => [section.subjectSlug, section.maxPoints - section.points]),
+      );
       const weakSubjects = score.sections
         .map((section) => ({
           name: this.localizedName(section.subjectName, language),
           lost:
-            section.maxPoints != null && section.rawPoints != null
+            estimatedLoss.get(section.subjectSlug) ??
+            (section.maxPoints != null && section.rawPoints != null
               ? section.maxPoints - section.rawPoints
-              : section.totalCount - section.correctCount,
+              : section.totalCount - section.correctCount),
         }))
         .filter((subject) => subject.name && subject.lost > 0)
         .sort((a, b) => b.lost - a.lost)
@@ -719,8 +742,9 @@ export class NotificationsService {
       return {
         kind: 'result_recap',
         sessionId,
-        rawScore: score.rawScore,
-        maxScore: score.maxScore,
+        rawScore: estimate?.score ?? score.rawScore,
+        maxScore: estimate?.max ?? score.maxScore,
+        estimated: estimate !== null,
         weakSubjects,
         showPremium,
       };
@@ -731,6 +755,7 @@ export class NotificationsService {
         sessionId,
         rawScore: fallbackRaw,
         maxScore: fallbackMax,
+        estimated: false,
         weakSubjects: [],
         showPremium,
       };
@@ -918,8 +943,11 @@ export class NotificationsService {
       where: {
         status: { in: [...FINISHED_SESSION_STATUSES] },
         examType: { slug: 'ent' },
-        // Full ENT only (140 points); short practice sessions are not recapped.
-        maxScore: { gte: 100 },
+        // Full ENT (140 points) and the express with its /140 estimate; practice is not recapped.
+        OR: [
+          { maxScore: { gte: 100 } },
+          { metadata: { path: ['entScope'], equals: 'express' } },
+        ],
         finishedAt: { gte: this.addHours(now, -24), lte: this.addMinutes(now, -15) },
         notificationDeliveries: { none: { campaignKey: 'result_recap' } },
         user: this.reachable(definition),
@@ -929,6 +957,7 @@ export class NotificationsService {
         finishedAt: true,
         rawScore: true,
         maxScore: true,
+        metadata: true,
         user: { select: CANDIDATE_USER_SELECT },
       },
       orderBy: { finishedAt: 'asc' },
@@ -943,6 +972,7 @@ export class NotificationsService {
         finishedAt: session.finishedAt?.toISOString() ?? null,
         rawScore: session.rawScore ?? null,
         maxScore: session.maxScore ?? null,
+        express: isExpressSession(session.metadata),
       },
     }));
   }
@@ -1042,7 +1072,8 @@ export class NotificationsService {
       where: {
         status: 'in_progress',
         // Older attempts are not worth a reminder (and must not be mass-mailed on a new channel).
-        startedAt: { gte: this.addHours(now, -72), lte: this.addMinutes(now, -30) },
+        startedAt: { gte: this.addHours(now, -72), lte: this.addMinutes(now, -ABANDONED_IDLE_MINUTES) },
+        answers: { none: { answeredAt: { gte: this.addMinutes(now, -ABANDONED_IDLE_MINUTES) } } },
         user: this.reachable(definition),
         notificationDeliveries: {
           none: { campaignKey: 'abandoned_test' },
@@ -1060,13 +1091,7 @@ export class NotificationsService {
     });
 
     return sessions
-      .filter((session) => {
-        const durationMins =
-          session.template?.durationMins ??
-          this.getMetadataNumber(session.metadata, 'entSessionDurationMins') ??
-          240;
-        return session.startedAt.getTime() + (durationMins + 30) * 60_000 <= now.getTime();
-      })
+      .filter((session) => this.canStillContinue(session, now))
       .slice(0, limit)
       .map((session) => ({
         campaignKey: 'abandoned_test',
@@ -1076,12 +1101,32 @@ export class NotificationsService {
         metadata: {
           startedAt: session.startedAt.toISOString(),
           durationMins:
-            session.template?.durationMins ??
             this.getMetadataNumber(session.metadata, 'entSessionDurationMins') ??
+            session.template?.durationMins ??
             240,
         },
         context: { kind: 'session', sessionId: session.id },
       }));
+  }
+
+  /** «Вернуться к тесту» имеет смысл, пока время не вышло: на паузе или с запасом в 10 минут. */
+  private canStillContinue(
+    session: {
+      startedAt: Date;
+      metadata: Prisma.JsonValue;
+      template: { durationMins: number } | null;
+    },
+    now: Date,
+  ) {
+    const meta = session.metadata as { pausedAt?: unknown } | null;
+    if (typeof meta?.pausedAt === 'string') return true;
+    const durationMins =
+      this.getMetadataNumber(session.metadata, 'entSessionDurationMins') ??
+      session.template?.durationMins;
+    if (durationMins == null) return true;
+    const pausedMs = this.getMetadataNumber(session.metadata, 'pausedMs') ?? 0;
+    const endsAt = session.startedAt.getTime() + durationMins * 60_000 + pausedMs;
+    return endsAt - now.getTime() >= 10 * 60_000;
   }
 
   /**
@@ -1201,6 +1246,8 @@ export class NotificationsService {
         AND: [
           this.reachable(definition),
           NOT_CHANNEL_GATED,
+          // Начатый тест — это `abandoned_test`, а не приглашение «пройди бесплатно».
+          { testSessions: { none: { status: 'in_progress' } } },
           { notificationDeliveries: { none: { campaignKey } } },
           ...(priorCampaignKey
             ? [

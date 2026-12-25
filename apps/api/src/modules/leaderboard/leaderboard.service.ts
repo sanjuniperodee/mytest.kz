@@ -7,7 +7,6 @@ export interface EntLeaderboardRow {
   rank: number;
   userId: string;
   displayName: string;
-  telegramUsername: string | null;
   avatarUrl: string | null;
   rawScore: number;
   maxScore: number;
@@ -44,7 +43,6 @@ type EligibleSession = {
   user: {
     firstName: string | null;
     lastName: string | null;
-    telegramUsername: string | null;
     avatarUrl: string | null;
   };
 };
@@ -61,7 +59,6 @@ type RankedSessionRow = {
   metadata: unknown;
   firstName: string | null;
   lastName: string | null;
-  telegramUsername: string | null;
   avatarUrl: string | null;
 };
 
@@ -88,7 +85,6 @@ export class LeaderboardService {
               ts.metadata,
               u.first_name AS "firstName",
               u.last_name AS "lastName",
-              u.telegram_username AS "telegramUsername",
               u.avatar_url AS "avatarUrl",
               ROW_NUMBER() OVER (
                 PARTITION BY ts.user_id
@@ -106,6 +102,8 @@ export class LeaderboardService {
               AND ts.total_questions = ${ENT_CONFIG.totalQuestions}
               AND ts.raw_score IS NOT NULL
               AND ts.max_score = ${ENT_CONFIG.maxTotalPoints}
+              -- Пересдача — те же вопросы: её балл показывает память, а не уровень.
+              AND NOT (COALESCE(ts.metadata, '{}'::jsonb) ? 'retakeOfSessionId')
           ),
           best_per_user AS (
             SELECT *
@@ -136,7 +134,6 @@ export class LeaderboardService {
             metadata,
             "firstName",
             "lastName",
-            "telegramUsername",
             "avatarUrl"
           FROM ranked
           WHERE rank <= ${take}
@@ -159,7 +156,6 @@ export class LeaderboardService {
           user: {
             firstName: row.firstName,
             lastName: row.lastName,
-            telegramUsername: row.telegramUsername,
             avatarUrl: row.avatarUrl,
           },
         } satisfies EligibleSession,
@@ -179,7 +175,6 @@ export class LeaderboardService {
             select: {
               firstName: true,
               lastName: true,
-              telegramUsername: true,
               avatarUrl: true,
             },
           },
@@ -189,6 +184,7 @@ export class LeaderboardService {
 
       const bestByUser = new Map<string, EligibleSession>();
       for (const session of sessions as EligibleSession[]) {
+        if (this.isRetake(session.metadata)) continue;
         const previous = bestByUser.get(session.userId);
         if (!previous || this.compareSessions(session, previous) < 0) {
           bestByUser.set(session.userId, session);
@@ -247,6 +243,10 @@ export class LeaderboardService {
     };
   }
 
+  private isRetake(metadata: unknown): boolean {
+    return Boolean(metadata && typeof metadata === 'object' && 'retakeOfSessionId' in metadata);
+  }
+
   private compareSessions(a: EligibleSession, b: EligibleSession): number {
     const rawDelta = this.toNumber(b.rawScore) - this.toNumber(a.rawScore);
     if (rawDelta !== 0) return rawDelta;
@@ -293,7 +293,6 @@ export class LeaderboardService {
       rank,
       userId: session.userId,
       displayName: this.getDisplayName(session.user),
-      telegramUsername: session.user.telegramUsername,
       avatarUrl: session.user.avatarUrl ?? null,
       rawScore,
       maxScore,
@@ -316,7 +315,6 @@ export class LeaderboardService {
       .filter(Boolean)
       .join(' ');
     if (fullName) return fullName;
-    if (user.telegramUsername) return `@${user.telegramUsername}`;
     return 'Ученик MyTest';
   }
 }

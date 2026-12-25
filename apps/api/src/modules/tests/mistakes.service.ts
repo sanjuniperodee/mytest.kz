@@ -68,7 +68,10 @@ function entTierLabel(total: number): string {
 export class MistakesService {
   constructor(private prisma: PrismaService) {}
 
-  /** Latest graded outcome per question (finished sessions only). */
+  /**
+   * Latest graded outcome per question (finished sessions only). A skipped question is not a
+   * mistake — the student never answered it — and it does not hide an earlier wrong answer.
+   */
   async getLatestOutcomes(userId: string): Promise<MistakeLatestRow[]> {
     return this.prisma.$queryRaw<MistakeLatestRow[]>`
       SELECT DISTINCT ON (ta.question_id)
@@ -83,6 +86,7 @@ export class MistakesService {
       WHERE ts.user_id = ${userId}::uuid
         AND ts.status IN ('completed', 'timed_out')
         AND ta.is_correct IS NOT NULL
+        AND cardinality(ta.selected_ids) > 0
       ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
     `;
   }
@@ -106,6 +110,7 @@ export class MistakesService {
         WHERE ts.user_id = ${userId}::uuid
           AND ts.status IN ('completed', 'timed_out')
           AND ta.is_correct IS NOT NULL
+          AND cardinality(ta.selected_ids) > 0
       )
       SELECT
         a."questionId",
@@ -245,6 +250,7 @@ export class MistakesService {
         WHERE ts.user_id = ${userId}::uuid
           AND ts.status IN ('completed', 'timed_out')
           AND ta.is_correct IS NOT NULL
+          AND cardinality(ta.selected_ids) > 0
         ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
       )
       SELECT
@@ -367,6 +373,7 @@ export class MistakesService {
         AND ta.question_id = ANY(${questionIds}::uuid[])
         AND ts.status IN ('completed', 'timed_out')
         AND ta.is_correct IS NOT NULL
+        AND cardinality(ta.selected_ids) > 0
       ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
     `;
   }
