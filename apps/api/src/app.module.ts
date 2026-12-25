@@ -15,6 +15,7 @@ import { TestsModule } from './modules/tests/tests.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { TelegramModule } from './modules/telegram/telegram.module';
 import { BulkImportModule } from './modules/bulk-import/bulk-import.module';
+import { StudyModule } from './modules/study/study.module';
 import { AdmissionModule } from './modules/admission/admission.module';
 import { BillingModule } from './modules/billing/billing.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
@@ -86,6 +87,7 @@ function validateProductionConfig(config: Record<string, unknown>) {
     TelegramModule,
     BulkImportModule,
     AdmissionModule,
+    StudyModule,
     BillingModule,
     SubscriptionsModule,
     DbSnapshotModule,

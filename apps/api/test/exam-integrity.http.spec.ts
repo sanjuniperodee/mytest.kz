@@ -266,6 +266,8 @@ const url = process.env.EXAM_TEST_DATABASE_URL;
     expect((await mistakes.getSummary(userId)).openTotal).toBe(2);
     const detail = await mistakes.getSubjectDetail(userId, subject.math, examTypeId);
     expect(detail.openTotal).toBe(2);
+    const { items } = await mistakes.getSubjectQuestions(userId, subject.math);
+    expect(items).toHaveLength(2);
   });
 
   it('gives the first express for free and keeps the full attempt', async () => {

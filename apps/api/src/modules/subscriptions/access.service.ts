@@ -322,6 +322,33 @@ export class AccessService {
     }
   }
 
+  /** Есть ли сейчас оплаченный или выданный доступ (к любому экзамену). */
+  async hasPaidAccess(userId: string, now = new Date()): Promise<boolean> {
+    const [entitlement, subscription] = await Promise.all([
+      this.prisma.userExamEntitlement.findFirst({
+        where: {
+          userId,
+          tier: { in: [EntitlementTier.paid, EntitlementTier.admin] },
+          status: EntitlementStatus.active,
+          windowStartsAt: { lte: now },
+          OR: [{ windowEndsAt: null }, { windowEndsAt: { gt: now } }],
+        },
+        select: { id: true },
+      }),
+      this.prisma.subscription.findFirst({
+        where: {
+          userId,
+          isActive: true,
+          startsAt: { lte: now },
+          expiresAt: { gt: now },
+          planType: { not: 'free' },
+        },
+        select: { id: true },
+      }),
+    ]);
+    return entitlement !== null || subscription !== null;
+  }
+
   async getUserAccessByExam(userId: string): Promise<AccessExamStatus[]> {
     await this.monetization.getConfig();
     const now = new Date();
