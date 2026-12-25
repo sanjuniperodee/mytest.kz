@@ -1,3 +1,4 @@
+import { parseModelJson } from '../domain/model-json';
 import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
@@ -154,52 +155,9 @@ export class DeepseekClient {
   }
 
   private parseJson<T>(raw: string): T {
-    const cleaned = raw
-      .replace(/^\s*```(?:json)?/i, '')
-      .replace(/```\s*$/i, '')
-      .trim();
-
-    // Candidate strings to try, in order: as-is, then the first {...} block.
-    const start = cleaned.indexOf('{');
-    const end = cleaned.lastIndexOf('}');
-    const block = start !== -1 && end > start ? cleaned.slice(start, end + 1) : null;
-    const candidates = [cleaned, ...(block && block !== cleaned ? [block] : [])];
-
-    for (const candidate of candidates) {
-      // 1) Try as-is (valid JSON is never mutated).
-      const direct = tryParse<T>(candidate);
-      if (direct.ok) return direct.value;
-      // 2) Repair common LLM breakage (unescaped LaTeX backslashes, trailing commas) and retry.
-      const repaired = tryParse<T>(repairJsonString(candidate));
-      if (repaired.ok) return repaired.value;
-    }
-
-    this.logger.error(`Failed to parse DeepSeek JSON: ${cleaned.slice(0, 400)}`);
+    const value = parseModelJson(raw);
+    if (value !== undefined) return value as T;
+    this.logger.error(`Failed to parse DeepSeek JSON: ${raw.slice(0, 400)}`);
     throw new ServiceUnavailableException('AI_BAD_RESPONSE');
   }
-}
-
-function tryParse<T>(text: string): { ok: true; value: T } | { ok: false } {
-  try {
-    return { ok: true, value: JSON.parse(text) as T };
-  } catch {
-    return { ok: false };
-  }
-}
-
-/**
- * Repairs the two breakages LLMs most often produce in JSON-mode output for
- * math-heavy lessons:
- *   1. Unescaped LaTeX backslashes — e.g. "\sqrt", "\frac", "\(" — which are
- *      invalid JSON string escapes. We escape every backslash that does not
- *      begin a structural escape (\" \\ \/) or a \uXXXX sequence, so "\frac"
- *      becomes "\\frac" and survives JSON.parse with the LaTeX intact.
- *   2. Trailing commas before } or ].
- * Only ever applied AFTER a clean parse has already failed, so valid JSON is
- * never mutated.
- */
-function repairJsonString(text: string): string {
-  return text
-    .replace(/\\(?!["\\/u])/g, '\\\\')
-    .replace(/,\s*([}\]])/g, '$1');
 }

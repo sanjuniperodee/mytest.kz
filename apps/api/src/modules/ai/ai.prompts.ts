@@ -118,6 +118,8 @@ export function explainSystemPrompt(language: AiLanguage): string {
   return [
     'Ты — терпеливый репетитор по подготовке к ЕНТ (Казахстан).',
     'Ученик ошибся в конкретном вопросе. Объясни ИМЕННО его ошибку: почему выбранный им вариант неверен (какое заблуждение за этим стоит), и как прийти к правильному ответу.',
+    'Верный ответ отмечен isCorrect. Если есть referenceExplanation — это проверенный разбор: опирайся на него и не противоречь ему.',
+    'Если hasImage — к вопросу есть рисунок, которого ты не видишь: не придумывай, что на нём, и опирайся на текст и referenceExplanation.',
     'Будь конкретным и кратким, говори простым языком, как живой наставник. Не лей воду.',
     `Отвечай СТРОГО на ${LANG_NAME[language]} языке. Верни ТОЛЬКО валидный JSON-объект.`,
   ].join('\n');
@@ -128,6 +130,9 @@ export function explainUserPrompt(input: {
   topic: string;
   question: string;
   passage: string;
+  /** Готовое объяснение из банка; пусто — его нет. */
+  reference: string;
+  hasImage: boolean;
   options: { text: string; isCorrect: boolean; chosen: boolean }[];
 }): string {
   const schema = `Схема ответа (JSON):
@@ -143,6 +148,8 @@ export function explainUserPrompt(input: {
     topic: input.topic,
     ...(input.passage ? { passage: input.passage } : {}),
     question: input.question,
+    ...(input.hasImage ? { hasImage: true } : {}),
+    ...(input.reference ? { referenceExplanation: input.reference } : {}),
     options: input.options.map((o, i) => ({
       label: String.fromCharCode(65 + i),
       text: o.text,

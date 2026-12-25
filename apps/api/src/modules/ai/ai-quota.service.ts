@@ -99,6 +99,20 @@ export class AiQuotaService {
     }
   }
 
+  /** Списывает кредиты и вызывает модель; если она не ответила, ученик кредиты не теряет. */
+  async spend<T>(userId: string, kind: AiCallKind, call: () => Promise<T>): Promise<T> {
+    await this.reserve(userId, kind);
+    try {
+      return await call();
+    } catch (error) {
+      const cost = KIND_COST[kind];
+      const day = this.dayBucket();
+      await this.safeDecr(`ai:budget:u:${userId}:${day}`, cost);
+      await this.safeDecr(`ai:budget:g:${day}`, cost);
+      throw error;
+    }
+  }
+
   private async safeDecr(key: string, by: number): Promise<void> {
     try {
       await this.redis.decrby(key, by);

@@ -139,8 +139,7 @@ export class StudyThemeService {
       .map((q) => truncate(extractQuestionText(q.content, TAXONOMY_LANG), QUESTION_CHAR_CAP))
       .filter(Boolean);
 
-    await this.quota.reserve(userId, 'taxonomy');
-    const raw = await this.deepseek.chatJson<{ themes?: unknown }>({
+    const raw = await this.quota.spend(userId, 'taxonomy', () => this.deepseek.chatJson<{ themes?: unknown }>({
       system: themeTaxonomySystemPrompt(TAXONOMY_LANG),
       user: themeTaxonomyUserPrompt({
         exam: localizeFlat(subject.examType.name, TAXONOMY_LANG, subject.examType.slug),
@@ -149,7 +148,7 @@ export class StudyThemeService {
       }),
       temperature: 0.3,
       maxTokens: 1500,
-    });
+    }));
 
     const seen = new Set<string>();
     const themes = (Array.isArray(raw.themes) ? raw.themes : [])
@@ -231,13 +230,12 @@ export class StudyThemeService {
       });
 
       try {
-        await this.quota.reserve(userId, 'classify');
-        const raw = await this.deepseek.chatJson<{ assignments?: unknown }>({
+        const raw = await this.quota.spend(userId, 'classify', () => this.deepseek.chatJson<{ assignments?: unknown }>({
           system: classifySystemPrompt(),
           user: classifyUserPrompt({ subject: subjectName, themes: themeList, questions: promptQuestions }),
           temperature: 0.1,
           maxTokens: 1200,
-        });
+        }));
         const assignments = Array.isArray(raw.assignments) ? raw.assignments : [];
         const rows = assignments
           .map((a) => {
