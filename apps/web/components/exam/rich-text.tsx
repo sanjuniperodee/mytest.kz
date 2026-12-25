@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useMemo, type SyntheticEvent } from "react"
 import katex from "katex"
 import "katex/dist/katex.min.css"
 import { resolveMediaUrl } from "@/lib/api/client"
@@ -13,6 +13,8 @@ type RichTextProps = {
   imageUrls?: string[]
   className?: string
   as?: "div" | "span"
+  /** Makes the embedded images buttons that open them. Not for text inside another button. */
+  imageAction?: { label: string; onOpen: (src: string, alt: string) => void }
 }
 
 function escapeHtml(value: string): string {
@@ -43,7 +45,7 @@ function createHtmlChunkStore() {
 
 export function renderRichTextHtml(
   value: unknown,
-  options: { locale: Locale; imageUrls?: string[] },
+  options: { locale: Locale; imageUrls?: string[]; imageButtonLabel?: string },
 ): string {
   const raw =
     typeof value === "string"
@@ -53,12 +55,15 @@ export function renderRichTextHtml(
 
   const htmlChunks = createHtmlChunkStore()
   const pool = Array.isArray(options.imageUrls) ? options.imageUrls : []
+  const imageAttributes = options.imageButtonLabel
+    ? `class="markdown-inline-image cursor-zoom-in" role="button" tabindex="0" aria-label="${escapeHtml(options.imageButtonLabel)}"`
+    : `class="markdown-inline-image"`
   let result = raw.replace(/\[\[img:(\d+)\]\]/gi, (_match, nRaw: string) => {
     const idx = Number.parseInt(nRaw, 10) - 1
     if (!Number.isFinite(idx) || idx < 0 || idx >= pool.length) return ""
     const url = resolveMediaUrl(pool[idx])
     return htmlChunks.add(
-      `<img class="markdown-inline-image" src="${escapeHtml(url)}" alt="image-${idx + 1}" loading="lazy" decoding="async" />`,
+      `<img ${imageAttributes} src="${escapeHtml(url)}" alt="image-${idx + 1}" loading="lazy" decoding="async" />`,
     )
   })
 
@@ -68,7 +73,7 @@ export function renderRichTextHtml(
       const alt = (alt1 ?? alt2 ?? "").trim()
       const url = (url1 ?? url2 ?? "").trim()
       return htmlChunks.add(
-        `<img class="markdown-inline-image" src="${escapeHtml(resolveMediaUrl(url))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />`,
+        `<img ${imageAttributes} src="${escapeHtml(resolveMediaUrl(url))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />`,
       )
     },
   )
@@ -140,6 +145,15 @@ export function renderRichTextHtml(
   )
 }
 
+/** Images a text embeds with `[[img:n]]` or Markdown, in the order they appear. */
+export function getEmbeddedImageUrls(value: unknown, locale: Locale, imageUrls: string[] = []): string[] {
+  const text = typeof value === "string" ? value : localize(value as LocalizedText, locale)
+  const imageRe = /\[\[img:(\d+)\]\]|!\[[^\]]*\]\(([^)]+)\)|\[![^\]]*\]\(([^)]+)\)/gi
+  return [...text.matchAll(imageRe)]
+    .map(([, index, markdownUrl, shortUrl]) => (index ? imageUrls[Number(index) - 1] : (markdownUrl ?? shortUrl).trim()))
+    .filter((url): url is string => Boolean(url))
+}
+
 export function getDetachedImageUrls(imageUrls: string[] | undefined, sources: string[]) {
   const all = Array.isArray(imageUrls)
     ? imageUrls.filter((url) => typeof url === "string" && url.trim())
@@ -186,16 +200,30 @@ export function RichText({
   imageUrls,
   className,
   as = "span",
+  imageAction,
 }: RichTextProps) {
+  const imageButtonLabel = imageAction?.label
   const html = useMemo(
-    () => renderRichTextHtml(value, { locale, imageUrls }),
-    [value, locale, imageUrls],
+    () => renderRichTextHtml(value, { locale, imageUrls, imageButtonLabel }),
+    [value, locale, imageUrls, imageButtonLabel],
   )
   if (!html) return null
   const Component = as
+  const openImage = (event: SyntheticEvent) => {
+    if (!(event.target instanceof HTMLImageElement)) return
+    event.preventDefault()
+    imageAction?.onOpen(event.target.src, event.target.alt)
+  }
   return (
     <Component
       className={cn("rich-text", className)}
+      onClick={imageAction && openImage}
+      onKeyDown={
+        imageAction &&
+        ((event) => {
+          if (event.key === "Enter" || event.key === " ") openImage(event)
+        })
+      }
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { XIcon } from "lucide-react"
+import { useUiI18n } from "@/lib/i18n/ui"
 import { cn } from "@/lib/utils"
 
 type Op = "+" | "-" | "*" | "/"
@@ -137,6 +138,7 @@ interface CalculatorProps {
 }
 
 export function Calculator({ open, onClose }: CalculatorProps) {
+  const { locale } = useUiI18n()
   const [state, dispatch] = useReducer(calcReducer, initialState)
   const [mounted, setMounted] = useState(false)
   /** Pointer, touch и click часто дают два события за один тап — одно действие. */
@@ -227,7 +229,7 @@ export function Calculator({ open, onClose }: CalculatorProps) {
       <button
         type="button"
         className="absolute inset-0 cursor-default border-0 bg-black/50 p-0"
-        aria-label="Закрыть калькулятор"
+        aria-label={locale === "kk" ? "Калькуляторды жабу" : "Закрыть калькулятор"}
         onClick={onClose}
       />
       <div
@@ -258,7 +260,7 @@ export function Calculator({ open, onClose }: CalculatorProps) {
               onClose()
             }}
             className="ring-offset-background focus:ring-ring absolute top-3 right-3 inline-flex rounded-md p-2 opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden"
-            aria-label="Закрыть"
+            aria-label={locale === "kk" ? "Жабу" : "Закрыть"}
           >
             <XIcon className="size-4" />
           </button>

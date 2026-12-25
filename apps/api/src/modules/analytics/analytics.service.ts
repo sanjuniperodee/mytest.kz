@@ -14,6 +14,7 @@ const ALLOWED_FUNNEL_EVENTS = new Set([
   'premium_gate_shown',
   'ai_weakzone_analyze',
   'ai_topic_lesson_open',
+  'subject_requested',
   'daily_practice_started',
   'daily_practice_finished',
   'billing_opened',

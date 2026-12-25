@@ -73,14 +73,14 @@ export function GrantGapUpsell({
           {lostTop.length > 0 && (
             <div className="rounded-lg border border-border bg-background/80 p-4">
               <p className="flex items-center gap-2 text-sm font-medium">
-                <TrendingDown className="size-4 text-rose-600" />
+                <TrendingDown className="size-4 text-destructive" />
                 {t("Где ты потерял баллы", "Балды қай жерде жоғалттың")}
               </p>
               <ul className="mt-3 space-y-2 text-sm">
                 {lostTop.map((section) => (
                   <li key={section.title} className="flex items-baseline justify-between gap-3">
                     <span className="min-w-0 truncate">{section.title}</span>
-                    <span className="shrink-0 font-semibold tabular-nums text-rose-700 dark:text-rose-400">
+                    <span className="shrink-0 font-semibold tabular-nums text-destructive">
                       −{section.lost}
                     </span>
                   </li>
@@ -108,7 +108,7 @@ export function GrantGapUpsell({
               t("AI-план: что подтянуть до следующего пробного", "AI-жоспар: келесі сынаққа дейін не түзету керек"),
             ].map((item) => (
               <li key={item} className="flex items-start gap-2">
-                <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                <Check className="mt-0.5 size-4 shrink-0 text-success" />
                 <span>{item}</span>
               </li>
             ))}
