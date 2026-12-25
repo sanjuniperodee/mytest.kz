@@ -28,7 +28,7 @@ export function PageHeader({
     >
       <div className="flex flex-col gap-2">
         {eyebrow && (
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent-strong">
             {EyebrowIcon && <EyebrowIcon className="size-3" aria-hidden="true" />}
             {eyebrow}
           </span>

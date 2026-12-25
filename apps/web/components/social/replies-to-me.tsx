@@ -57,7 +57,7 @@ export function RepliesToMe() {
             <li key={thread.postId}>
               <Link href={`/dashboard/community/post/${thread.postId}`} className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-background/70">
                 <span className="min-w-0 truncate">«{thread.excerpt}»</span>
-                <span className="shrink-0 text-xs font-semibold text-accent tabular-nums">
+                <span className="shrink-0 text-xs font-semibold text-accent-strong tabular-nums">
                   +{thread.replies}
                 </span>
               </Link>

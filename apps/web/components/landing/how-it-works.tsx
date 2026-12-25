@@ -6,7 +6,7 @@ const steps = [
     n: "01",
     icon: ClipboardList,
     title: "Выбираешь профиль",
-    text: "Математика-Физика, ИЯ-ВИ, География-Биология — все 12 комбинаций ЕНТ. Один клик — и тест готов.",
+    text: "Шесть пар профильных предметов: от математики с физикой до биологии с химией. Один клик — и тест готов.",
   },
   {
     n: "02",
@@ -27,12 +27,11 @@ export function HowItWorks() {
     <section id="how" className="border-b border-border/60">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
         <Reveal className="max-w-3xl">
-          <span className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
+          <span className="text-xs font-medium uppercase tracking-[0.18em] text-accent-strong">
             Как это работает
           </span>
           <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-            Три шага между «боюсь экзамена» и{" "}
-            <span className="font-serif italic font-normal">«знаю свой балл»</span>.
+            Три шага между «боюсь экзамена» и «знаю свой балл».
           </h2>
         </Reveal>
 
@@ -40,10 +39,10 @@ export function HowItWorks() {
           {steps.map((s) => (
             <li key={s.n} className="bg-background p-7 sm:p-9">
               <div className="flex items-center justify-between">
-                <span className="font-mono text-sm font-medium text-muted-foreground">
+                <span className="text-sm font-medium tabular-nums text-muted-foreground">
                   {s.n}
                 </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent-strong">
                   <s.icon className="h-5 w-5" />
                 </span>
               </div>

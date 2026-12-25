@@ -28,7 +28,7 @@ export default function MobilePage() {
   return (
     <LegalShell title="Мобильное приложение My Test">
       <p className="mt-6 text-sm leading-relaxed text-muted-foreground md:text-base md:leading-7">
-        Готовьтесь к ЕНТ с тем же аккаунтом, что и на сайте: пробные сессии с таймером, условия с формулами,
+        Готовься к ЕНТ с тем же аккаунтом, что и на сайте: пробные сессии с таймером, условия с формулами,
         статистика и разбор ошибок — в удобном мобильном интерфейсе.
       </p>
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -45,7 +45,7 @@ export default function MobilePage() {
           </Button>
         ) : (
           <p className="flex items-center text-sm text-muted-foreground sm:pl-2">
-            Версия для iOS появится в App Store — следите за обновлениями.
+            Версия для iOS появится в App Store — следи за обновлениями.
           </p>
         )}
       </div>

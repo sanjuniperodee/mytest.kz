@@ -1,22 +1,15 @@
 import type { Metadata, Viewport } from "next"
-import { Manrope, Instrument_Serif } from "next/font/google"
+import { Onest } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Toaster } from "@/components/ui/sonner"
 import { Providers } from "@/components/providers"
 import "./globals.css"
 
-const manrope = Manrope({
+// `subsets` lists only what is preloaded. Kazakh Қ Ғ Ң Ә (cyrillic-ext) and ₸ (latin-ext) are in the
+// generated CSS with their unicode-range and load on demand.
+const onest = Onest({
   subsets: ["latin", "cyrillic"],
-  variable: "--font-manrope",
-  display: "swap",
-})
-
-const instrumentSerif = Instrument_Serif({
-  // @ts-ignore
-  subsets: ["latin"],
-  weight: "400",
-  style: ["italic"],
-  variable: "--font-instrument-serif",
+  variable: "--font-onest",
   display: "swap",
 })
 
@@ -48,7 +41,7 @@ const organizationSchema = {
     addressCountry: "KZ",
   },
   sameAs: [
-    "https://www.instagram.com/mytestkz",
+    "https://www.instagram.com/mytest.kz/",
     "https://www.tiktok.com/@mytestkz",
   ],
   contactPoint: {
@@ -170,7 +163,7 @@ export default function RootLayout({
       lang="ru"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${manrope.variable} ${instrumentSerif.variable} bg-background`}
+      className={`${onest.variable} bg-background`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: telegramLoader }} />

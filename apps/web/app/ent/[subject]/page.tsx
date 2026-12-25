@@ -118,7 +118,7 @@ export default async function EntSubjectPage({
               </div>
               <h1 className="text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
                 Пробный ЕНТ по предмету{" "}
-                <span className="text-accent">{info.ru}</span>{" "}
+                <span className="text-accent-strong">{info.ru}</span>{" "}
                 — онлайн, бесплатно
               </h1>
               <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
@@ -143,7 +143,7 @@ export default async function EntSubjectPage({
               <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-accent" />
-                  1 бесплатный пробник при регистрации
+                  Пробный ЕНТ бесплатно — без карты
                 </li>
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-accent" />
@@ -168,7 +168,7 @@ export default async function EntSubjectPage({
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="flex flex-col items-center gap-1 py-6 text-center">
                 <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
-                <span className="text-2xl font-semibold tabular-nums">{value}</span>
+                <span className="text-2xl font-semibold">{value}</span>
                 <span className="text-xs text-muted-foreground">{label}</span>
               </div>
             ))}
@@ -241,7 +241,7 @@ export default async function EntSubjectPage({
           <ol className="space-y-4">
             {info.plan.map((step, i) => (
               <li key={step} className="flex items-start gap-4 rounded-xl border border-border bg-card p-5">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent-strong">
                   {i + 1}
                 </span>
                 <p className="leading-relaxed text-foreground">{step}</p>
@@ -276,7 +276,7 @@ export default async function EntSubjectPage({
         <Reveal as="section" className="border-y border-border/60">
           <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
             <p className="mb-4 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              Смотрите также
+              Смотри также
             </p>
             <div className="flex flex-wrap gap-3">
               <Link href="/probnyy-ent" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium transition-colors hover:bg-secondary">

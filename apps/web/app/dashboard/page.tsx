@@ -7,6 +7,7 @@ import { useUiI18n } from "@/lib/i18n/ui"
 import { getFormatLocale } from "@/lib/i18n/locale"
 import { useAuth } from "@/lib/api/auth-context"
 import { localize } from "@/lib/api/i18n"
+import { attemptCounts, type AttemptCount } from "@/lib/dashboard/attempts"
 import { formatBestPoints } from "@/lib/dashboard/format"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -56,40 +57,36 @@ export default function DashboardHomePage() {
   /** Any finished test (express, partial ENT) — for the counter and the parent card. */
   const finishedCount = stats.data ? (stats.data.finishedTests ?? stats.data.completedTests) : undefined
   const next = inProgress ? {
-    kind: "continue", title: t("Продолжите начатый пробный", "Бастаған сынақты жалғастырыңыз"),
-    text: t("Ответы сохранены. Вернитесь к тесту, который ещё не завершён.", "Жауаптар сақталған. Әлі аяқталмаған тестке оралыңыз."),
+    kind: "continue", title: t("Продолжи начатый пробный", "Бастаған сынақты жалғастырыңыз"),
+    text: t("Ответы сохранены. Вернись к тесту, который ещё не завершён.", "Жауаптар сақталған. Әлі аяқталмаған тестке оралыңыз."),
     label: t("Продолжить пробный", "Сынақты жалғастыру"), href: `/exam/${inProgress.id}`,
   } : active.error ? {
     kind: "history", title: t("Продолжим подготовку", "Дайындықты жалғастырайық"),
     text: t("Не удалось проверить незавершённые попытки. Их можно найти в истории.", "Аяқталмаған әрекеттерді тексеру мүмкін болмады. Оларды тарихтан табуға болады."),
     label: t("Открыть историю", "Тарихты ашу"), href: "/dashboard/history",
   } : openMistakes > 0 ? {
-    kind: "mistakes", title: t("Разберите ошибки перед новым тестом", "Жаңа тестке дейін қателерді талдаңыз"),
-    text: t(`В работе ${openMistakes} ошибок. Начните с одной темы и закрепите её тренировкой.`, `Қателер саны: ${openMistakes}. Бір тақырыптан бастап, жаттығумен бекітіңіз.`),
+    kind: "mistakes", title: t("Разбери ошибки перед новым тестом", "Жаңа тестке дейін қателерді талдаңыз"),
+    text: t(`В работе ${openMistakes} ошибок. Начни с одной темы и закрепи её тренировкой.`, `Қателер саны: ${openMistakes}. Бір тақырыптан бастап, жаттығумен бекітіңіз.`),
     label: t("Работать над ошибками", "Қателермен жұмыс істеу"), href: "/dashboard/mistakes",
   } : dailyLimit ? {
     kind: "daily-limit", title: t("Бесплатный ЕНТ пройден", "Тегін ҰБТ тапсырылды"),
     text: nextFreeAt
-      ? t(`Следующий бесплатный пробный откроется ${nextFreeAt}. Не хотите ждать — с подпиской можно продолжить прямо сейчас.`, `Келесі тегін сынақ ашылады: ${nextFreeAt}. Күткіңіз келмесе — жазылыммен дәл қазір жалғастыра аласыз.`)
-      : t("Новый бесплатный пробный откроется позже. Не хотите ждать — с подпиской можно продолжить прямо сейчас.", "Жаңа тегін сынақ кейінірек ашылады. Күткіңіз келмесе — жазылыммен дәл қазір жалғастыра аласыз."),
+      ? t(`Следующий бесплатный пробный откроется ${nextFreeAt}. Не хочешь ждать — с подпиской можно продолжить прямо сейчас.`, `Келесі тегін сынақ ашылады: ${nextFreeAt}. Күткіңіз келмесе — жазылыммен дәл қазір жалғастыра аласыз.`)
+      : t("Новый бесплатный пробный откроется позже. Не хочешь ждать — с подпиской можно продолжить прямо сейчас.", "Жаңа тегін сынақ кейінірек ашылады. Күткіңіз келмесе — жазылыммен дәл қазір жалғастыра аласыз."),
     label: t("Продолжить без ожидания", "Күтпей жалғастыру"), href: "/dashboard/billing?reason=daily_limit",
   } : needsAccess ? {
-    kind: "access", title: t("Выберите доступ к следующему пробному", "Келесі сынаққа қолжетімділікті таңдаңыз"),
-    text: t("Предыдущие результаты остаются в истории. Для новой попытки выберите подходящий пакет.", "Алдыңғы нәтижелер тарихта сақталады. Жаңа әрекет үшін қолайлы пакетті таңдаңыз."),
+    kind: "access", title: t("Выбери доступ к следующему пробному", "Келесі сынаққа қолжетімділікті таңдаңыз"),
+    text: t("Предыдущие результаты остаются в истории. Для новой попытки выбери подходящий пакет.", "Алдыңғы нәтижелер тарихта сақталады. Жаңа әрекет үшін қолайлы пакетті таңдаңыз."),
     label: t("Посмотреть пакеты", "Пакеттерді көру"), href: startHref,
   } : {
-    kind: "start", title: !paid && freeRemaining > 0 ? t("Начните с бесплатного пробного", "Тегін сынақтан бастаңыз") : t("Проверьте себя на новом пробном", "Жаңа сынақта өзіңізді тексеріңіз"),
-    text: t("Узнайте свой результат и темы, которым стоит уделить внимание. Выберите предметы перед началом.", "Нәтижеңізді және назар аудару керек тақырыптарды біліңіз. Бастамас бұрын пәндерді таңдаңыз."),
+    kind: "start", title: !paid && freeRemaining > 0 ? t("Начни с бесплатного пробного", "Тегін сынақтан бастаңыз") : t("Проверь себя на новом пробном", "Жаңа сынақта өзіңізді тексеріңіз"),
+    text: t("Узнай свой результат и темы, которым стоит уделить внимание. Выбери предметы перед началом.", "Нәтижеңізді және назар аудару керек тақырыптарды біліңіз. Бастамас бұрын пәндерді таңдаңыз."),
     label: t("Выбрать пробный", "Сынақты таңдау"), href: startHref,
   }
   const actionLoading = active.isLoading || summary.isLoading || exams.isLoading
   const tariff = localize(user?.currentTariff?.name, locale) || (paid ? t("Платный доступ", "Ақылы қолжетімділік") : t("Стартовый доступ", "Бастапқы қолжетімділік"))
-  // Без платных попыток показываем бесплатную квоту дня.
-  const freeOnly = Boolean(access?.free && !access.total.isUnlimited && !(access.total.remaining ?? 0))
-  const remaining = !access ? "—" : access.total.isUnlimited ? t("Без лимита", "Шектеусіз") : freeOnly ? String(access.free!.remainingToday) : String(access.total.remaining ?? "—")
-  const finiteLimits = access ? [access.total, access.daily].filter(limit => !limit.isUnlimited) : []
-  const today = !access ? "—" : finiteLimits.length === 0 ? t("Без лимита", "Шектеусіз")
-    : finiteLimits.some(limit => limit.remaining == null) ? "—" : String(Math.max(0, Math.min(...finiteLimits.map(limit => limit.remaining!))))
+  const attempts = attemptCounts(access)
+  const showCount = (count: AttemptCount) => count === null ? "—" : count === "unlimited" ? t("Без лимита", "Шектеусіз") : String(count)
 
   return <div className="stagger flex min-w-0 flex-col gap-6">
     <header className="flex flex-wrap items-start justify-between gap-3" data-no-translate>
@@ -97,7 +94,7 @@ export default function DashboardHomePage() {
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t("Моя подготовка", "Менің дайындығым")}</p>
         <h1 className="mt-1 break-words text-2xl font-semibold tracking-tight sm:text-3xl">{t("Привет", "Сәлем")}{name ? `, ${name}` : ""}!</h1>
       </div>
-      {(stats.data?.weeklyStreak ?? 0) > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"><Flame className="size-3.5 text-orange-500" />{stats.data?.weeklyStreak} {t("нед. подряд", "апта қатарынан")}</span>}
+      {(stats.data?.weeklyStreak ?? 0) > 0 && <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"><Flame className="size-3.5 text-warning" />{stats.data?.weeklyStreak} {t("нед. подряд", "апта қатарынан")}</span>}
     </header>
 
     {failed && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-4 text-sm" data-no-translate><span>{t("Часть данных не загрузилась. Доступные разделы продолжают работать.", "Кейбір деректер жүктелмеді. Қолжетімді бөлімдер жұмыс істейді.")}</span><Button variant="outline" size="sm" onClick={retry}>{t("Повторить загрузку", "Қайта жүктеу")}</Button></div>}
@@ -113,11 +110,11 @@ export default function DashboardHomePage() {
           </>}
         </div>
         <div className="border-t border-border bg-muted/30 p-5 sm:p-6 md:border-l md:border-t-0">
-          <p className="text-xs text-muted-foreground">{t("Ваш доступ", "Сіздің қолжетімділігіңіз")}</p>
+          <p className="text-xs text-muted-foreground">{t("Твой доступ", "Сіздің қолжетімділігіңіз")}</p>
           <p className="mt-1 break-words font-semibold">{tariff}</p>
           <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Попыток осталось", "Қалған әрекеттер")}</dt><dd className="text-right font-medium tabular-nums">{remaining}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Можно сейчас", "Қазір қолжетімді")}</dt><dd className="text-right font-medium tabular-nums">{today}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Попыток осталось", "Қалған әрекеттер")}</dt><dd className="text-right font-medium tabular-nums">{showCount(attempts.left)}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t("Можно сейчас", "Қазір қолжетімді")}</dt><dd className="text-right font-medium tabular-nums">{showCount(attempts.now)}</dd></div>
           </dl>
           <Link href="/dashboard/billing" className="mt-4 inline-flex min-h-9 items-center gap-1 text-xs font-medium underline-offset-4 hover:underline">{t("Управлять доступом", "Қолжетімділікті басқару")}<ArrowRight className="size-3" /></Link>
         </div>
@@ -131,7 +128,7 @@ export default function DashboardHomePage() {
         [t("Завершено пробных", "Аяқталған сынақтар"), finishedCount != null ? <CountUp value={finishedCount} /> : "—"],
         [t("Лучший результат ЕНТ", "ҰБТ-дағы үздік нәтиже"), entStats ? formatBestPoints(entStats) : "—"],
         [t("Средний результат всех тестов", "Барлық тесттердің орташа нәтижесі"), completed && stats.data ? <CountUp value={stats.data.averageScore} format={n => `${n}%`} /> : "—"],
-      ] as [string, React.ReactNode][]).map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 p-4 sm:block sm:p-5"><p className="text-xs text-muted-foreground">{label}</p>{stats.isLoading ? <Skeleton className="mt-1 h-7 w-16" /> : <p className="text-xl font-semibold tabular-nums sm:mt-1 sm:text-2xl">{value}</p>}</div>)}
+      ] as [string, React.ReactNode][]).map(([label, value]) => <div key={label} className="flex items-center justify-between gap-3 p-4 sm:block sm:p-5"><p className="text-xs text-muted-foreground">{label}</p>{stats.isLoading ? <Skeleton className="mt-1 h-7 w-16" /> : <p className="text-xl font-semibold sm:mt-1 sm:text-2xl">{value}</p>}</div>)}
     </section>
 
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -141,8 +138,8 @@ export default function DashboardHomePage() {
           <Link href="/dashboard/history" className="inline-flex min-h-9 items-center gap-1 text-xs font-medium hover:underline">{t("Вся история", "Барлық тарих")}<ArrowRight className="size-3.5" /></Link>
         </CardHeader>
         <CardContent className="px-5">
-          {recent.isLoading ? <div className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div> : recent.error && !recent.data ? <p className="py-4 text-sm text-muted-foreground" data-no-translate>{t("История временно недоступна. Попробуйте обновить данные.", "Тарих уақытша қолжетімсіз. Деректерді жаңартып көріңіз.")}</p> : sessions.length === 0 ? <div className="rounded-lg border border-dashed border-border p-5" data-no-translate>
-            <BookOpen className="mb-3 size-5 text-muted-foreground" /><p className="font-medium">{t("Здесь появятся ваши результаты", "Нәтижелеріңіз осында пайда болады")}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("После первого пробного вы сможете открыть разбор ответов и сравнивать попытки.", "Бірінші сынақтан кейін жауаптарды талдап, әрекеттерді салыстыра аласыз.")}</p>
+          {recent.isLoading ? <div className="space-y-3"><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div> : recent.error && !recent.data ? <p className="py-4 text-sm text-muted-foreground" data-no-translate>{t("История временно недоступна. Попробуй обновить данные.", "Тарих уақытша қолжетімсіз. Деректерді жаңартып көріңіз.")}</p> : sessions.length === 0 ? <div className="rounded-lg border border-dashed border-border p-5" data-no-translate>
+            <BookOpen className="mb-3 size-5 text-muted-foreground" /><p className="font-medium">{t("Здесь появятся твои результаты", "Нәтижелеріңіз осында пайда болады")}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("После первого пробного можно открыть разбор ответов и сравнивать попытки.", "Бірінші сынақтан кейін жауаптарды талдап, әрекеттерді салыстыра аласыз.")}</p>
           </div> : <ul className="divide-y divide-border">{sessions.map(session => {
             const finished = session.status === "completed" || session.status === "timed_out"
             const href = session.status === "in_progress" ? `/exam/${session.id}` : finished ? `/exam/${session.id}/review` : "/dashboard/history"

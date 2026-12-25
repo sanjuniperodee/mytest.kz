@@ -21,6 +21,21 @@ const ENT_LOCALE_LIMITED_PROFILE_SUBJECT_PAIRS = [
   { pair: ["chemistry", "physics"], languages: ["kk", "ru"] },
 ] as const
 
+const PROFILE_SUBJECT_NAMES: Record<(typeof ENT_AVAILABLE_PROFILE_SUBJECT_SLUGS)[number], string> = {
+  math: "Математика",
+  physics: "Физика",
+  informatics: "Информатика",
+  geography: "География",
+  biology: "Биология",
+  chemistry: "Химия",
+}
+
+/** Pairs a student can really take, as text for pages that have no subject list from the API. */
+export const ENT_PROFILE_PAIR_LABELS: string[] = [
+  ...ENT_PROFILE_SUBJECT_PAIRS,
+  ...ENT_LOCALE_LIMITED_PROFILE_SUBJECT_PAIRS.map((entry) => entry.pair),
+].map(([first, second]) => `${PROFILE_SUBJECT_NAMES[first]} — ${PROFILE_SUBJECT_NAMES[second]}`)
+
 const alwaysAvailableProfileSubjectSlugs = new Set<string>([
   "math",
   "physics",

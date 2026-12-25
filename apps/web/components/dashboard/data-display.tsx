@@ -1,82 +1,9 @@
-import { Card, CardContent } from "@/components/ui/card"
+import { CircleAlert, RefreshCw } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import type { SessionListItem } from "@/lib/api/types"
-
-export type StatAccent = "default" | "emerald" | "blue" | "amber" | "orange"
-
-const STAT_ACCENTS: Record<StatAccent, { badge: string; border: string; glow: string }> = {
-  default: {
-    badge: "bg-secondary text-foreground",
-    border: "hover:border-foreground/30",
-    glow: "from-secondary/30",
-  },
-  emerald: {
-    badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300",
-    border: "hover:border-emerald-500/40",
-    glow: "from-emerald-500/15",
-  },
-  blue: {
-    badge: "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300",
-    border: "hover:border-blue-500/40",
-    glow: "from-blue-500/15",
-  },
-  amber: {
-    badge: "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
-    border: "hover:border-amber-500/40",
-    glow: "from-amber-500/15",
-  },
-  orange: {
-    badge: "bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300",
-    border: "hover:border-orange-500/40",
-    glow: "from-orange-500/15",
-  },
-}
-
-/** Large headline metric tile used in the dashboard KPI row. */
-export function StatCard({
-  icon: Icon,
-  label,
-  value,
-  loading,
-  accent = "default",
-}: {
-  icon: React.ElementType
-  label: string
-  value: string | number
-  loading?: boolean
-  accent?: StatAccent
-}) {
-  const meta = STAT_ACCENTS[accent]
-  return (
-    <Card className={cn(
-      "relative overflow-hidden rounded-xl border border-border/80 bg-card/90 backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-lg shadow-xs",
-      meta.border,
-    )}>
-      <div className={cn("pointer-events-none absolute -right-6 -top-6 size-24 rounded-full bg-gradient-to-br to-transparent opacity-60 blur-xl", meta.glow)} />
-      <CardContent className="flex flex-col gap-3 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium text-muted-foreground">{label}</span>
-          <div
-            aria-hidden="true"
-            className={cn(
-              "flex size-8 items-center justify-center rounded-lg shadow-2xs transition-transform duration-300 group-hover:scale-105",
-              meta.badge,
-            )}
-          >
-            <Icon className="size-4" />
-          </div>
-        </div>
-        {loading ? (
-          <Skeleton className="h-8 w-16" />
-        ) : (
-          <span className="text-3xl font-semibold tabular-nums tracking-tight">{value}</span>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
 
 /** Compact labelled value used inside cards (optionally with a leading icon). */
 export function MiniMetric({
@@ -159,21 +86,38 @@ export function DashboardEmpty({
   )
 }
 
+/** Failed request inside a dashboard card: an error must not look like an empty list. */
+export function DashboardError({ title, retrying, onRetry }: { title: string; retrying?: boolean; onRetry: () => void }) {
+  return (
+    <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
+      <CircleAlert className="size-6 text-destructive" aria-hidden="true" />
+      <div>
+        <p className="font-medium">{title}</p>
+        <p className="mt-1 text-sm text-muted-foreground">Проверь интернет и попробуй ещё раз.</p>
+      </div>
+      <Button variant="outline" onClick={onRetry} disabled={retrying}>
+        <RefreshCw className={cn("size-4", retrying && "animate-spin")} aria-hidden="true" />
+        Повторить
+      </Button>
+    </div>
+  )
+}
+
 const SESSION_STATUS: Record<
   SessionListItem["status"],
   { label: string; cls: string }
 > = {
   in_progress: {
     label: "В процессе",
-    cls: "bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/50",
+    cls: "bg-warning/10 text-warning border-warning/25",
   },
   completed: {
     label: "Завершён",
-    cls: "bg-emerald-100 text-emerald-900 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900/50",
+    cls: "bg-success/10 text-success border-success/25",
   },
   timed_out: {
     label: "Время вышло",
-    cls: "bg-rose-100 text-rose-900 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900/50",
+    cls: "bg-destructive/10 text-destructive border-destructive/25",
   },
   abandoned: {
     label: "Отменён",

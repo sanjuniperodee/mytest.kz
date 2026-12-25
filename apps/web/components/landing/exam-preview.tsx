@@ -1,18 +1,18 @@
-import { CheckCircle2, Flag, Timer } from "lucide-react"
+import { Flag, Timer } from "lucide-react"
 
 export function ExamPreview() {
   return (
     <div className="relative">
       {/* Floating score card */}
-      <div className="animate-pop [animation-delay:650ms] absolute -left-4 -top-4 z-20 hidden rounded-2xl border border-border bg-card p-4 shadow-[0_20px_60px_-20px_oklch(0.18_0.012_60_/_0.25)] sm:left-auto sm:right-[-1.5rem] sm:top-[-1.5rem] sm:block">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          Результат
+      <div className="animate-pop [animation-delay:650ms] absolute -bottom-20 right-4 z-20 hidden rounded-2xl border border-border bg-card p-4 shadow-[0_20px_60px_-20px_oklch(0.18_0.012_60_/_0.25)] sm:block">
+        <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+          Пример результата
         </div>
         <div className="mt-1 flex items-baseline gap-1">
           <span className="text-3xl font-semibold tracking-tight">128</span>
           <span className="text-sm text-muted-foreground">/ 140</span>
         </div>
-        <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-accent">
+        <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-accent-strong">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
           +18 за неделю
         </div>
@@ -21,7 +21,7 @@ export function ExamPreview() {
       {/* Floating subject chip */}
       <div className="animate-pop [animation-delay:800ms] absolute -bottom-3 left-2 z-20 hidden rounded-xl border border-border bg-card px-3 py-2 shadow-[0_20px_40px_-20px_oklch(0.18_0.012_60_/_0.25)] sm:block">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 text-sm font-semibold text-accent">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent/10 text-sm font-semibold text-accent-strong">
             М
           </span>
           <div className="leading-tight">
@@ -64,47 +64,33 @@ export function ExamPreview() {
 
           <h3 className="mt-3 text-base font-semibold leading-snug sm:text-lg">
             Найдите наименьшее значение функции{" "}
-            <span className="font-mono">y = x² − 6x + 11</span> на отрезке{" "}
-            <span className="font-mono">[0; 5]</span>.
+            <span className="whitespace-nowrap">y = x² − 6x + 11</span> на отрезке{" "}
+            <span className="whitespace-nowrap">[0; 5]</span>.
           </h3>
 
           <ul className="stagger mt-5 space-y-2.5 [--stagger-base:420ms]">
             {[
-              { label: "A", text: "2", state: "correct" as const },
-              { label: "B", text: "3", state: "selected" as const },
-              { label: "C", text: "5", state: "idle" as const },
-              { label: "D", text: "11", state: "idle" as const },
+              { label: "A", text: "2", selected: true },
+              { label: "B", text: "3", selected: false },
+              { label: "C", text: "5", selected: false },
+              { label: "D", text: "11", selected: false },
             ].map((opt) => (
               <li key={opt.label}>
                 <div
                   className={[
                     "flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
-                    opt.state === "correct"
-                      ? "border-accent/40 bg-accent/8"
-                      : opt.state === "selected"
-                        ? "border-foreground/80 bg-foreground/[0.04]"
-                        : "border-border bg-background/60",
+                    opt.selected ? "border-foreground/80 bg-foreground/[0.04]" : "border-border bg-background/60",
                   ].join(" ")}
                 >
                   <span
                     className={[
                       "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-semibold",
-                      opt.state === "correct"
-                        ? "bg-accent text-accent-foreground"
-                        : opt.state === "selected"
-                          ? "bg-foreground text-background"
-                          : "bg-secondary text-foreground/70",
+                      opt.selected ? "bg-foreground text-background" : "bg-secondary text-foreground/70",
                     ].join(" ")}
                   >
                     {opt.label}
                   </span>
                   <span className="text-sm sm:text-base">{opt.text}</span>
-                  {opt.state === "correct" && (
-                    <span className="ml-auto inline-flex items-center gap-1 text-xs font-medium text-accent">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Верно
-                    </span>
-                  )}
                 </div>
               </li>
             ))}

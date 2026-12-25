@@ -41,12 +41,11 @@ export function Testimonials() {
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
         <Reveal className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
           <div className="max-w-3xl">
-            <span className="text-xs font-medium uppercase tracking-[0.18em] text-accent">
+            <span className="text-xs font-medium uppercase tracking-[0.18em] text-accent-strong">
               Для кого mytest
             </span>
             <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-              Один результат.{" "}
-              <span className="font-serif font-normal italic">Три понятные пользы.</span>
+              Один результат. Три понятные пользы.
             </h2>
           </div>
           <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -70,7 +69,7 @@ export function Testimonials() {
               <span
                 className={[
                   "flex size-12 items-center justify-center rounded-2xl",
-                  index === 0 ? "bg-accent text-accent-foreground" : "bg-accent/10 text-accent",
+                  index === 0 ? "bg-accent-solid text-accent-foreground" : "bg-accent/10 text-accent-strong",
                 ].join(" ")}
               >
                 <audience.icon className="size-6" />
@@ -78,7 +77,7 @@ export function Testimonials() {
               <div
                 className={[
                   "mt-8 text-xs font-semibold uppercase tracking-[0.16em]",
-                  index === 0 ? "text-accent" : "text-muted-foreground",
+                  index === 0 ? "text-accent-inverse" : "text-muted-foreground",
                 ].join(" ")}
               >
                 {audience.eyebrow}

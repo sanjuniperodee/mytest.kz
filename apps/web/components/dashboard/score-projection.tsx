@@ -47,10 +47,10 @@ export function ScoreProjection({ impact }: { impact: EntScoreImpact | undefined
   const pct = (v: number) => `${Math.max(0, Math.min(100, (v / maxScore) * 100))}%`
 
   return (
-    <Card className="overflow-hidden border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-card to-background dark:border-emerald-900/50 dark:from-emerald-950/25 dark:via-card dark:to-background shadow-xs">
+    <Card className="overflow-hidden border-success/25 bg-gradient-to-br from-success/10 via-card to-background shadow-xs">
       <CardContent className="flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex items-center gap-2">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-emerald-600 text-white shadow-2xs">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-success text-success-foreground shadow-2xs">
             <Gauge className="size-4" />
           </span>
           <h2 className="text-base font-semibold">Прогноз балла ЕНТ</h2>
@@ -62,7 +62,7 @@ export function ScoreProjection({ impact }: { impact: EntScoreImpact | undefined
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Сейчас
             </p>
-            <p className="text-3xl font-semibold tabular-nums sm:text-4xl">
+            <p className="text-3xl font-semibold sm:text-4xl">
               {lastScore}
               <span className="text-lg text-muted-foreground">/{maxScore}</span>
             </p>
@@ -70,21 +70,21 @@ export function ScoreProjection({ impact }: { impact: EntScoreImpact | undefined
           </div>
 
           {recoverable > 0 && (
-            <div className="flex flex-col items-center pb-1.5 text-emerald-700 dark:text-emerald-400">
+            <div className="flex flex-col items-center pb-1.5 text-success">
               <TrendingUp className="size-5" />
               <span className="text-sm font-semibold tabular-nums">+{recoverable}</span>
             </div>
           )}
 
           <div className="text-right">
-            <p className="text-xs font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+            <p className="text-xs font-medium uppercase tracking-wide text-success">
               Потенциал
             </p>
-            <p className="text-3xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400 sm:text-4xl">
+            <p className="text-3xl font-semibold text-success sm:text-4xl">
               {potentialScore}
-              <span className="text-lg text-emerald-600/70 dark:text-emerald-400/70">/{maxScore}</span>
+              <span className="text-lg text-muted-foreground">/{maxScore}</span>
             </p>
-            <p className="text-xs text-emerald-700 dark:text-emerald-400">{impact.potentialTier}</p>
+            <p className="text-xs text-success">{impact.potentialTier}</p>
           </div>
         </div>
 
@@ -96,7 +96,7 @@ export function ScoreProjection({ impact }: { impact: EntScoreImpact | undefined
           />
           {recoverable > 0 && (
             <div
-              className="absolute inset-y-0 bg-emerald-500/60 [background-image:repeating-linear-gradient(45deg,transparent,transparent_4px,rgba(255,255,255,0.4)_4px,rgba(255,255,255,0.4)_8px)]"
+              className="absolute inset-y-0 bg-success/60 [background-image:repeating-linear-gradient(45deg,transparent,transparent_4px,rgba(255,255,255,0.4)_4px,rgba(255,255,255,0.4)_8px)]"
               style={{ left: pct(lastScore), width: pct(potentialScore - lastScore) }}
             />
           )}
@@ -106,7 +106,7 @@ export function ScoreProjection({ impact }: { impact: EntScoreImpact | undefined
               className="absolute -top-1 bottom-[-1.1rem] w-px bg-border"
               style={{ left: pct(t.score) }}
             >
-              <span className="absolute -translate-x-1/2 whitespace-nowrap text-[10px] text-muted-foreground top-[1.05rem]">
+              <span className="absolute -translate-x-1/2 whitespace-nowrap text-xs text-muted-foreground top-[1.05rem]">
                 {t.label} {t.score}
               </span>
             </div>
@@ -126,7 +126,7 @@ export function ScoreProjection({ impact }: { impact: EntScoreImpact | undefined
           </p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {resolvedCount > 0 && (
-              <span className="inline-flex items-center gap-1 text-emerald-700">
+              <span className="inline-flex items-center gap-1 text-success">
                 <Sparkles className="size-3.5" />
                 недавно исправлено: {resolvedCount}
               </span>

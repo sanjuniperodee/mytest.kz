@@ -150,7 +150,7 @@ export function MediaComposer({
         {recording ? <Square className="size-4" /> : <Mic className="size-4" />}
       </Button>
       {recording && (
-        <span role="status" className="text-xs text-rose-500">
+        <span role="status" className="text-xs text-destructive">
           {t("Идёт запись · до 3 минут", "Жазылуда · 3 минутқа дейін")}
         </span>
       )}

@@ -18,10 +18,8 @@ export function Hero() {
           </div>
 
           <h1 className="mt-5 text-balance text-[clamp(2.4rem,6vw,4.15rem)] font-semibold leading-[1.02] tracking-tight">
-            Сдай пробный ЕНТ{" "}
-            <span className="font-serif italic font-normal text-accent">так же,</span>{" "}
-            как настоящий — и сразу узнай,{" "}
-            <span className="font-serif italic font-normal">где теряешь баллы.</span>
+            Сдай пробный ЕНТ как настоящий — и сразу узнай,{" "}
+            <span className="text-accent-strong">где теряешь баллы.</span>
           </h1>
 
           <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -46,7 +44,7 @@ export function Hero() {
             </a>
           </div>
 
-          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/8 px-4 py-2 text-sm font-medium text-accent">
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/8 px-4 py-2 text-sm font-medium text-accent-strong">
             <Gift className="h-4 w-4 shrink-0" aria-hidden="true" />
             Пробный ЕНТ бесплатно — без карты
           </div>

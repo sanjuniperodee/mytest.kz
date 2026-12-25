@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/api/auth-context"
 import { resolveMediaUrl } from "@/lib/api/client"
 import { localize, type Locale } from "@/lib/api/i18n"
 import { cn } from "@/lib/utils"
+import { DashboardError } from "@/components/dashboard/data-display"
 import { PageHeader } from "@/components/dashboard/page-header"
 import type { LeaderboardEntry } from "@/lib/api/types"
 
@@ -134,7 +135,7 @@ export default function LeaderboardPage() {
   const { user } = useAuth()
   const { locale } = useUiI18n()
   const [limit, setLimit] = useState<(typeof LIMITS)[number]>(50)
-  const { data, isLoading } = useSWR<
+  const { data, error, isLoading, isValidating, mutate } = useSWR<
     | { items?: LeaderboardEntry[]; me?: LeaderboardEntry | null }
     | LeaderboardEntry[]
     | { data?: LeaderboardEntry[]; me?: LeaderboardEntry | null }
@@ -185,7 +186,7 @@ export default function LeaderboardPage() {
         </ToggleGroup>
         {myRank && (
           <Badge variant="outline" className="bg-secondary px-3 py-1.5">
-            Ваш ранг: <span className="ml-1 font-semibold">#{myRank.rank}</span>
+            Твоё место: <span className="ml-1 font-semibold">#{myRank.rank}</span>
             <span className="ml-2 text-muted-foreground">·</span>
             <span className="ml-2 font-semibold tabular-nums">
               {formatPoints(myRank)} баллов
@@ -229,6 +230,8 @@ export default function LeaderboardPage() {
                 </div>
               ))}
             </div>
+          ) : error && !data ? (
+            <DashboardError title="Не удалось загрузить лидерборд" retrying={isValidating} onRetry={() => void mutate()} />
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
               <div className="flex size-12 items-center justify-center rounded-full bg-secondary">
@@ -237,7 +240,7 @@ export default function LeaderboardPage() {
               <div>
                 <p className="font-medium">Пока нет результатов</p>
                 <p className="text-sm text-muted-foreground">
-                  Пройдите пробный ЕНТ, чтобы попасть в топ
+                  Пройди пробный ЕНТ, чтобы попасть в топ
                 </p>
               </div>
             </div>
@@ -275,25 +278,25 @@ function PodiumCard({
     if (entry.rank === 1)
       return {
         Icon: Crown,
-        color: "text-amber-500",
+        color: "text-warning",
         label: "1 место",
-        ring: "ring-amber-200",
-        bg: "bg-amber-50",
+        ring: "ring-warning/25",
+        bg: "bg-warning/10",
       }
     if (entry.rank === 2)
       return {
         Icon: Trophy,
-        color: "text-zinc-500",
+        color: "text-muted-foreground",
         label: "2 место",
-        ring: "ring-zinc-200",
-        bg: "bg-zinc-50",
+        ring: "ring-border",
+        bg: "bg-muted",
       }
     return {
       Icon: Medal,
-      color: "text-orange-500",
+      color: "text-accent",
       label: "3 место",
-      ring: "ring-orange-200",
-      bg: "bg-orange-50",
+      ring: "ring-accent/25",
+      bg: "bg-accent/10",
     }
   })()
   const { Icon, color, label, ring, bg } = meta
@@ -320,7 +323,7 @@ function PodiumCard({
         </Avatar>
         <div className="flex flex-col items-center gap-0.5 text-center">
           <p className="line-clamp-1 max-w-full text-sm font-medium">{entry.name}</p>
-          <p className="text-3xl font-semibold tabular-nums">{formatPoints(entry)}</p>
+          <p className="text-3xl font-semibold">{formatPoints(entry)}</p>
           <p className="text-xs text-muted-foreground">баллов</p>
           {entry.totalTests != null && (
             <p className="text-xs text-muted-foreground">{entry.totalTests} тестов</p>
@@ -360,7 +363,7 @@ function LeaderRow({
         <p className="truncate text-sm font-medium">
           {entry.name}
           {highlight && (
-            <span className="ml-2 text-xs text-muted-foreground">(вы)</span>
+            <span className="ml-2 text-xs text-muted-foreground">(ты)</span>
           )}
         </p>
         {entry.totalTests != null && (

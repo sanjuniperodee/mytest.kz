@@ -75,7 +75,7 @@ const jsonLd = {
       name: "ҰБТ сынақ тестін тегін тапсыруға болады ма?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Иә. my-test.kz-де бірінші ҰБТ сынағы толығымен тегін — карта, SMS немесе жасырын төлемдерсіз. Тіркелгеннен кейін бірден бастаңыз. Тапсырып болғаннан соң балл мен қателерді талдауды аласыз.",
+        text: "Иә. my-test.kz-де толық ҰБТ сынағын тегін тапсыруға болады — картасыз және жасырын төлемдерсіз. Тіркелгеннен кейін бірден бастаңыз. Тапсырып болғаннан соң балл мен қателерді талдауды аласыз.",
       },
     },
     {
@@ -145,7 +145,7 @@ export default function UatPage() {
             </div>
             <h1 className="mt-4 text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Тегін ҰБТ сынақ тесті{" "}
-              <span className="text-accent">онлайн</span>
+              <span className="text-accent-strong">онлайн</span>
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               Нақты ҰБТ форматында сынақ тапсырыңыз — 120 тапсырма, 240 минут, 5 пән.
@@ -197,14 +197,14 @@ export default function UatPage() {
           </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { icon: BookOpen, label: "Сұрақ саны", value: "140" },
+              { icon: BookOpen, label: "Тапсырма саны", value: "120" },
               { icon: Clock, label: "Минут", value: "240" },
               { icon: Target, label: "Пән", value: "5" },
               { icon: TrendingUp, label: "Макс. балл", value: "140" },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card p-5 text-center">
                 <Icon className="h-5 w-5 text-accent" />
-                <span className="text-3xl font-semibold tabular-nums">{value}</span>
+                <span className="text-3xl font-semibold">{value}</span>
                 <span className="text-xs text-muted-foreground">{label}</span>
               </div>
             ))}
@@ -234,8 +234,8 @@ export default function UatPage() {
                     { name: "Математикалық сауаттылық", q: 10, pts: 10 },
                     { name: "Оқу сауаттылығы", q: 10, pts: 10 },
                     { name: "Қазақстан тарихы", q: 20, pts: 20 },
-                    { name: "1-бейіндік пән", q: 50, pts: 50 },
-                    { name: "2-бейіндік пән", q: 50, pts: 50 },
+                    { name: "1-бейіндік пән", q: 40, pts: 50 },
+                    { name: "2-бейіндік пән", q: 40, pts: 50 },
                   ].map((row) => (
                     <tr key={row.name}>
                       <td className="px-5 py-3 font-medium">{row.name}</td>
@@ -245,7 +245,7 @@ export default function UatPage() {
                   ))}
                   <tr className="border-t-2 border-border bg-secondary/30 font-semibold">
                     <td className="px-5 py-3">Жиыны</td>
-                    <td className="px-5 py-3 text-right">140</td>
+                    <td className="px-5 py-3 text-right">120</td>
                     <td className="px-5 py-3 text-right">140</td>
                   </tr>
                 </tbody>
@@ -333,13 +333,13 @@ export default function UatPage() {
             </h2>
             <ol className="mt-6 space-y-4">
               {[
-                { n: "1", title: "Тіркелу — 1 минут", text: "Google арқылы немесе телефон нөмірімен кіріңіз. ҰБТ сынағы бірден ашылады — тегін және картасыз." },
+                { n: "1", title: "Тіркелу — 1 минут", text: "Google арқылы кіріңіз. ҰБТ сынағы бірден ашылады — тегін және картасыз." },
                 { n: "2", title: "Бейінді таңдаңыз", text: "Бейіндік пәндерді көрсетіңіз: математика, физика, химия, биология, география, информатика, ағылшын тілі немесе тарих. Жүйе сіздің бейініңізге сай тест жасайды." },
                 { n: "3", title: "Тест тапсырыңыз", text: "120 тапсырма, 240 минут. Таймер мен формат нақты ҰБТ сияқты. Үзіліс жасап, қайта оралуға болады — үлгерім сақталады." },
                 { n: "4", title: "Нәтиже мен талдауды алыңыз", text: "Тапсырып болғаннан соң: әр пән бойынша жиынтық балл, қателер тізімі мен түсіндірмелер. Ақылы тарифтар барлық сұрақтардың толық талдауын ашады." },
               ].map((step) => (
                 <li key={step.n} className="flex items-start gap-4 rounded-xl border border-border bg-card p-5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">{step.n}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent-strong">{step.n}</span>
                   <div>
                     <p className="font-semibold">{step.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>

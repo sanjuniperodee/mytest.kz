@@ -12,6 +12,7 @@ import {
   FileText,
   Globe2,
   GraduationCap,
+  Headset,
   LayoutDashboard,
   LogOut,
   MessageCircle,
@@ -33,7 +34,7 @@ import { resolveMediaUrl } from "@/lib/api/client"
 import { localize } from "@/lib/api/i18n"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { WhatsAppFab } from "@/components/common/whatsapp-fab"
+import { useSupportHref } from "@/lib/api/support"
 import { markSocialSeen, useSocialActivity } from "@/components/social/use-social-activity"
 import { useUnreadMessages } from "@/components/social/use-unread"
 import {
@@ -128,6 +129,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, isLoading, signOut } = useAuth()
   const [moreOpen, setMoreOpen] = useState(false)
   const unread = useUnreadMessages(isAuthenticated && user?.isChannelMember !== false)
+  const supportHref = useSupportHref()
   const activity = useSocialActivity(isAuthenticated && user?.isChannelMember !== false)
   useEffect(() => {
     if (pathname.startsWith("/dashboard/community")) markSocialSeen()
@@ -228,7 +230,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <div className="flex flex-col gap-4">
               {navSections.map((section) => (
                 <div key={section.section}>
-                  <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/60">
+                  <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     {section.section}
                   </p>
                   <ul className="flex flex-col gap-0.5">
@@ -243,7 +245,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                             className={cn(
                               "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                               active
-                                ? "border-l-2 border-accent bg-accent/10 text-accent font-semibold shadow-xs"
+                                ? "border-l-2 border-accent bg-accent/10 text-accent-strong font-semibold shadow-xs"
                                 : "text-foreground/70 hover:bg-secondary/80 hover:text-foreground",
                             )}
                           >
@@ -270,6 +272,15 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <LanguageSwitcher className="flex-1 justify-center rounded-xl" />
               <ThemeToggle showLabel className="flex-1 justify-center" />
             </div>
+            <a
+              href={supportHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-1 flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-secondary/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Headset className="size-4" aria-hidden="true" />
+              Написать в поддержку
+            </a>
             <Link
               href="/dashboard/profile"
               className="flex items-center gap-3 rounded-xl p-2 transition-all duration-200 hover:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -319,9 +330,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition-all duration-200 active:scale-95",
+                    "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition-all duration-200 active:scale-95",
                     active
-                      ? "bg-accent/10 text-accent font-bold"
+                      ? "bg-accent/10 text-accent-strong font-bold"
                       : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -343,9 +354,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               aria-expanded={moreOpen}
               aria-controls="dashboard-more-menu"
               className={cn(
-                "flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition-all duration-200 active:scale-95",
+                "flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold transition-all duration-200 active:scale-95",
                 moreOpen || isMoreRoute
-                  ? "bg-accent/10 text-accent font-bold"
+                  ? "bg-accent/10 text-accent-strong font-bold"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -401,14 +412,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                           className={cn(
                             "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                             active
-                              ? "bg-accent/10 text-accent font-semibold"
+                              ? "bg-accent/10 text-accent-strong font-semibold"
                               : "text-foreground hover:bg-secondary",
                           )}
                         >
                           <span
                             className={cn(
                               "flex size-8 items-center justify-center rounded-lg",
-                              active ? "bg-accent text-accent-foreground" : "bg-secondary text-foreground",
+                              active ? "bg-accent-solid text-accent-foreground" : "bg-secondary text-foreground",
                             )}
                           >
                             <Icon className="size-4" aria-hidden="true" />
@@ -434,6 +445,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <ThemeToggle showLabel className="h-9" />
             </div>
 
+            <a
+              href={supportHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors hover:bg-secondary"
+            >
+              <Headset className="size-4" aria-hidden="true" />
+              Написать в поддержку
+            </a>
+
             <button
               type="button"
               onClick={() => {
@@ -449,14 +470,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      {!pathname.startsWith("/dashboard/messages") && pathname !== "/dashboard/global-chat" && <WhatsAppFab />}
     </div>
   )
 }
 
 function UnreadBadge({ label }: { label: string }) {
   return (
-    <span className="animate-pop min-w-5 rounded-full bg-accent px-1.5 py-0.5 text-center text-[11px] font-semibold leading-none text-accent-foreground tabular-nums">
+    <span className="animate-pop min-w-5 rounded-full bg-accent-solid px-1.5 py-0.5 text-center text-xs font-semibold leading-none text-accent-foreground tabular-nums">
       <span className="sr-only">Непрочитанные сообщения: </span>
       {label}
     </span>

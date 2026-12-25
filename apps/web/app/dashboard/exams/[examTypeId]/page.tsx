@@ -192,7 +192,7 @@ export default function ExamDetailPage({
     }
     if (isENT && !scope) return
     if (requiresProfiles && !selectedProfilePairKey) {
-      toast.error("Выберите одну из доступных пар профильных предметов")
+      toast.error("Выбери одну из доступных пар профильных предметов")
       return
     }
     setStarting(true)
@@ -269,7 +269,7 @@ export default function ExamDetailPage({
                   )}
                 >
                   {localize(s.name, locale, "Предмет")}
-                  {isClosed && <span className="ml-1 text-[10px] uppercase">скоро</span>}
+                  {isClosed && <span className="ml-1 text-xs uppercase">скоро</span>}
                 </Badge>
               )
             })}
@@ -484,7 +484,7 @@ export default function ExamDetailPage({
                         ))
                     ) : (
                       <span className="text-sm text-muted-foreground">
-                        Выберите пару перед стартом
+                        Выбери пару перед стартом
                       </span>
                     )}
                   </div>
@@ -524,7 +524,7 @@ export default function ExamDetailPage({
                     className="relative overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-foreground/40 hover:shadow-md"
                   >
                     {t.isPremium && (
-                      <Badge className="absolute right-3 top-3 bg-amber-500 hover:bg-amber-500">
+                      <Badge className="absolute right-3 top-3 bg-warning hover:bg-warning">
                         <Crown className="size-3" />
                         Premium
                       </Badge>
@@ -571,7 +571,7 @@ export default function ExamDetailPage({
           <DialogHeader>
             <DialogTitle>{localize(selectedTemplate?.name, locale, "Пробник")}</DialogTitle>
             <DialogDescription>
-              Настройте параметры пробника перед запуском
+              Настрой параметры пробника перед запуском
             </DialogDescription>
           </DialogHeader>
 

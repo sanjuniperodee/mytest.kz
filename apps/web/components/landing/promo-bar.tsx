@@ -24,7 +24,7 @@ export function PromoBar() {
   return (
     <div className="bg-foreground text-background">
       <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm">
-        <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+        <Sparkles className="h-3.5 w-3.5 text-accent-inverse" aria-hidden="true" />
         <span className="hidden opacity-70 sm:inline">{eyebrow}.</span>
         <span className="max-w-[48vw] truncate opacity-90 sm:max-w-none">
           {title}

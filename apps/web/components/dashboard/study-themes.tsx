@@ -35,7 +35,7 @@ export function StudyThemes({ subjectId, examTypeId, language, onPractice }: {
   }
   return <section className="rounded-xl border border-border bg-card p-5" data-no-translate data-testid="study-themes">
     <h2 className="font-semibold">{t("Темы для изучения с AI", "AI арқылы оқуға арналған тақырыптар")}</h2>
-    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("Дополнительная группировка ошибок с уроками. Подготовка запускается только по вашей кнопке и использует лимит AI.", "Сабақтары бар қосымша қателер топтамасы. Дайындау тек батырманы басқанда басталады және AI лимитін пайдаланады.")}</p>
+    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{t("Дополнительная группировка ошибок с уроками. Подготовка запускается только по твоей кнопке и использует лимит AI.", "Сабақтары бар қосымша қателер топтамасы. Дайындау тек батырманы басқанда басталады және AI лимитін пайдаланады.")}</p>
     {isLoading && <p role="status" className="mt-4 text-sm text-muted-foreground">{t("Загружаем сохранённые темы…", "Сақталған тақырыптар жүктелуде…")}</p>}
     {error && <div role="alert" className="mt-4 text-sm"><p>{t("Список тем не загрузился.", "Тақырыптар тізімі жүктелмеді.")}</p><Button variant="outline" size="sm" className="mt-2" onClick={() => { void mutate().catch(() => {}) }}>{t("Повторить", "Қайталау")}</Button></div>}
     {data && <>

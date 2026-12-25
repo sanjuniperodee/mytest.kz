@@ -251,7 +251,7 @@ export default function ReviewPage({
             <CardContent className="py-10 text-center">
               <p className="font-semibold">Не удалось загрузить разбор</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {(error as ApiError).message || "Попробуйте позже"}
+                {(error as ApiError).message || "Попробуй позже"}
               </p>
               <Button variant="outline" className="mt-4" onClick={() => void mutate()} data-no-translate>{t("Попробовать снова", "Қайта көру")}</Button>
             </CardContent>
@@ -265,16 +265,16 @@ export default function ReviewPage({
                   <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground" data-no-translate>
                     {entEstimate
                       ? t("Примерный балл ЕНТ", "Болжамды ҰБТ балы")
-                      : t("Ваш результат", "Сіздің нәтижеңіз")}
+                      : t("Твой результат", "Сіздің нәтижеңіз")}
                   </p>
                   {entEstimate ? (
                     <div className="flex flex-col gap-1" data-no-translate data-testid="express-estimate">
                       <div className="flex flex-wrap items-baseline gap-x-3">
-                        <h1 className="text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
+                        <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">
                           ≈ {entEstimate.score}
                           <span className="sr-only"> {t("баллов", "балл")}</span>
                         </h1>
-                        <span className="text-xl text-muted-foreground tabular-nums">
+                        <span className="text-xl text-muted-foreground">
                           {t(`из ${entEstimate.max}`, `/ ${entEstimate.max}`)}
                         </span>
                       </div>
@@ -284,11 +284,11 @@ export default function ReviewPage({
                     </div>
                   ) : (
                     <div className="flex items-baseline gap-3">
-                      <h1 className="text-5xl font-semibold tracking-tight tabular-nums sm:text-6xl">
+                      <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">
                         {displayScore}
                         <span className="sr-only" data-no-translate> {t("баллов", "балл")}</span>
                       </h1>
-                      <span className="text-xl text-muted-foreground tabular-nums">
+                      <span className="text-xl text-muted-foreground">
                         / {displayMax}
                       </span>
                     </div>
@@ -364,7 +364,6 @@ export default function ReviewPage({
                       )}
                   />
                   <SendToParentButton />
-                  <TestFeedback key={sessionId} sessionId={sessionId} />
                 </div>
               </div>
             </Card>
@@ -437,7 +436,7 @@ export default function ReviewPage({
                   ["unanswered", t("Без ответа", "Жауапсыз"), unansweredCount],
                 ] as const).map(([value, label, count]) => <Button key={value} size="sm" variant={filter === value ? "default" : "outline"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}<span className="opacity-60 tabular-nums">{count}</span></Button>)}
               </div>
-              {visibleCount === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{questionCount === 0 ? t("В этом разборе пока нет вопросов.", "Бұл талдауда әзірге сұрақтар жоқ.") : t("Таких ответов нет. Выберите другой фильтр.", "Мұндай жауаптар жоқ. Басқа сүзгіні таңдаңыз.")}</p>}
+              {visibleCount === 0 && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{questionCount === 0 ? t("В этом разборе пока нет вопросов.", "Бұл талдауда әзірге сұрақтар жоқ.") : t("Таких ответов нет. Выбери другой фильтр.", "Мұндай жауаптар жоқ. Басқа сүзгіні таңдаңыз.")}</p>}
             </div>
 
             {/* Sections + questions */}
@@ -466,12 +465,12 @@ export default function ReviewPage({
                           className={cn(
                             "rounded-lg border bg-card",
                             q.reviewStatus === "correct"
-                              ? "border-emerald-200 dark:border-emerald-900"
+                              ? "border-success/25"
                               : q.reviewStatus === "partial"
-                                ? "border-amber-200 dark:border-amber-900"
+                                ? "border-warning/25"
                                 : q.reviewStatus === "unanswered"
-                                  ? "border-slate-200 dark:border-slate-700"
-                                  : "border-rose-200 dark:border-rose-900",
+                                  ? "border-border"
+                                  : "border-destructive/25",
                           )}
                         >
                           <AccordionTrigger className="px-4 py-3 hover:no-underline">
@@ -622,6 +621,8 @@ export default function ReviewPage({
                 </section>
               )
             })}
+
+            <TestFeedback key={sessionId} sessionId={sessionId} />
           </>
         ) : null}
       </div>
@@ -661,61 +662,61 @@ function getQuestionReviewMeta(question: Pick<
     return {
       label: "Верно",
       Icon: CheckCircle2,
-      iconClassName: "text-emerald-600",
-      badgeClassName: "text-emerald-700 dark:text-emerald-400",
-      fillClassName: "bg-emerald-600 hover:bg-emerald-600 text-white",
+      iconClassName: "text-success",
+      badgeClassName: "text-success",
+      fillClassName: "bg-success hover:bg-success text-success-foreground",
     }
   }
   if (question.reviewStatus === "partial") {
     return {
       label: "Частично",
       Icon: Target,
-      iconClassName: "text-amber-600",
-      badgeClassName: "text-amber-700 dark:text-amber-400",
-      fillClassName: "bg-amber-600 hover:bg-amber-600 text-white",
+      iconClassName: "text-warning",
+      badgeClassName: "text-warning",
+      fillClassName: "bg-warning hover:bg-warning text-warning-foreground",
     }
   }
   if (question.reviewStatus === "unanswered") {
     return {
       label: "Без ответа",
       Icon: Flag,
-      iconClassName: "text-slate-500",
-      badgeClassName: "text-slate-700 dark:text-slate-300",
-      fillClassName: "bg-slate-600 hover:bg-slate-600 text-white",
+      iconClassName: "text-muted-foreground",
+      badgeClassName: "text-muted-foreground",
+      fillClassName: "bg-muted-foreground hover:bg-muted-foreground text-background",
     }
   }
   return {
     label: question.earnedPoints > 0 && question.earnedPoints < question.maxPoints ? "Частично" : "Неверно",
     Icon: XCircle,
-    iconClassName: "text-rose-600",
-    badgeClassName: "text-rose-700 dark:text-rose-400",
-    fillClassName: "bg-rose-600 hover:bg-rose-600 text-white",
+    iconClassName: "text-destructive",
+    badgeClassName: "text-destructive",
+    fillClassName: "bg-destructive hover:bg-destructive text-destructive-foreground",
   }
 }
 
 function getReviewOptionMeta(isSelected: boolean, isCorrect: boolean) {
   if (isSelected && isCorrect) {
     return {
-      containerClassName: "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/40",
+      containerClassName: "border-success/40 bg-success/10",
       badges: [
-        { label: "Ваш выбор", variant: "outline" as const, className: "border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300" },
-        { label: "Верно", variant: "default" as const, className: "bg-emerald-600 hover:bg-emerald-600" },
+        { label: "Твой ответ", variant: "outline" as const, className: "border-success/40 text-success" },
+        { label: "Верно", variant: "default" as const, className: "bg-success hover:bg-success" },
       ],
     }
   }
   if (isCorrect) {
     return {
-      containerClassName: "border-emerald-200 bg-emerald-50/60 dark:border-emerald-900 dark:bg-emerald-950/30",
+      containerClassName: "border-success/25 bg-success/10",
       badges: [
-        { label: "Правильный ответ", variant: "outline" as const, className: "border-emerald-300 text-emerald-800 dark:border-emerald-800 dark:text-emerald-300" },
+        { label: "Правильный ответ", variant: "outline" as const, className: "border-success/40 text-success" },
       ],
     }
   }
   if (isSelected) {
     return {
-      containerClassName: "border-rose-300 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/30",
+      containerClassName: "border-destructive/40 bg-destructive/10",
       badges: [
-        { label: "Ваш выбор", variant: "destructive" as const, className: "" },
+        { label: "Твой ответ", variant: "destructive" as const, className: "" },
       ],
     }
   }
@@ -771,13 +772,13 @@ function ReviewNextStep({
           <Target className="size-4" />{t("Следующий шаг", "Келесі қадам")}
           {hasPremium && <Badge variant="outline" className="ml-auto">Premium</Badge>}
         </div>
-        <h2 className="text-lg font-semibold tracking-tight">{hasMistakes ? t("Работа над ошибками", "Қателермен жұмыс") : t("Закрепите результат", "Нәтижені бекітіңіз")}</h2>
+        <h2 className="text-lg font-semibold tracking-tight">{hasMistakes ? t("Работа над ошибками", "Қателермен жұмыс") : t("Закрепи результат", "Нәтижені бекітіңіз")}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {hasMistakes
-            ? t("Разберите неверные ответы и потренируйтесь в темах, где потеряли баллы.", "Қате жауаптарды талдап, балл жоғалтқан тақырыптар бойынша жаттығыңыз.")
-            : t("Просмотрите ответы и решения, чтобы закрепить пройденные темы.", "Өткен тақырыптарды бекіту үшін жауаптар мен шешімдерді қарап шығыңыз.")}
+            ? t("Разбери неверные ответы и потренируйся в темах, где потеряны баллы.", "Қате жауаптарды талдап, балл жоғалтқан тақырыптар бойынша жаттығыңыз.")
+            : t("Просмотри ответы и решения, чтобы закрепить пройденные темы.", "Өткен тақырыптарды бекіту үшін жауаптар мен шешімдерді қарап шығыңыз.")}
         </p>
-        {hasMistakes && primaryWeak && <p className="mt-2 text-sm"><span className="text-muted-foreground">{t("Начните с: ", "Осыдан бастаңыз: ")}</span>{primaryWeak.title}</p>}
+        {hasMistakes && primaryWeak && <p className="mt-2 text-sm"><span className="text-muted-foreground">{t("Начни с: ", "Осыдан бастаңыз: ")}</span>{primaryWeak.title}</p>}
         <Button asChild className="mt-4 h-auto min-h-11 w-full whitespace-normal px-3 py-3">
           <Link
             href={
@@ -839,12 +840,12 @@ function ExplanationBlock({
 
   if (err === "premium") {
     return (
-      <div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm">
+      <div className="rounded-md border border-warning/25 bg-warning/10 p-4 text-sm">
         <div className="flex items-start gap-2">
-          <Crown className="size-4 shrink-0 text-amber-600 mt-0.5" />
+          <Crown className="size-4 shrink-0 text-warning mt-0.5" />
           <div className="flex flex-col gap-2">
-            <p className="font-medium text-amber-900">Бесплатные объяснения в этом тесте закончились</p>
-            <p className="text-amber-800">
+            <p className="font-medium text-foreground">Бесплатные объяснения в этом тесте закончились</p>
+            <p className="text-muted-foreground">
               С тарифом откроются объяснения ко всем ошибкам и тренировка именно этих тем — от 490 ₸ за неделю.
             </p>
             <Button size="sm" asChild className="self-start">
@@ -882,7 +883,7 @@ function ExplanationBlock({
               Загружаем объяснение
             </div>
           ) : err ? (
-            <p className="text-sm text-rose-700">{err}</p>
+            <p className="text-sm text-destructive">{err}</p>
           ) : data ? (
             (() => {
               const explanationText = formatExplanation(data.explanation, locale)
@@ -915,7 +916,7 @@ function ExplanationBlock({
                       <Link
                         href={`/dashboard/billing?reason=premium_explanation&plan=starter&sessionId=${encodeURIComponent(sessionId)}`}
                         onClick={() => void recordFunnelEvent("premium_gate", { feature: "explanation_free_note", questionId }, sessionId)}
-                        className="font-semibold text-accent hover:underline"
+                        className="font-semibold text-accent-strong hover:underline"
                       >
                         {locale === "kk" ? "Барлық түсіндірмелер — тарифпен" : "Все объяснения — с тарифом"}
                       </Link>
@@ -978,28 +979,28 @@ function appealStatusMeta(status: QuestionAppealStatus): {
   if (status === "resolved") {
     return {
       label: "Решена",
-      className: "bg-emerald-600 hover:bg-emerald-600",
-      textClassName: "text-emerald-700",
+      className: "bg-success hover:bg-success",
+      textClassName: "text-success",
     }
   }
   if (status === "rejected") {
     return {
       label: "Отклонена",
-      className: "bg-rose-600 hover:bg-rose-600",
-      textClassName: "text-rose-700",
+      className: "bg-destructive hover:bg-destructive",
+      textClassName: "text-destructive",
     }
   }
   if (status === "under_review") {
     return {
       label: "На проверке",
-      className: "bg-amber-600 hover:bg-amber-600",
-      textClassName: "text-amber-700",
+      className: "bg-warning hover:bg-warning",
+      textClassName: "text-warning",
     }
   }
   return {
     label: "Отправлена",
-    className: "bg-sky-600 hover:bg-sky-600",
-    textClassName: "text-sky-700",
+    className: "bg-info hover:bg-info",
+    textClassName: "text-info",
   }
 }
 
@@ -1044,7 +1045,7 @@ function QuestionAppealBlock({
   const submitAppeal = async () => {
     const trimmed = message.trim()
     if (trimmed.length < 12) {
-      toast.error("Опишите проблему чуть подробнее")
+      toast.error("Опиши проблему чуть подробнее")
       return
     }
 
@@ -1085,7 +1086,7 @@ function QuestionAppealBlock({
             ) : null}
           </div>
           <p className="text-sm text-muted-foreground">
-            Если в вопросе ошибка, неясная формулировка или сломанное медиа, отправьте это команде на проверку.
+            Если в вопросе ошибка, неясная формулировка или сломанное медиа, отправь это команде на проверку.
           </p>
           {appeal ? (
             <div className="flex flex-col gap-1 text-sm">
@@ -1118,7 +1119,7 @@ function QuestionAppealBlock({
           <DialogHeader>
             <DialogTitle>Апелляция по вопросу</DialogTitle>
             <DialogDescription>
-              Мы сохраняем ваш комментарий вместе со снимком вопроса и ответа из этой попытки.
+              Мы сохраняем твой комментарий вместе со снимком вопроса и ответа из этой попытки.
             </DialogDescription>
           </DialogHeader>
 
@@ -1172,7 +1173,7 @@ function QuestionAppealBlock({
                 onChange={(event) => setMessage(event.target.value)}
                 disabled={!editable || submitting}
                 rows={6}
-                placeholder="Опишите, что именно не так: какой ответ, формулировка, картинка или факт вызывают проблему."
+                placeholder="Опиши, что именно не так: какой ответ, формулировка, картинка или факт вызывают проблему."
               />
               <p className="text-xs text-muted-foreground">
                 Минимум 12 символов. Чем конкретнее описание, тем быстрее команда сможет проверить вопрос.

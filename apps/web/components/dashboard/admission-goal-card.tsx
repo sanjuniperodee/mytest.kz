@@ -72,7 +72,7 @@ export function AdmissionGoalCard({ currentScore, potentialScore, maxScore = 140
       <Card className="gap-4 rounded-xl border bg-card py-5">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-5" data-no-translate>
           <CardTitle className="flex items-center gap-2 text-base">
-            <span className="flex size-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-success/10 text-success">
               <Target className="size-4" aria-hidden="true" />
             </span>
             {t("Цель поступления", "Түсу мақсаты")}
@@ -173,8 +173,8 @@ function GoalContent({
           gap == null
             ? "bg-secondary/50"
             : gap >= 0
-              ? "bg-emerald-50 text-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-100"
-              : "bg-rose-50 text-rose-950 dark:bg-rose-950/30 dark:text-rose-100",
+              ? "bg-success/10 text-foreground"
+              : "bg-destructive/10 text-foreground",
         )}
       >
         {required == null ? (
@@ -286,12 +286,12 @@ function GoalHistory({ history, grantCount }: { history: AdmissionHistoryPoint[]
               </span>
               <div className="flex h-10 w-full items-end">
                 <div
-                  className={cn("w-full rounded-sm", last ? "bg-emerald-600" : "bg-muted-foreground/30")}
+                  className={cn("w-full rounded-sm", last ? "bg-success" : "bg-muted-foreground/30")}
                   style={{ height: `${heightPct}%` }}
                   title={h.grantCount ? grantsLabel(h.grantCount, t) : undefined}
                 />
               </div>
-              <span className="text-[10px] text-muted-foreground">{h.admissionYear ?? h.cycleSlug}</span>
+              <span className="text-xs text-muted-foreground">{h.admissionYear ?? h.cycleSlug}</span>
             </div>
           )
         })}
@@ -303,7 +303,7 @@ function GoalHistory({ history, grantCount }: { history: AdmissionHistoryPoint[]
 function GoalMetric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-lg border bg-secondary/30 px-3 py-2">
-      <p className="truncate text-[11px] text-muted-foreground" title={label}>
+      <p className="truncate text-xs text-muted-foreground" title={label}>
         {label}
       </p>
       <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
@@ -345,33 +345,33 @@ function ScoreBar({
         {requiredScore != null && avgScore != null && avgScore > requiredScore && (
           // the band where last year's grant holders were: from the cutoff to their average
           <div
-            className="absolute inset-y-0 rounded-full bg-emerald-500/15"
+            className="absolute inset-y-0 rounded-full bg-success/15"
             style={{ left: `${requiredPct}%`, width: `${Math.max(0, scorePct(avgScore, maxScore) - requiredPct)}%` }}
           />
         )}
         <div
-          className={cn("absolute inset-y-0 left-0 rounded-full", reached ? "bg-emerald-600" : "bg-foreground")}
+          className={cn("absolute inset-y-0 left-0 rounded-full", reached ? "bg-success" : "bg-foreground")}
           style={{ width: `${currentPct}%` }}
         />
         {extensionWidth > 0 && (
           <div
-            className="absolute inset-y-0 rounded-full border border-emerald-600/50 bg-[repeating-linear-gradient(135deg,rgba(5,150,105,0.35)_0,rgba(5,150,105,0.35)_5px,rgba(16,185,129,0.12)_5px,rgba(16,185,129,0.12)_10px)]"
+            className="absolute inset-y-0 rounded-full border border-success/50 bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--success)_35%,transparent)_0,color-mix(in_oklab,var(--success)_35%,transparent)_5px,color-mix(in_oklab,var(--success)_12%,transparent)_5px,color-mix(in_oklab,var(--success)_12%,transparent)_10px)]"
             style={{ left: `${extensionStart}%`, width: `${extensionWidth}%` }}
           />
         )}
         {requiredScore != null && (
-          <div className="absolute -top-6 bottom-[-0.35rem] w-px bg-emerald-700" style={{ left: `${requiredPct}%` }}>
-            <span className="absolute -top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+          <div className="absolute -top-6 bottom-[-0.35rem] w-px bg-success" style={{ left: `${requiredPct}%` }}>
+            <span className="absolute -top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
               {t("проходной", "өту балы")} {requiredScore}
             </span>
           </div>
         )}
       </div>
-      <div className="mt-2 flex justify-between text-[11px] text-muted-foreground">
+      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
         <span>0</span>
         {extensionWidth > 0 && (
           <span className="flex items-center gap-1">
-            <span className="inline-block size-2 rounded-sm bg-emerald-600/40" aria-hidden="true" />
+            <span className="inline-block size-2 rounded-sm bg-success/40" aria-hidden="true" />
             {t("после разбора ошибок", "қателерді талдағаннан кейін")}
           </span>
         )}
@@ -539,7 +539,7 @@ function GoalPickerDialog({
               {t("Сельская квота", "Ауыл квотасы")}
             </ToggleGroupItem>
           </ToggleGroup>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {t(
               "Сельская квота — если ты оканчиваешь сельскую школу.",
               "Ауыл квотасы — ауыл мектебін бітірсеңіз.",
@@ -642,7 +642,7 @@ function GoalPickerDialog({
                             .join(" · ")}
                         </span>
                       </span>
-                      <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 tabular-nums">
+                      <span className="shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success tabular-nums">
                         {savingProgramId === base.programId ? (
                           <Spinner className="size-3.5" />
                         ) : (
@@ -657,7 +657,7 @@ function GoalPickerDialog({
               )}
             </div>
             {latestCycle?.admissionYear && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {t(
                   `Проходные баллы конкурса ${latestCycle.admissionYear} года.`,
                   `${latestCycle.admissionYear} жылғы конкурстың өту балдары.`,

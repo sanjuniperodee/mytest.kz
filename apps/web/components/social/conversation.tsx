@@ -107,7 +107,7 @@ export function Conversation({
             <Users className="size-4 sm:size-5 text-accent" />
           </span>
         ) : room?.key === "global" ? (
-          <span className="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+          <span className="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent-strong">
             <Globe2 className="size-4 sm:size-5" />
           </span>
         ) : (
@@ -249,7 +249,7 @@ export function Conversation({
                   {!mine && (
                     <Link
                       href={profileHref(m.authorId)}
-                      className="mb-1 block text-xs font-semibold text-accent"
+                      className="mb-1 block text-xs font-semibold text-accent-strong"
                     >
                       {personName(m.author)}
                     </Link>
@@ -310,7 +310,7 @@ export function Conversation({
                   )}
                   <time
                     dateTime={m.createdAt}
-                    className="mt-1 block text-right text-[10px] opacity-60"
+                    className="mt-1 block text-right text-xs opacity-60"
                   >
                     {new Date(m.createdAt).toLocaleString(t("ru-RU", "kk-KZ"), {
                       hour: "2-digit",
@@ -348,7 +348,7 @@ export function Conversation({
         }}
         className="border-t border-border/80 bg-background p-2 sm:p-3"
       >
-        <p className="mb-2 text-[10px] leading-relaxed text-muted-foreground">
+        <p className="mb-2 text-xs leading-relaxed text-muted-foreground">
           {t(
             "Модераторы платформы могут просматривать сообщения и вложения.",
             "Платформа модераторлары хабарламалар мен тіркемелерді көре алады.",
@@ -357,7 +357,7 @@ export function Conversation({
         {restricted && (
           <p
             role="status"
-            className="mb-1.5 text-xs font-medium text-amber-600 dark:text-amber-400"
+            className="mb-1.5 text-xs font-medium text-warning"
           >
             {t(
               "Отправка сообщений ограничена администратором.",

@@ -94,7 +94,7 @@ export function AdSlot({ placement, className }: { placement: AdPlacementKey; cl
         className,
       )}
     >
-      <p className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/80">{label}</p>
+      <p className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">{label}</p>
       {visible ? (
         <ins
           ref={insRef}

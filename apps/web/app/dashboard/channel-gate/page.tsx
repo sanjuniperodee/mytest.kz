@@ -43,12 +43,12 @@ export default function ChannelGatePage() {
         return
       }
       if (result.status === "unknown") {
-        toast.error("Telegram не ответил. Попробуйте проверить ещё раз.")
+        toast.error("Telegram не ответил. Попробуй проверить ещё раз.")
         return
       }
       toast.error("Подписка пока не найдена")
     } catch {
-      toast.error("Не удалось проверить подписку. Попробуйте ещё раз.")
+      toast.error("Не удалось проверить подписку. Попробуй ещё раз.")
     } finally {
       setChecking(false)
     }
@@ -61,14 +61,14 @@ export default function ChannelGatePage() {
           <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Send className="size-5" />
           </div>
-          <CardTitle className="text-2xl">Подпишитесь на канал</CardTitle>
+          <CardTitle className="text-2xl">Подпишись на канал</CardTitle>
           <CardDescription className="text-base">
-            Чтобы открыть пробные тесты MyTest, подпишитесь на наш Telegram-канал.
+            Чтобы открыть пробные тесты MyTest, подпишись на наш Telegram-канал.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <p className="text-center text-sm text-muted-foreground">
-            После подписки вернитесь сюда и нажмите проверку.
+            После подписки вернись сюда и нажми проверку.
           </p>
 
           <div className="grid gap-3 sm:grid-cols-2">

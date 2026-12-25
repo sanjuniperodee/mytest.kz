@@ -254,7 +254,7 @@ function Report({
                     aria-label={t("Путь к цели", "Мақсатқа дейінгі жол")}
                   >
                     <div
-                      className={cn("h-full rounded-full", goal.gap === 0 ? "bg-emerald-600 dark:bg-emerald-500" : "bg-accent")}
+                      className={cn("h-full rounded-full", goal.gap === 0 ? "bg-success" : "bg-accent")}
                       style={{ width: `${Math.min(100, Math.round((goal.currentScore / Math.max(1, goal.requiredScore)) * 100))}%` }}
                     />
                   </div>
@@ -515,7 +515,7 @@ function Metric({
     <div className="bg-card p-3.5 sm:p-4">
       <dt className="text-xs leading-snug text-muted-foreground">{label}</dt>
       <dd className="mt-1">
-        <span className={cn("text-2xl font-semibold tabular-nums", tone === "up" && "text-emerald-700 dark:text-emerald-400")}>
+        <span className={cn("text-2xl font-semibold", tone === "up" && "text-success")}>
           {value}
         </span>
         {suffix && <span className="text-sm text-muted-foreground tabular-nums">{suffix}</span>}
@@ -552,7 +552,7 @@ function TrendBars({
       >
         {goal != null && goal > 0 && goal <= scale && (
           <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-accent" style={{ bottom: pct(goal) }}>
-            <span className="absolute -top-5 right-0 rounded bg-card px-1 text-[11px] font-medium text-accent">
+            <span className="absolute -top-5 right-0 rounded bg-card px-1 text-xs font-medium text-accent-strong">
               {t(`цель ${goal}`, `мақсат ${goal}`)}
             </span>
           </div>
@@ -561,7 +561,7 @@ function TrendBars({
           const latest = i === series.length - 1
           return (
             <div key={`${p.date}-${i}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
-              <span className={cn("mb-1 text-[11px] tabular-nums", latest ? "font-semibold" : "text-muted-foreground")}>{p.score}</span>
+              <span className={cn("mb-1 text-xs tabular-nums", latest ? "font-semibold" : "text-muted-foreground")}>{p.score}</span>
               <div
                 className={cn("w-full max-w-10 rounded-t-md", latest ? "bg-foreground" : "bg-foreground/25")}
                 style={{ height: pct(p.score) }}
@@ -572,7 +572,7 @@ function TrendBars({
       </div>
       <div className="mt-1.5 flex gap-1.5 sm:gap-2" aria-hidden>
         {series.map((p, i) => (
-          <span key={`${p.date}-${i}`} className="min-w-0 flex-1 truncate text-center text-[10px] text-muted-foreground">
+          <span key={`${p.date}-${i}`} className="min-w-0 flex-1 truncate text-center text-xs text-muted-foreground">
             {formatDate(p.date, lang)}
           </span>
         ))}

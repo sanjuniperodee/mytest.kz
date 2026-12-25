@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { PageHeader } from "@/components/dashboard/page-header"
-import { DashboardEmpty } from "@/components/dashboard/data-display"
+import { DashboardEmpty, DashboardError } from "@/components/dashboard/data-display"
 import { formatBestPoints } from "@/lib/dashboard/format"
 import {
   ACCESS_TONE_CLASSES,
@@ -24,7 +24,7 @@ import type { ExamType, UserExamStats, UserStats } from "@/lib/api/types"
 export default function ExamsPage() {
   const { user } = useAuth()
   const { locale } = useUiI18n()
-  const { data, isLoading } = useSWR<ExamType[]>("/exams/types")
+  const { data, error, isLoading, isValidating, mutate } = useSWR<ExamType[]>("/exams/types")
   const { data: stats } = useSWR<UserStats>("/users/me/stats")
   const items = Array.isArray(data) ? data : []
 
@@ -39,7 +39,7 @@ export default function ExamsPage() {
         eyebrow="Каталог пробников"
         eyebrowIcon={Sparkles}
         title="Экзамены"
-        description="Выберите тип экзамена, чтобы начать пробное тестирование в реальном формате."
+        description="Выбери тип экзамена, чтобы начать пробное тестирование в реальном формате."
       />
 
       {isLoading ? (
@@ -48,13 +48,19 @@ export default function ExamsPage() {
             <Skeleton key={i} className="h-52 rounded-xl" />
           ))}
         </div>
+      ) : error && !data ? (
+        <Card>
+          <CardContent className="p-0">
+            <DashboardError title="Не удалось загрузить экзамены" retrying={isValidating} onRetry={() => void mutate()} />
+          </CardContent>
+        </Card>
       ) : items.length === 0 ? (
         <Card>
           <CardContent className="p-0">
             <DashboardEmpty
               icon={BookOpen}
               title="Каталог пока пуст"
-              text="Экзамены появятся здесь, как только их добавят. Загляните позже."
+              text="Экзамены появятся здесь, как только их добавят. Загляни позже."
             />
           </CardContent>
         </Card>
@@ -119,7 +125,7 @@ function ExamCard({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-semibold leading-tight">{name}</h2>
-              <Badge variant="secondary" className="font-mono text-[10px] uppercase tracking-wider">
+              <Badge variant="secondary" className="text-xs uppercase tracking-wider">
                 {slug}
               </Badge>
             </div>
@@ -132,7 +138,7 @@ function ExamCard({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
               {hasBest && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Trophy className="size-3.5 text-amber-500" aria-hidden="true" />
+                  <Trophy className="size-3.5 text-warning" aria-hidden="true" />
                   Лучший:{" "}
                   <span className="font-semibold tabular-nums text-foreground">
                     {formatBestPoints(stats!)}

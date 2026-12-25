@@ -203,7 +203,7 @@ function ProfileHeader({
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
                   paid
-                    ? "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
+                    ? "bg-warning/10 text-warning"
                     : "bg-secondary text-muted-foreground",
                 )}
               >
@@ -224,7 +224,7 @@ function ProfileHeader({
             {isOwn && contact && (
               <span
                 className="inline-flex items-center gap-1.5"
-                title={t("Видно только вам", "Тек сізге көрінеді")}
+                title={t("Видно только тебе", "Тек сізге көрінеді")}
               >
                 {user?.phone ? (
                   <Phone className="size-3.5" aria-hidden="true" />
@@ -400,7 +400,7 @@ function LearningCard({
         <div className="flex flex-wrap items-center justify-between gap-4 p-5">
           <p className="max-w-md text-sm text-muted-foreground">
             {t(
-              "Пройдите полный пробный ЕНТ — лучший результат и место в рейтинге появятся в профиле.",
+              "Пройди полный пробный ЕНТ — лучший результат и место в рейтинге появятся в профиле.",
               "Толық ҰБТ сынағын тапсырыңыз — ең жақсы нәтиже мен рейтингтегі орын профильде көрсетіледі.",
             )}
           </p>
@@ -418,7 +418,7 @@ function LearningCard({
               <dt className="text-xs text-muted-foreground">
                 {t("Лучший результат", "Ең жақсы нәтиже")}
               </dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              <dd className="mt-1 text-2xl font-semibold">
                 {best ? (
                   <>
                     {best.rawScore}
@@ -435,13 +435,13 @@ function LearningCard({
               <dt className="text-xs text-muted-foreground">
                 {t("В рейтинге", "Рейтингте")}
               </dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              <dd className="mt-1 text-2xl font-semibold">
                 {best ? (
                   <Link
                     href="/dashboard/leaderboard"
                     className="inline-flex items-center gap-1.5 hover:underline"
                   >
-                    <Trophy className="size-4 text-amber-500" aria-hidden="true" />
+                    <Trophy className="size-4 text-warning" aria-hidden="true" />
                     #{best.rank}
                   </Link>
                 ) : (
@@ -453,7 +453,7 @@ function LearningCard({
               <dt className="text-xs text-muted-foreground">
                 {t("Пробных ЕНТ", "ҰБТ сынағы")}
               </dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+              <dd className="mt-1 text-2xl font-semibold">
                 {learning.entAttempts}
               </dd>
             </div>
@@ -534,7 +534,7 @@ function Activity({
             title: t("Пока пусто", "Әзірге бос"),
             text: isOwn
               ? t(
-                  "Поделитесь вопросом или успехом в ленте — публикации появятся здесь.",
+                  "Поделись вопросом или успехом в ленте — публикации появятся здесь.",
                   "Лентада сұрағыңызбен немесе жетістігіңізбен бөлісіңіз — жазбалар осында шығады.",
                 )
               : t(

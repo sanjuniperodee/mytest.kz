@@ -56,7 +56,7 @@ export function ThemeToggle({
       }}
     >
       {isDark ? (
-        <Sun key="sun" className="size-4 animate-pop text-amber-400" />
+        <Sun key="sun" className="size-4 animate-pop text-warning" />
       ) : (
         <Moon key="moon" className="size-4 animate-pop text-foreground/80" />
       )}

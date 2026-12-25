@@ -95,7 +95,7 @@ function EntProgressChart({
           <DashboardEmpty
             icon={TrendingUp}
             title="График появится после ЕНТ"
-            text="Завершите хотя бы один полный пробный ЕНТ, чтобы увидеть динамику баллов."
+            text="Заверши хотя бы один полный пробный ЕНТ, чтобы увидеть динамику баллов."
           />
         ) : (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
@@ -203,7 +203,7 @@ function ExamStatsPanel({
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate font-medium">{name}</p>
                         {item.examSlug && (
-                          <Badge variant="secondary" className="font-mono uppercase">
+                          <Badge variant="secondary" className="uppercase">
                             {item.examSlug}
                           </Badge>
                         )}
@@ -261,7 +261,7 @@ function ActivityPanel({
             <div>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm text-muted-foreground">Завершение пробников</span>
-                <span className="text-2xl font-semibold tabular-nums">{completionPct}%</span>
+                <span className="text-2xl font-semibold">{completionPct}%</span>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-secondary">
                 <div className="bar-w h-full bg-foreground" style={{ width: `${completionPct}%` }} />

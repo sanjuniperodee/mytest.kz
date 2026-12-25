@@ -56,7 +56,7 @@ function ChangeBadge({ series, lang }: { series: CutoffSeries; lang: SeoLang }) 
   if (delta === 0) return <span className="text-xs text-muted-foreground">0</span>
   const up = delta > 0
   return (
-    <span className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${up ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+    <span className={`inline-flex items-center gap-0.5 text-xs font-medium tabular-nums ${up ? "text-destructive" : "text-success"}`}>
       {up ? <TrendingUp className="size-3" aria-hidden /> : <TrendingDown className="size-3" aria-hidden />}
       {up ? "+" : "−"}
       {Math.abs(delta)}
@@ -68,7 +68,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
+      <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
     </div>
   )
 }
@@ -260,7 +260,7 @@ export function UniversityCutoffsPage({ data, university, lang }: { data: GrantD
           ? tx(lang, `Для сравнения с ${LATEST_YEAR - 1} годом недостаточно данных.`, `${LATEST_YEAR - 1} жылмен салыстыруға дерек жеткіліксіз.`)
           : tx(
               lang,
-              `По сравнению с ${LATEST_YEAR - 1} годом проходной балл по специальностям ${short} изменился в среднем на ${signed(change)} ${ru(change, "балл", "балла", "баллов")}. Перед подачей документов в ${NEXT_YEAR} году ориентируйтесь на баллы последних двух лет с запасом 3–5 баллов.`,
+              `По сравнению с ${LATEST_YEAR - 1} годом проходной балл по специальностям ${short} изменился в среднем на ${signed(change)} ${ru(change, "балл", "балла", "баллов")}. Перед подачей документов в ${NEXT_YEAR} году ориентируйся на баллы последних двух лет с запасом 3–5 баллов.`,
               `${LATEST_YEAR - 1} жылмен салыстырғанда ${short} мамандықтары бойынша өту балы орта есеппен ${signed(change)} балға өзгерді. ${NEXT_YEAR} жылы құжат тапсырарда соңғы екі жылдың балдарына 3–5 балл қор қосып бағдарлаңыз.`,
             ),
     },
@@ -268,7 +268,7 @@ export function UniversityCutoffsPage({ data, university, lang }: { data: GrantD
       q: tx(lang, `Как поступить в ${short} на грант?`, `${short} грантқа қалай түсуге болады?`),
       a: tx(
         lang,
-        `Нужно набрать на ЕНТ не ниже порогового балла, выбрать до 4 групп программ и вузов при подаче на грант и набрать больше, чем другие участники конкурса. Пройдите пробный ЕНТ на my-test.kz, чтобы узнать свой текущий балл и сравнить его с проходными баллами ${short}.`,
+        `Нужно набрать на ЕНТ не ниже порогового балла, выбрать до 4 групп программ и вузов при подаче на грант и набрать больше, чем другие участники конкурса. Пройди пробный ЕНТ на my-test.kz, чтобы узнать свой текущий балл и сравнить его с проходными баллами ${short}.`,
         `ҰБТ-дан шекті балдан төмен емес балл жинап, грантқа өтінім бергенде 4-ке дейін бағдарлама тобы мен ЖОО таңдап, конкурстың басқа қатысушыларынан жоғары балл жинау керек. Қазіргі балыңызды біліп, ${short} өту балдарымен салыстыру үшін my-test.kz-те ҰБТ сынағын тапсырыңыз.`,
       ),
     },
@@ -495,12 +495,12 @@ export function ProgramCutoffsPage({ data, program, lang }: { data: GrantData; p
         change == null
           ? tx(
               lang,
-              `Узнайте свой текущий балл на пробном ЕНТ и разберите ошибки по профильным предметам — так видно, сколько баллов не хватает до гранта.`,
+              `Узнай свой текущий балл на пробном ЕНТ и разбери ошибки по профильным предметам — так видно, сколько баллов не хватает до гранта.`,
               `ҰБТ сынағында қазіргі балыңызды біліп, бейіндік пәндер бойынша қателерді талдаңыз — грантқа қанша балл жетпейтіні көрінеді.`,
             )
           : tx(
               lang,
-              `За год проходной балл изменился в среднем на ${signed(change)} ${ru(change, "балл", "балла", "баллов")}. Закладывайте запас 3–5 баллов и проверяйте себя на пробном ЕНТ: разбор ошибок по профильным предметам покажет, где добрать баллы.`,
+              `За год проходной балл изменился в среднем на ${signed(change)} ${ru(change, "балл", "балла", "баллов")}. Закладывай запас 3–5 баллов и проверяй себя на пробном ЕНТ: разбор ошибок по профильным предметам покажет, где добрать баллы.`,
               `Бір жылда өту балы орта есеппен ${signed(change)} балға өзгерді. 3–5 балл қор қалдырып, ҰБТ сынағында өзіңізді тексеріңіз: бейіндік пәндер бойынша қателер талдауы қай жерден балл қосуға болатынын көрсетеді.`,
             ),
     },

@@ -112,7 +112,7 @@ export function QuestionOfDayCard({ date, showDiscuss = true }: { date?: string;
           <span className="font-normal text-muted-foreground">· {t(data.subject.ru, data.subject.kk)}</span>
         </h2>
         {streak > 1 && (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-strong">
             <Flame className="size-3.5" aria-hidden="true" />
             {t(`${streak} дн. подряд`, `${streak} күн қатарынан`)}
           </span>
@@ -133,15 +133,15 @@ export function QuestionOfDayCard({ date, showDiscuss = true }: { date?: string;
                   className={cn(
                     "flex w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left text-sm transition-colors",
                     !answered && "border-border hover:border-foreground/40 hover:bg-secondary/50",
-                    answered && isCorrect && "border-emerald-400 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/40",
-                    answered && isChosen && !isCorrect && "border-rose-400 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40",
+                    answered && isCorrect && "border-success/40 bg-success/10",
+                    answered && isChosen && !isCorrect && "border-destructive/40 bg-destructive/10",
                     answered && !isCorrect && !isChosen && "border-border opacity-70",
                   )}
                 >
                   <span className="mt-0.5 font-semibold tabular-nums">{LETTERS[index]}</span>
                   <span className={cn(RICH, "min-w-0 flex-1")} dangerouslySetInnerHTML={{ __html: html }} />
-                  {answered && isCorrect && <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />}
-                  {answered && isChosen && !isCorrect && <XCircle className="size-4 shrink-0 text-rose-600" aria-hidden="true" />}
+                  {answered && isCorrect && <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />}
+                  {answered && isChosen && !isCorrect && <XCircle className="size-4 shrink-0 text-destructive" aria-hidden="true" />}
                 </button>
               </li>
             );
@@ -149,7 +149,7 @@ export function QuestionOfDayCard({ date, showDiscuss = true }: { date?: string;
         </ul>
         {answered && (
           <div className="space-y-3">
-            <p className={cn("text-sm font-semibold", right ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
+            <p className={cn("text-sm font-semibold", right ? "text-success" : "text-destructive")}>
               {right ? t("Верно! Завтра будет новый вопрос.", "Дұрыс! Ертең жаңа сұрақ болады.") : t("Не совсем. Разбор ниже.", "Дұрыс емес. Талдау төменде.")}
             </p>
             <div className={cn(RICH, "rounded-lg bg-secondary/50 p-3 text-sm leading-relaxed")} dangerouslySetInnerHTML={{ __html: data.explanationHtml }} />
@@ -165,7 +165,7 @@ export function QuestionOfDayCard({ date, showDiscuss = true }: { date?: string;
               </Link>
             </Button>
           )}
-          <Button asChild size="sm" variant="ghost">
+          <Button asChild size="sm" variant="ghost" className="h-auto min-h-8 min-w-0 max-w-full shrink whitespace-normal py-1.5 text-left">
             <Link href={data.topic.href}>{t(`Тест по теме «${data.topic.name}»`, `«${data.topic.name}» тақырыбы бойынша тест`)}</Link>
           </Button>
         </div>

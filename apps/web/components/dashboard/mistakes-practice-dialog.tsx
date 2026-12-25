@@ -69,8 +69,8 @@ export function MistakesPracticeDialog({ summary, initialScope, fixedScope, onCl
         return
       }
       setError(err instanceof ApiError && err.message.startsWith("NO_OPEN_MISTAKES")
-        ? t("Для этого выбора нет доступных вопросов. Выберите другой предмет или обновите страницу.", "Бұл таңдау үшін қолжетімді сұрақтар жоқ. Басқа пәнді таңдаңыз немесе бетті жаңартыңыз.")
-        : t("Не удалось начать тренировку. Настройки сохранены — попробуйте ещё раз.", "Жаттығуды бастау мүмкін болмады. Баптаулар сақталған — қайталап көріңіз."))
+        ? t("Для этого выбора нет доступных вопросов. Выбери другой предмет или обнови страницу.", "Бұл таңдау үшін қолжетімді сұрақтар жоқ. Басқа пәнді таңдаңыз немесе бетті жаңартыңыз.")
+        : t("Не удалось начать тренировку. Настройки сохранены — попробуй ещё раз.", "Жаттығуды бастау мүмкін болмады. Баптаулар сақталған — қайталап көріңіз."))
       inFlight.current = false
       setStarting(false)
     }
@@ -80,7 +80,7 @@ export function MistakesPracticeDialog({ summary, initialScope, fixedScope, onCl
     <DialogContent data-no-translate showCloseButton={false} onCloseAutoFocus={event => { event.preventDefault(); onRestoreFocus() }}>
       <DialogHeader className="text-left">
         <DialogTitle>{t("Тренировка по ошибкам", "Қателер бойынша жаттығу")}</DialogTitle>
-        <DialogDescription>{t("Короткий тест из вопросов, в которых вы ошиблись. Один экзамен за тренировку.", "Қате жауап берген сұрақтарыңыздан қысқа тест. Бір жаттығуда бір емтихан.")}</DialogDescription>
+        <DialogDescription>{t("Короткий тест из вопросов, в которых были ошибки. Один экзамен за тренировку.", "Қате жауап берген сұрақтарыңыздан қысқа тест. Бір жаттығуда бір емтихан.")}</DialogDescription>
       </DialogHeader>
       <form className="min-w-0 space-y-5" onSubmit={event => { event.preventDefault(); void launch() }} aria-busy={starting}>
         <fieldset disabled={starting} className="min-w-0 space-y-4 disabled:opacity-60">
@@ -114,7 +114,7 @@ export function MistakesPracticeDialog({ summary, initialScope, fixedScope, onCl
             <input aria-label={t("Количество вопросов", "Сұрақтар саны")} type="range" min={1} max={maxQuestions} step={1} value={questionLimit} onChange={event => setLimit(Number(event.target.value))} className="h-6 w-full cursor-pointer accent-primary" />
           </label>
         </fieldset>
-        <p className="rounded-lg bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">{t("Берём только доступные вопросы из ваших ошибок. Их может оказаться меньше выбранного количества. Результат появится после завершения тренировки.", "Қателеріңізден тек қолжетімді сұрақтарды аламыз. Олардың саны таңдалған мөлшерден аз болуы мүмкін. Нәтиже жаттығу аяқталған соң пайда болады.")}</p>
+        <p className="rounded-lg bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">{t("Берём только доступные вопросы из твоих ошибок. Их может оказаться меньше выбранного количества. Результат появится после завершения тренировки.", "Қателеріңізден тек қолжетімді сұрақтарды аламыз. Олардың саны таңдалған мөлшерден аз болуы мүмкін. Нәтиже жаттығу аяқталған соң пайда болады.")}</p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" disabled={starting} onClick={onClose} className="min-h-11">{t("Отмена", "Бас тарту")}</Button>

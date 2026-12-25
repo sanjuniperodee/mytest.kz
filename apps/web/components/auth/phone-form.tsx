@@ -49,7 +49,7 @@ export function PhoneForm() {
     e.preventDefault()
     const formatted = formatPhone(phone)
     if (formatted.length !== 12) {
-      toast.error("Введите номер в формате +7XXXXXXXXXX")
+      toast.error("Введи номер в формате +7XXXXXXXXXX")
       return
     }
     setLoading(true)
@@ -67,7 +67,7 @@ export function PhoneForm() {
       if (isPhoneNotLinkedError(err)) {
         setPhone(formatted)
         setRegistrationPhone(formatted)
-        toast("Сначала привяжите номер в Telegram")
+        toast("Сначала привяжи номер в Telegram")
         return
       }
       const msg = err instanceof ApiError ? err.message : "Не удалось отправить код"
@@ -161,21 +161,21 @@ export function PhoneForm() {
         </div>
       </div>
       {registrationPhone && (
-        <div className="rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+        <div className="rounded-md border border-warning/25 bg-warning/10 p-4 text-sm">
           <div className="flex gap-3">
-            <MessageCircle className="mt-0.5 size-5 shrink-0 text-amber-700" />
+            <MessageCircle className="mt-0.5 size-5 shrink-0 text-warning" />
             <div className="space-y-3">
               <div>
-                <p className="font-medium text-amber-950">Номер ещё не привязан</p>
-                <p className="mt-1 text-amber-900">
+                <p className="font-medium">Номер ещё не привязан</p>
+                <p className="mt-1">
                   Код приходит в Telegram, поэтому сначала нужно один раз привязать{" "}
                   <span className="font-medium">{registrationPhone}</span> в боте @{botUsername}.
                 </p>
               </div>
-              <ol className="list-decimal space-y-1 pl-4 text-amber-900">
-                <li>Откройте бота и нажмите «Запустить» или /start.</li>
-                <li>Нажмите кнопку «Поделиться номером».</li>
-                <li>Когда код придёт в Telegram, вернитесь сюда и введите его.</li>
+              <ol className="list-decimal space-y-1 pl-4">
+                <li>Открой бота и нажми «Запустить» или /start.</li>
+                <li>Нажми кнопку «Поделиться номером».</li>
+                <li>Когда код придёт в Telegram, вернись сюда и введи его.</li>
               </ol>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
@@ -183,7 +183,7 @@ export function PhoneForm() {
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="border-amber-300 bg-white text-amber-950 hover:bg-amber-100"
+                  className="border-warning/40 bg-background hover:bg-warning/10"
                 >
                   <a href={botLink} target="_blank" rel="noreferrer">
                     Открыть @{botUsername}
@@ -219,7 +219,7 @@ export function PhoneForm() {
         )}
       </Button>
       <p className="text-xs text-muted-foreground text-center">
-        Нажимая кнопку, вы соглашаетесь с{" "}
+        Нажимая кнопку, ты соглашаешься с{" "}
         <Link href="/terms" className="underline underline-offset-4 hover:text-foreground">
           условиями
         </Link>{" "}

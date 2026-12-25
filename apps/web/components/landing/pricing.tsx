@@ -73,15 +73,12 @@ export function Pricing() {
     <section id="pricing" className="border-b border-border/60 bg-secondary/40">
       <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
         <Reveal className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
             Тарифы
           </span>
           <h2 className="mt-5 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-            Тест —{" "}
-            <span className="font-serif italic font-normal">бесплатно.</span>{" "}
-            Платишь только за то, что{" "}
-            <span className="font-serif italic font-normal">поднимает балл.</span>
+            Тест — бесплатно. Платишь только за то, что поднимает балл.
           </h2>
           <p className="mt-5 text-pretty text-base leading-relaxed text-muted-foreground">
             Полный пробный ЕНТ можно сдавать бесплатно, без карты. Тариф открывает разбор каждой
@@ -106,7 +103,7 @@ export function Pricing() {
             <ConversionLink
               href={loginHref(START_ENT_PATH, "pricing-free")}
               placement="pricing_free"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-accent-solid px-6 py-3 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
             >
               <Gift className="h-4 w-4" aria-hidden="true" />
               Получить бесплатно
@@ -130,9 +127,9 @@ export function Pricing() {
               {plan.badge && (
                 <span
                   className={[
-                    "absolute -top-3 left-6 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider",
+                    "absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider",
                     plan.badgeTone === "accent"
-                      ? "bg-accent text-accent-foreground"
+                      ? "bg-accent-solid text-accent-foreground"
                       : "bg-foreground text-background",
                   ].join(" ")}
                 >
@@ -146,7 +143,7 @@ export function Pricing() {
 
               <div className="mt-5">
                 <div className="mt-1 flex items-baseline gap-1.5 whitespace-nowrap">
-                  <span className="text-4xl font-semibold tracking-tight tabular-nums lg:text-[2.35rem] xl:text-[2.75rem]">
+                  <span className="text-4xl font-semibold tracking-tight lg:text-[2.35rem] xl:text-[2.75rem]">
                     {plan.price}
                   </span>
                   <span
@@ -167,7 +164,7 @@ export function Pricing() {
                   {plan.period}
                 </div>
                 {plan.perDay && (
-                  <div className="mt-1 text-xs text-accent">
+                  <div className={`mt-1 text-xs ${plan.highlighted ? "text-accent-inverse" : "text-accent-strong"}`}>
                     {plan.perDay}
                   </div>
                 )}
@@ -188,7 +185,7 @@ export function Pricing() {
                     <Check
                       className={[
                         "mt-0.5 h-4 w-4 shrink-0",
-                        plan.highlighted ? "text-accent" : "text-foreground",
+                        plan.highlighted ? "text-accent-inverse" : "text-foreground",
                       ].join(" ")}
                     />
                     <span className={plan.highlighted ? "text-background/90" : ""}>
@@ -204,7 +201,7 @@ export function Pricing() {
                 className={[
                   "press mt-7 inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition-[opacity,transform]",
                   plan.highlighted
-                    ? "bg-accent text-accent-foreground hover:opacity-90"
+                    ? "bg-accent-solid text-accent-foreground hover:opacity-90"
                     : "bg-foreground text-background hover:opacity-90",
                 ].join(" ")}
               >

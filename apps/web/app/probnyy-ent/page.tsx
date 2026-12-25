@@ -63,7 +63,7 @@ const jsonLd = {
       name: "Что такое пробный ЕНТ?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Пробный ЕНТ — это тренировочный тест в реальном формате Единого Национального Тестирования. Он включает 120 заданий по 5 предметам: математическая грамотность (10), грамотность чтения (10), история Казахстана (20) и два профильных предмета (по 50 каждый). Время — 240 минут, как на настоящем ЕНТ.",
+        text: "Пробный ЕНТ — это тренировочный тест в реальном формате Единого Национального Тестирования. Он включает 120 заданий по 5 предметам: математическая грамотность (10), грамотность чтения (10), история Казахстана (20) и два профильных предмета (по 40). Время — 240 минут, как на настоящем ЕНТ.",
       },
     },
     {
@@ -71,7 +71,7 @@ const jsonLd = {
       name: "Можно ли пройти пробный ЕНТ бесплатно?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Да. На my-test.kz полный пробный ЕНТ можно сдавать бесплатно — без карты и скрытых платежей. Войди через Google или по номеру телефона и сразу начинай. После сдачи получишь балл по каждому предмету, правильные ответы и сравнение с проходными баллами на грант.",
+        text: "Да. На my-test.kz полный пробный ЕНТ можно сдавать бесплатно — без карты и скрытых платежей. Войди через Google и сразу начинай. После сдачи получишь балл по каждому предмету, правильные ответы и сравнение с проходными баллами на грант.",
       },
     },
     {
@@ -136,7 +136,7 @@ export default function ProbnyEntPage() {
             </div>
             <h1 className="mt-4 text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               Пробный ЕНТ онлайн{" "}
-              <span className="text-accent">бесплатно</span>
+              <span className="text-accent-strong">бесплатно</span>
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
               Сдай пробный ЕНТ в реальном формате прямо сейчас — 120 заданий, 240 минут, те же
@@ -195,14 +195,14 @@ export default function ProbnyEntPage() {
 
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { icon: BookOpen, label: "Вопросов", value: "140" },
+              { icon: BookOpen, label: "Заданий", value: "120" },
               { icon: Clock, label: "Минут", value: "240" },
               { icon: Target, label: "Предметов", value: "5" },
               { icon: TrendingUp, label: "Макс. балл", value: "140" },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card p-5 text-center">
                 <Icon className="h-5 w-5 text-accent" />
-                <span className="text-3xl font-semibold tabular-nums">{value}</span>
+                <span className="text-3xl font-semibold">{value}</span>
                 <span className="text-xs text-muted-foreground">{label}</span>
               </div>
             ))}
@@ -273,13 +273,13 @@ export default function ProbnyEntPage() {
             </h2>
             <ol className="mt-6 space-y-4">
               {[
-                { n: "1", title: "Зарегистрируйся — 1 минута", text: "Войди через Google или по номеру телефона. Пробный ЕНТ откроется сразу — бесплатно и без карты." },
-                { n: "2", title: "Выбери профиль", text: "Укажи профильные предметы: математика, физика, химия, биология, география, информатика, английский язык или история. Система сформирует тест именно под твой профиль ЕНТ." },
+                { n: "1", title: "Зарегистрируйся — 1 минута", text: "Войди через Google. Пробный ЕНТ откроется сразу — бесплатно и без карты." },
+                { n: "2", title: "Выбери профиль", text: "Укажи профильные предметы: математика, физика, химия, биология, география или информатика. Система сформирует тест именно под твой профиль ЕНТ." },
                 { n: "3", title: "Сдай тест", text: "120 заданий, 240 минут. Таймер и формат как на настоящем ЕНТ. Можно сделать перерыв и вернуться — прогресс сохраняется." },
                 { n: "4", title: "Получи результат и разбор", text: "Сразу после сдачи: итоговый балл по каждому предмету, список ошибок с объяснениями. Платные тарифы открывают полный разбор всех вопросов." },
               ].map((step) => (
                 <li key={step.n} className="flex items-start gap-4 rounded-xl border border-border bg-card p-5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">{step.n}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent-strong">{step.n}</span>
                   <div>
                     <p className="font-semibold">{step.title}</p>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{step.text}</p>

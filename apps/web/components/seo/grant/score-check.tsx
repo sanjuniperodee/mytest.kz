@@ -143,7 +143,7 @@ export function ScoreCheck({
             <ul className="flex flex-wrap gap-2">
               {result.pass.slice(0, 6).map((item) => (
                 <li key={item.key}>
-                  <Link href={item.href} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/70 bg-emerald-50 px-3 py-1 text-sm text-emerald-900 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                  <Link href={item.href} className="inline-flex items-center gap-1.5 rounded-full border border-success/25 bg-success/10 px-3 py-1 text-sm text-foreground hover:bg-success/20">
                     {item.label}
                     <span className="tabular-nums text-xs opacity-70">{tx(lang, "от", "")} {item.min}</span>
                   </Link>
@@ -158,15 +158,15 @@ export function ScoreCheck({
           )}
 
           {result.next.length > 0 && (
-            <div className="rounded-xl border border-amber-300/60 bg-amber-50/70 p-4 text-sm dark:border-amber-400/20 dark:bg-amber-500/5">
-              <p className="font-semibold text-amber-950 dark:text-amber-200">
+            <div className="rounded-xl border border-warning/25 bg-warning/10 p-4 text-sm">
+              <p className="font-semibold text-foreground">
                 {tx(
                   lang,
                   `+${STEP} баллов откроют ещё ${result.next.length}: ${result.next.slice(0, 3).map((item) => item.label).join(", ")}${result.next.length > 3 ? "…" : ""}`,
                   `+${STEP} балл тағы ${result.next.length} нұсқа ашады: ${result.next.slice(0, 3).map((item) => item.label).join(", ")}${result.next.length > 3 ? "…" : ""}`,
                 )}
               </p>
-              <p className="mt-1 text-amber-900/80 dark:text-amber-300/80">
+              <p className="mt-1 text-foreground">
                 {tx(
                   lang,
                   "Обычно эти баллы теряются в нескольких темах. Пробный ЕНТ покажет, в каких именно.",

@@ -92,7 +92,7 @@ export function RemindersOptIn({ className }: { className?: string }) {
         )
       }
     } catch {
-      toast.error(t("Не удалось включить напоминания. Попробуйте ещё раз.", "Еске салғыштарды қосу мүмкін болмады. Қайталап көріңіз."))
+      toast.error(t("Не удалось включить напоминания. Попробуй ещё раз.", "Еске салғыштарды қосу мүмкін болмады. Қайталап көріңіз."))
     } finally {
       setBusy(null)
     }
@@ -116,13 +116,13 @@ export function RemindersOptIn({ className }: { className?: string }) {
         window.location.href = res.url
       }
       setWaitingTelegram(true)
-      toast(t("Нажмите «Start» в Telegram — и готово", "Telegram-да «Start» батырмасын басыңыз — болды"))
+      toast(t("Нажми «Start» в Telegram — и готово", "Telegram-да «Start» батырмасын басыңыз — болды"))
     } catch (e) {
       tab?.close()
       toast.error(
         e instanceof ApiError && e.status === 503
-          ? t("Telegram сейчас недоступен. Попробуйте позже.", "Telegram қазір қолжетімсіз. Кейінірек көріңіз.")
-          : t("Не удалось получить ссылку. Попробуйте ещё раз.", "Сілтеме алу мүмкін болмады. Қайталап көріңіз."),
+          ? t("Telegram сейчас недоступен. Попробуй позже.", "Telegram қазір қолжетімсіз. Кейінірек көріңіз.")
+          : t("Не удалось получить ссылку. Попробуй ещё раз.", "Сілтеме алу мүмкін болмады. Қайталап көріңіз."),
       )
     } finally {
       setBusy(null)
@@ -160,7 +160,7 @@ export function RemindersOptIn({ className }: { className?: string }) {
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="reminders-opt-in-title" className="text-base font-semibold tracking-tight">
-            {t("Не пропустите бесплатный ЕНТ", "Тегін ҰБТ-ны өткізіп алмаңыз")}
+            {t("Не пропусти бесплатный ЕНТ", "Тегін ҰБТ-ны өткізіп алмаңыз")}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             {t(

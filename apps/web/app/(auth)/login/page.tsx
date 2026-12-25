@@ -3,9 +3,9 @@
 import { Suspense, useEffect } from "react"
 import { loginDestination, rememberLoginNext } from '@/lib/api/login-return'
 import { useRouter, useSearchParams } from "next/navigation"
-import { ArrowRight, Check, Gift, LockKeyhole, Route, Sparkles } from "lucide-react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ArrowRight, Check, ChevronDown, Gift, LockKeyhole, Route, Sparkles } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { PhoneForm } from "@/components/auth/phone-form"
 import { GoogleButton } from "@/components/auth/google-button"
 import { EmailCodeLogin } from "@/components/auth/email-code-form"
@@ -52,7 +52,7 @@ function LoginContent() {
   return (
     <div className="grid w-full max-w-5xl grid-cols-1 gap-8 md:grid-cols-[0.95fr_1.05fr] md:items-center lg:gap-14">
       <div className="stagger flex flex-col gap-4 md:pr-4">
-        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-accent/20 bg-accent/8 px-3 py-1.5 text-xs font-semibold text-accent">
+        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-accent/20 bg-accent/8 px-3 py-1.5 text-xs font-semibold text-accent-strong">
           <Gift className="size-3.5" />
           Пробный ЕНТ бесплатно · без карты
         </span>
@@ -60,12 +60,12 @@ function LoginContent() {
           {fromDiagnostic ? (
             <>
               Маршрут готов. Осталось проверить{" "}
-              <span className="font-serif font-normal italic text-accent">точку A.</span>
+              <span className="text-accent-strong">точку A.</span>
             </>
           ) : (
             <>
               Начни с бесплатного пробного{" "}
-              <span className="font-serif font-normal italic text-accent">ЕНТ 2027.</span>
+              <span className="text-accent-strong">ЕНТ 2027.</span>
             </>
           )}
         </h1>
@@ -76,7 +76,7 @@ function LoginContent() {
 
         {fromDiagnostic && (
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong">
               <Route className="size-4" />
               Твой маршрут сохранён
             </div>
@@ -123,26 +123,28 @@ function LoginContent() {
           <CardTitle className="text-2xl">
             {fromDiagnostic ? "Сохрани результат" : "Войти или создать аккаунт"}
           </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Выбери удобный способ — новый аккаунт создастся автоматически
-          </p>
+          {hasGoogle && (
+            <p className="text-sm text-muted-foreground">
+              Через Google — без кода и пароля. Новый аккаунт создастся автоматически
+            </p>
+          )}
         </CardHeader>
         <CardContent className="px-5 pb-6 sm:px-6">
-          <Tabs defaultValue={hasGoogle ? "google" : "phone"} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="google">Google</TabsTrigger>
-              <TabsTrigger value="phone">Телефон</TabsTrigger>
-            </TabsList>
-            <TabsContent value="google" className="mt-6 flex flex-col items-center gap-3">
-              <p className="text-sm text-muted-foreground text-center">
-                Самый быстрый способ — без кода и Telegram
-              </p>
-              <GoogleButton />
-            </TabsContent>
-            <TabsContent value="phone" className="mt-6 space-y-5">
+          {hasGoogle && <GoogleButton />}
+
+          {/* The API sends codes only to numbers already linked in the bot: a phone is a way back, not a sign-up. */}
+          <Collapsible defaultOpen={!hasGoogle} className={hasGoogle ? "mt-6 border-t border-border pt-4" : undefined}>
+            <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-3 rounded-md text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span>
+                <span className="block font-medium">Войти по номеру телефона</span>
+                <span className="block text-xs text-muted-foreground">Если уже входил через Telegram</span>
+              </span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="space-y-5 pt-4">
               <PhoneForm />
               <p className="text-center text-xs leading-relaxed text-muted-foreground">
-                Код придёт в Telegram. Если номер ещё не привязан,{" "}
+                Код придёт в Telegram. Если номер ещё не привязан, сначала{" "}
                 <a
                   href={botLink}
                   target="_blank"
@@ -153,8 +155,8 @@ function LoginContent() {
                 </a>
                 .
               </p>
-            </TabsContent>
-          </Tabs>
+            </CollapsibleContent>
+          </Collapsible>
 
           <EmailCodeLogin />
 
@@ -179,10 +181,10 @@ function JourneyMetric({
 }) {
   return (
     <div className={`rounded-xl p-3 ${accent ? "bg-accent/10" : "bg-secondary/70"}`}>
-      <div className={`font-mono text-xl font-semibold ${accent ? "text-accent" : ""}`}>
+      <div className={`text-xl font-semibold tabular-nums ${accent ? "text-accent-strong" : ""}`}>
         {value}
       </div>
-      <div className="mt-0.5 text-[11px] text-muted-foreground">{label}</div>
+      <div className="mt-0.5 text-xs text-muted-foreground">{label}</div>
     </div>
   )
 }

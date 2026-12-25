@@ -52,7 +52,7 @@ export default function PaymentPage() {
       <div className="mt-8 flex flex-col gap-8">
         <section className="rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-4">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong">
               Безопасная оплата
             </span>
             <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">

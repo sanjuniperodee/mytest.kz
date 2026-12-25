@@ -158,7 +158,7 @@ export default function KaspiSetupPage() {
               placeholder="X-Kaspi-Session-Setup-Secret"
               value={setupSecret}
               onChange={(e) => setSetupSecret(e.target.value)}
-              className={cn(error && !setupSecret.trim() && "border-red-500")}
+              className={cn(error && !setupSecret.trim() && "border-destructive")}
             />
           </div>
           <div className="flex flex-col gap-1.5">
@@ -214,8 +214,8 @@ export default function KaspiSetupPage() {
             </div>
           )}
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {success && <p className="text-sm text-emerald-700">{success}</p>}
+          {error && <p className="text-sm text-destructive">{error}</p>}
+          {success && <p className="text-sm text-success">{success}</p>}
         </CardContent>
       </Card>
     </div>

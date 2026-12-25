@@ -25,10 +25,10 @@ export function grantsLabel(n: number, t: (ru: string, kk: string) => string) {
 }
 
 const CHANCE_STYLE: Record<AdmissionChanceLevel, string> = {
-  HIGH: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200",
-  MEDIUM: "bg-amber-100 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
-  LOW: "bg-orange-100 text-orange-900 dark:bg-orange-950/50 dark:text-orange-200",
-  NONE: "bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-200",
+  HIGH: "bg-success/10 text-success",
+  MEDIUM: "bg-warning/10 text-warning",
+  LOW: "bg-destructive/10 text-destructive",
+  NONE: "bg-muted text-muted-foreground",
 }
 
 export function chanceLabel(
@@ -63,7 +63,7 @@ export function ChanceBadge({
     <span
       data-no-translate
       className={cn(
-        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold",
         CHANCE_STYLE[passesEntThresholds ? level : "NONE"],
         className,
       )}
@@ -90,7 +90,7 @@ export function CutoffTrend({
     <span
       className={cn(
         "inline-flex items-center gap-0.5 tabular-nums",
-        diff > 0 ? "text-rose-700 dark:text-rose-300" : diff < 0 ? "text-emerald-700 dark:text-emerald-300" : "",
+        diff > 0 ? "text-destructive" : diff < 0 ? "text-success" : "",
       )}
       title={previousYear ? `${previousYear}: ${previous}` : undefined}
       data-no-translate

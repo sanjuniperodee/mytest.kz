@@ -292,7 +292,7 @@ function getBillingPitch(reason: BillingReason, trial?: TrialStatusItem) {
         }
     }
     return {
-        eyebrow: left > 0 ? "Пробный ЕНТ сегодня бесплатно" : "Подготовка к ЕНТ 2027",
+        eyebrow: left > 0 ? "Бесплатный ЕНТ доступен" : "Подготовка к ЕНТ 2027",
         title: "Добери баллы до гранта",
         text: "Тест остаётся бесплатным. Тариф открывает то, что поднимает балл: разбор каждой ошибки, тренировку слабых тем и AI-план.",
         recommendedPlan: SEASON_PLAN_CODE,
@@ -383,7 +383,7 @@ export default function BillingPage() {
                 <div className="grain pointer-events-none absolute inset-0 opacity-50" />
                 <div className="relative flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                     <div className="flex max-w-3xl flex-col gap-2">
-                        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
+                        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-medium text-accent-strong">
                             <Sparkles className="size-3" />
                             {pitch.eyebrow}
                         </span>
@@ -393,7 +393,7 @@ export default function BillingPage() {
                     {!hasPaidSubscription && (
                         <div className="grid gap-2 rounded-lg border border-border bg-background/80 p-3 text-sm sm:min-w-72">
                             <div className="flex items-baseline justify-between gap-4">
-                                <span className="whitespace-nowrap text-muted-foreground">Бесплатно сегодня</span>
+                                <span className="whitespace-nowrap text-muted-foreground">Бесплатных ЕНТ сейчас</span>
                                 <span className="whitespace-nowrap font-semibold tabular-nums">{formatFreeToday(entTrial)}</span>
                             </div>
                             {freeResetAt && (
@@ -414,7 +414,7 @@ export default function BillingPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-                <h2 className="text-xl font-semibold tracking-tight">Выберите тариф</h2>
+                <h2 className="text-xl font-semibold tracking-tight">Выбери тариф</h2>
                 <p className="text-muted-foreground">
                     Все тарифы открывают одно и то же — разборы, тренировку слабых тем, AI-план и безлимитные пробные. Отличается только срок. Без автопродления. Нет своего Kaspi — оплатить может родитель: счёт придёт ему в Kaspi.
                 </p>
@@ -473,7 +473,7 @@ export default function BillingPage() {
                             <ShieldCheck className="size-4" />
                         </div>
                         <p>
-                            Выберите удобный способ оплаты: Kaspi для счёта по номеру телефона или Freedom Pay для
+                            Выбери удобный способ оплаты: Kaspi для счёта по номеру телефона или Freedom Pay для
                             оплаты картой Visa / Mastercard.
                         </p>
                     </div>
@@ -502,19 +502,19 @@ function PendingKaspiOrders({
     if (!visibleOrders.length) return null
 
     return (
-        <Card className="border-amber-300 bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30">
+        <Card className="border-warning/40 bg-warning/10">
             <CardContent className="flex flex-col gap-3 p-5">
                 <div className="flex flex-col gap-1">
-                    <p className="font-semibold text-amber-900 dark:text-amber-100">Ожидает оплаты в Kaspi</p>
-                    <p className="text-sm text-amber-800 dark:text-amber-200">
-                        Откройте счёт или Kaspi QR и завершите оплату. После подтверждения доступ включится автоматически.
+                    <p className="font-semibold text-foreground">Ожидает оплаты в Kaspi</p>
+                    <p className="text-sm text-muted-foreground">
+                        Открой счёт или Kaspi QR и заверши оплату. После подтверждения доступ включится автоматически.
                     </p>
                 </div>
                 {visibleOrders.map((order) => {
                     const invoiceId = resolveOrderInvoiceId(order)
                     const canCancel = order.paymentType !== "qr"
                     return (
-                        <div key={invoiceId || order.createdAt} className="flex flex-col gap-3 rounded-md border border-amber-200 bg-white/70 p-3 dark:border-amber-900/50 dark:bg-background/60 sm:flex-row sm:items-center sm:justify-between">
+                        <div key={invoiceId || order.createdAt} className="flex flex-col gap-3 rounded-md border border-warning/25 bg-card/70 p-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="text-sm">
                                 <p className="font-medium">
                                     {order.planName}
@@ -579,7 +579,7 @@ function CancelKaspiOrderButton({ invoiceId }: { invoiceId: string }) {
             variant="outline"
             onClick={cancelOrder}
             disabled={loading}
-            className="border-amber-300 bg-white/80 text-amber-950 hover:bg-amber-100 dark:border-amber-800 dark:bg-background/60 dark:text-amber-100 dark:hover:bg-amber-950/50"
+            className="border-warning/40 bg-card text-foreground hover:bg-warning/10"
         >
             {loading ? <Loader2 className="size-4 animate-spin" /> : <XCircle className="size-4" />}
             Отменить
@@ -667,7 +667,7 @@ function PlanCard({
         const digits = phone.replace(/\D/g, "")
         if (kaspiMethod === "invoice" && digits.length < 10) {
             void recordFunnelEvent("checkout_error", { provider: "kaspi", reason: "invalid_phone", planCode: plan.code }, sourceSessionId || undefined)
-            setError("Введите корректный номер телефона")
+            setError("Введи корректный номер телефона")
             return
         }
         setLoading(true)
@@ -695,7 +695,7 @@ function PlanCard({
             })
             if (!result.invoiceId) {
                 void recordFunnelEvent("checkout_error", { provider: "kaspi", reason: "missing_invoice", planCode: plan.code }, sourceSessionId || undefined)
-                setError("Платёж создан, но сервер не вернул номер. Обновите страницу и откройте его из блока активных оплат.")
+                setError("Платёж создан, но сервер не вернул номер. Обнови страницу и открой его из блока активных оплат.")
                 return
             }
             setShowModal(false)
@@ -719,10 +719,10 @@ function PlanCard({
                 )
             } else if (msg.includes("PENDING_ORDER_EXISTS")) {
                 void recordFunnelEvent("checkout_error", { provider: "kaspi", reason: "pending_order", planCode: plan.code }, sourceSessionId || undefined)
-                setError("Активная оплата уже существует. Обновите страницу и продолжите её из блока активных оплат.")
+                setError("Активная оплата уже существует. Обнови страницу и продолжи её из блока активных оплат.")
             } else {
                 void recordFunnelEvent("checkout_error", { provider: "kaspi", reason: "request_failed", planCode: plan.code }, sourceSessionId || undefined)
-                setError(kaspiMethod === "qr" ? "Ошибка при создании Kaspi QR. Попробуйте ещё раз." : "Ошибка при создании счёта. Попробуйте ещё раз.")
+                setError(kaspiMethod === "qr" ? "Ошибка при создании Kaspi QR. Попробуй ещё раз." : "Ошибка при создании счёта. Попробуй ещё раз.")
             }
         } finally {
             setLoading(false)
@@ -741,12 +741,12 @@ function PlanCard({
             const checkoutUrl = result.checkoutUrl || result.paymentUrl
             if (!checkoutUrl) {
                 void recordFunnelEvent("checkout_error", { provider: "freedompay", reason: "missing_url", planCode: plan.code }, sourceSessionId || undefined)
-                setError("Платёж создан, но ссылка на оплату не пришла. Попробуйте ещё раз.")
+                setError("Платёж создан, но ссылка на оплату не пришла. Попробуй ещё раз.")
                 return
             }
             if (!isAllowedFreedomCheckoutUrl(checkoutUrl)) {
                 void recordFunnelEvent("checkout_error", { provider: "freedompay", reason: "invalid_url", planCode: plan.code }, sourceSessionId || undefined)
-                setError("Платёжная ссылка не прошла проверку безопасности. Обратитесь в поддержку.")
+                setError("Платёжная ссылка не прошла проверку безопасности. Обратись в поддержку.")
                 return
             }
             void recordFunnelEvent("checkout_created", {
@@ -762,9 +762,9 @@ function PlanCard({
             const msg = err && typeof err === "object" && "message" in err ? String((err as { message: unknown }).message) : String(err)
             if (msg.includes("FREEDOMPAY_NOT_CONFIGURED")) {
                 void recordFunnelEvent("checkout_error", { provider: "freedompay", reason: "provider_unavailable", planCode: plan.code }, sourceSessionId || undefined)
-                setError("Freedom Pay пока недоступен. Попробуйте Kaspi или обратитесь в поддержку.")
+                setError("Freedom Pay пока недоступен. Попробуй Kaspi или обратись в поддержку.")
             } else {
-                setError("Ошибка при переходе к оплате картой. Попробуйте ещё раз.")
+                setError("Ошибка при переходе к оплате картой. Попробуй ещё раз.")
                 void recordFunnelEvent("checkout_error", { provider: "freedompay", reason: "request_failed", planCode: plan.code }, sourceSessionId || undefined)
             }
         } finally {
@@ -800,7 +800,7 @@ function PlanCard({
             >
                 {plan.badge && (
                     <div className="absolute right-4 top-4 z-10">
-                        <Badge className="bg-accent text-accent-foreground hover:bg-accent">
+                        <Badge className="bg-accent-solid text-accent-foreground hover:bg-accent-solid">
                             {plan.badge.charAt(0).toUpperCase() + plan.badge.slice(1)}
                         </Badge>
                     </div>
@@ -814,7 +814,7 @@ function PlanCard({
                 )}
                 {current && (
                     <div className="absolute left-4 top-4 z-10">
-                        <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">
+                        <Badge className="bg-success text-success-foreground hover:bg-success">
                             Текущий
                         </Badge>
                     </div>
@@ -829,20 +829,20 @@ function PlanCard({
 
                     <div className="flex flex-col gap-1">
                         <div className="flex items-baseline gap-2 flex-wrap">
-                            <span className="text-4xl font-semibold tabular-nums">{formatPrice(plan)}</span>
+                            <span className="text-4xl font-semibold">{formatPrice(plan)}</span>
                             {oldPriceLabel && (
                                 <span className="text-sm text-muted-foreground line-through tabular-nums">
                   {oldPriceLabel}
                 </span>
                             )}
                             {discountPct != null && discountPct > 0 && (
-                                <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent">
+                                <Badge variant="outline" className="border-accent/30 bg-accent/10 text-accent-strong">
                                     −{discountPct}%
                                 </Badge>
                             )}
                         </div>
                         {monthlyPriceLabel(plan) && (
-                            <p className="text-sm font-medium text-accent">{monthlyPriceLabel(plan)}</p>
+                            <p className="text-sm font-medium text-accent-strong">{monthlyPriceLabel(plan)}</p>
                         )}
                         {plan.durationDays && (
                             <p className="text-xs text-muted-foreground">
@@ -859,7 +859,7 @@ function PlanCard({
                     <ul className="flex flex-1 flex-col gap-2 text-sm">
                         {features.map((f, i) => (
                             <li key={i} className="flex items-start gap-2">
-                                <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                                <Check className="mt-0.5 size-4 shrink-0 text-success" />
                                 <span>{f}</span>
                             </li>
                         ))}
@@ -891,14 +891,14 @@ function PlanCard({
                 </CardContent>
             </Card>
 
-            {/* z-[60]: выше плавающей кнопки WhatsApp и нижнего меню (оба z-50), иначе кнопка перекрывает текст окна. */}
+            {/* z-[60]: выше нижнего меню (z-40) и листа «Ещё» (z-50), иначе кнопка перекрывает текст окна. */}
             {showModal && (
                 <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50">
                     <Card className="mx-4 max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto overscroll-contain">
                         <CardContent className="flex flex-col gap-4 p-6">
                             <p className="text-lg font-semibold">Оформление оплаты</p>
                             <p className="text-sm text-muted-foreground">
-                                Выберите, как удобнее оплатить этот тариф.
+                                Выбери, как удобнее оплатить этот тариф.
                             </p>
                             <div className="rounded-md bg-secondary/60 p-3 text-sm">
                                 <div className="flex items-center justify-between gap-3">
@@ -1081,7 +1081,7 @@ function PlanCard({
                                                 placeholder="+7 (700) 123-45-67"
                                                 value={phone}
                                                 onChange={(e) => setPhone(e.target.value)}
-                                                className={cn(error && "border-red-500")}
+                                                className={cn(error && "border-destructive")}
                                             />
                                             <p className="text-xs text-muted-foreground">
                                                 {payer === "parent"
@@ -1098,12 +1098,12 @@ function PlanCard({
                                 </>
                             ) : (
                                 <div className="rounded-xl border border-border bg-secondary/40 p-3 text-sm text-muted-foreground">
-                                    После нажатия мы перенаправим вас на защищённую страницу Freedom Pay для оплаты
+                                    После нажатия откроется защищённая страница Freedom Pay для оплаты
                                     банковской картой.
                                 </div>
                             )}
 
-                            {error && <p className="text-xs text-red-500">{error}</p>}
+                            {error && <p className="text-xs text-destructive">{error}</p>}
                             <div className="flex gap-2">
                                 <Button
                                     variant="outline"
@@ -1161,20 +1161,20 @@ function CurrentTariffCard({
     const description = localize(tariff?.description, locale)
     const resetAt = hasPaid ? null : nextFreeResetAt(trial)
     return (
-        <Card className={cn(hasPaid ? "border-emerald-200 bg-emerald-50" : "bg-secondary/30")}>
+        <Card className={cn(hasPaid ? "border-success/25 bg-success/10" : "bg-secondary/30")}>
             <CardContent className="flex flex-col gap-5 p-5 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex items-start gap-3">
                     <div
                         className={cn(
-                            "flex size-10 shrink-0 items-center justify-center rounded-md text-white",
-                            hasPaid ? "bg-emerald-600" : "bg-foreground",
+                            "flex size-10 shrink-0 items-center justify-center rounded-md",
+                            hasPaid ? "bg-success text-success-foreground" : "bg-foreground text-background",
                         )}
                     >
                         {hasPaid ? <Crown className="size-5" /> : <Sparkles className="size-5" />}
                     </div>
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
-                            <p className={cn("font-semibold", hasPaid && "text-emerald-950")}>
+                            <p className="font-semibold">
                                 Текущий тариф: {title}
                             </p>
                             {tariff?.isActive === false && tariff.sourceType !== "free_daily" && (
@@ -1182,12 +1182,12 @@ function CurrentTariffCard({
                             )}
                         </div>
                         {description && (
-                            <p className={cn("text-sm text-muted-foreground", hasPaid && "text-emerald-800")}>
+                            <p className="text-sm text-muted-foreground">
                                 {description}
                             </p>
                         )}
                         {tariff?.expiresAt && (
-                            <p className={cn("mt-1 text-xs text-muted-foreground", hasPaid && "text-emerald-800")}>
+                            <p className="mt-1 text-xs text-muted-foreground">
                                 Действует до {formatDate(tariff.expiresAt)}
                             </p>
                         )}
@@ -1203,7 +1203,7 @@ function CurrentTariffCard({
                     {hasPaid ? (
                         <TariffMetric label="Сегодня осталось" value={formatDailyRemaining(entAccess)} />
                     ) : (
-                        <TariffMetric label="Бесплатно сегодня" value={formatFreeToday(trial)} />
+                        <TariffMetric label="Бесплатных ЕНТ сейчас" value={formatFreeToday(trial)} />
                     )}
                     {resetAt && (
                         <TariffMetric
@@ -1227,7 +1227,7 @@ function CurrentTariffCard({
 function TariffMetric({ label, value }: { label: string; value: ReactNode }) {
     return (
         <div className="rounded-md border border-border/70 bg-background/80 px-3 py-2">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {label}
             </p>
             <p className="mt-0.5 font-semibold tabular-nums">{value}</p>

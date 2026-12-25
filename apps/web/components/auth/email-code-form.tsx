@@ -51,7 +51,7 @@ export function EmailCodeLogin() {
         onClick={() => setOpen(true)}
         className="mt-5 block w-full text-center text-xs text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
       >
-        Регистрировались по email? Войти по коду из письма
+        Есть аккаунт по email? Войти по коду из письма
       </button>
     )
   }
@@ -60,7 +60,7 @@ export function EmailCodeLogin() {
     e.preventDefault()
     const trimmed = email.trim().toLowerCase()
     if (!trimmed.includes("@")) {
-      toast.error("Введите email")
+      toast.error("Введи email")
       return
     }
     setLoading(true)
@@ -105,7 +105,7 @@ export function EmailCodeLogin() {
         <div className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
             Если аккаунт с адресом <span className="font-medium text-foreground">{email}</span> есть, мы
-            отправили на него код. Проверьте папку «Спам». Если входили через Google — нажмите кнопку
+            отправили на него код. Проверь папку «Спам». Если входил через Google — нажми кнопку
             Google.
           </p>
           <div className="flex flex-col items-center gap-3">

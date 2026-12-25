@@ -212,7 +212,7 @@ export default function AdmissionPage() {
         <ConversionLink
           href={loginHref(START_ENT_PATH, "admission")}
           placement="admission_header"
-          className="mt-2 inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent transition-colors hover:bg-accent/15"
+          className="mt-2 inline-flex w-fit items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-4 py-2 text-sm font-semibold text-accent-strong transition-colors hover:bg-accent/15"
           data-no-translate
         >
           <Sparkles className="size-4" aria-hidden="true" />
@@ -297,7 +297,7 @@ export default function AdmissionPage() {
               ) : (
                 <Select value={profileSubjects} onValueChange={handleProfileSelect}>
                   <SelectTrigger>
-                    <SelectValue placeholder="Выберите пару профильных" />
+                    <SelectValue placeholder="Выбери пару профильных" />
                   </SelectTrigger>
                   <SelectContent>
                     {(profileOpts || []).map((o) => (
@@ -322,9 +322,9 @@ export default function AdmissionPage() {
                     className={cn(
                       "ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
                       total >= 100
-                        ? "bg-emerald-100 text-emerald-900"
+                        ? "bg-success/10 text-success"
                         : total >= 70
-                          ? "bg-amber-100 text-amber-900"
+                          ? "bg-warning/10 text-warning"
                           : "bg-secondary text-muted-foreground",
                     )}
                   >
@@ -367,7 +367,7 @@ export default function AdmissionPage() {
 
             {step === 1 && (
               <div className="rounded-md border border-dashed border-border bg-secondary/40 p-3 text-xs text-muted-foreground">
-                <Sparkles className="mb-1 inline size-3.5" /> Шаг 1 из 2: выберите пару профильных предметов
+                <Sparkles className="mb-1 inline size-3.5" /> Шаг 1 из 2: выбери пару профильных предметов
               </div>
             )}
           </CardContent>
@@ -421,7 +421,7 @@ export default function AdmissionPage() {
           {step === 1 ? (
             <Card>
               <CardContent className="py-12 text-center text-muted-foreground">
-                Сначала выберите пару профильных предметов слева, чтобы увидеть результаты
+                Сначала выбери пару профильных предметов слева, чтобы увидеть результаты
               </CardContent>
             </Card>
           ) : tab === "programs" ? (
@@ -492,7 +492,7 @@ function ResultsSummary({
       <ConversionLink
         href={loginHref(START_ENT_PATH, "admission-results")}
         placement="admission_results"
-        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
+        className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-accent-strong hover:underline"
       >
         {t(
           "Это по введённым баллам. Узнай реальный — пробный ЕНТ бесплатно",
@@ -542,7 +542,7 @@ function ProgramsList({
     return (
       <Card>
         <CardContent className="py-12 text-center text-muted-foreground">
-          Под ваши параметры пока нет результатов
+          Под твои параметры пока нет результатов
         </CardContent>
       </Card>
     )
@@ -583,7 +583,7 @@ function ProgramRow({ program, onOpen }: { program: ChanceProgram; onOpen: (prog
           <CardContent className="flex items-center gap-3 p-4" data-no-translate>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="font-mono text-xs">
+                <Badge variant="outline" className="text-xs tabular-nums">
                   {program.programCode}
                 </Badge>
                 <p className="font-medium leading-tight">{program.programName}</p>
@@ -692,12 +692,12 @@ function UniversitiesList({
         ) : (
           <Select value={programId} onValueChange={onProgramChange}>
             <SelectTrigger>
-              <SelectValue placeholder="Выберите специальность" />
+              <SelectValue placeholder="Выбери специальность" />
             </SelectTrigger>
             <SelectContent className="max-h-80">
               {programs.map((p) => (
                 <SelectItem key={p.programId} value={p.programId}>
-                  <span className="mr-2 font-mono text-xs text-muted-foreground">{p.programCode}</span>
+                  <span className="mr-2 text-xs tabular-nums text-muted-foreground">{p.programCode}</span>
                   {p.programName}
                 </SelectItem>
               ))}
@@ -709,7 +709,7 @@ function UniversitiesList({
       {!programId ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            Выберите специальность, чтобы увидеть список вузов
+            Выбери специальность, чтобы увидеть список вузов
           </CardContent>
         </Card>
       ) : uniLoading && !unis ? (
@@ -768,19 +768,19 @@ function UniversityRow({
   const gap = u.gapToCutoff
   return (
     <li>
-      <Card className={cn("py-0", isGoal && "ring-2 ring-emerald-500/60")}>
+      <Card className={cn("py-0", isGoal && "ring-2 ring-success/60")}>
         <CardContent className="flex items-start gap-3 p-4" data-no-translate>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-medium leading-tight">{u.universityShortName || u.universityName}</p>
               {u.chance && <ChanceBadge level={u.chance} passesEntThresholds={u.passesEntThresholds} />}
               {isGoal && (
-                <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-medium">
+                <Badge variant="outline" className="h-5 px-1.5 text-xs font-medium">
                   {t("Твоя цель", "Сіздің мақсатыңыз")}
                 </Badge>
               )}
               {u.cutoffSource === "GRANT_FALLBACK" && (
-                <Badge variant="secondary" className="h-5 px-1.5 text-[10px] font-medium">
+                <Badge variant="secondary" className="h-5 px-1.5 text-xs font-medium">
                   {t("через общий конкурс", "жалпы конкурс арқылы")}
                 </Badge>
               )}
@@ -816,7 +816,7 @@ function UniversityRow({
             <span
               className={cn(
                 "text-lg font-semibold tabular-nums",
-                gap == null ? "" : gap >= 0 ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300",
+                gap == null ? "" : gap >= 0 ? "text-success" : "text-destructive",
               )}
             >
               {gap == null ? "—" : gap > 0 ? `+${gap}` : gap}

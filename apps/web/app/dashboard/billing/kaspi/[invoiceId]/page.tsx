@@ -140,10 +140,10 @@ function statusView(status: PaymentOrder["status"]) {
   if (normalizedStatus === "expired") {
     return {
       title: "Срок оплаты истёк",
-      description: "Этот Kaspi QR уже просрочен. Вернитесь к тарифам и выставьте новый.",
+      description: "Этот Kaspi QR уже просрочен. Вернись к тарифам и выставь новый.",
       icon: XCircle,
       badge: "Истёк",
-      className: "border-red-200 bg-red-50 text-red-950 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-100",
+      className: "border-destructive/25 bg-destructive/10 text-foreground",
     }
   }
   const kind = paymentStatusKind(status)
@@ -153,24 +153,24 @@ function statusView(status: PaymentOrder["status"]) {
       description: "Подписка уже активирована. Можно возвращаться к пробникам.",
       icon: CheckCircle2,
       badge: "Оплачено",
-      className: "border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-100",
+      className: "border-success/25 bg-success/10 text-foreground",
     }
   }
   if (kind === "inactive") {
     return {
       title: "Счёт отменён",
-      description: "Этот счёт уже не активен. Вернитесь к тарифам и выставьте новый.",
+      description: "Этот счёт уже не активен. Вернись к тарифам и выставь новый.",
       icon: XCircle,
       badge: "Отменён",
-      className: "border-red-200 bg-red-50 text-red-950 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-100",
+      className: "border-destructive/25 bg-destructive/10 text-foreground",
     }
   }
   return {
     title: "Ожидаем оплату",
-    description: "Подтвердите оплату в Kaspi. Статус обновляется автоматически.",
+    description: "Подтверди оплату в Kaspi. Статус обновляется автоматически.",
     icon: Clock3,
     badge: "Ожидает",
-    className: "border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100",
+    className: "border-warning/25 bg-warning/10 text-foreground",
   }
 }
 
@@ -240,7 +240,7 @@ export default function KaspiPaymentPage() {
           <ArrowLeft className="size-4" />
           Тарифы
         </Link>
-        <Card className="border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+        <Card className="border-warning/25 bg-warning/10 text-foreground">
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="flex items-start gap-3">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-white/80 dark:bg-background/60">
@@ -249,7 +249,7 @@ export default function KaspiPaymentPage() {
               <div>
                 <h1 className="text-2xl font-semibold tracking-tight">Счёт не найден</h1>
                 <p className="mt-1 text-sm opacity-80">
-                  Вернитесь к тарифам: если счёт был выставлен, он появится в блоке активных счетов.
+                  Вернись к тарифам: если счёт был выставлен, он появится в блоке активных счетов.
                 </p>
               </div>
             </div>
@@ -274,8 +274,8 @@ export default function KaspiPaymentPage() {
   if (!order) {
     const message =
       error instanceof ApiError && error.status === 404
-        ? "Мы не нашли этот счёт. Вернитесь к тарифам: активные счета появятся там автоматически."
-        : "Не удалось получить статус счёта. Проверьте оплату ещё раз через несколько секунд."
+        ? "Мы не нашли этот счёт. Вернись к тарифам: активные счета появятся там автоматически."
+        : "Не удалось получить статус счёта. Проверь оплату ещё раз через несколько секунд."
     return (
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
         <Link
@@ -285,7 +285,7 @@ export default function KaspiPaymentPage() {
           <ArrowLeft className="size-4" />
           Тарифы
         </Link>
-        <Card className="border-amber-200 bg-amber-50 text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+        <Card className="border-warning/25 bg-warning/10 text-foreground">
           <CardContent className="flex flex-col gap-4 p-6">
             <div className="flex items-start gap-3">
               <div className="flex size-11 shrink-0 items-center justify-center rounded-md bg-white/80 dark:bg-background/60">
@@ -322,7 +322,7 @@ export default function KaspiPaymentPage() {
   const isQrPayment = order.paymentType === "qr"
   const pendingDescription =
     isQrPayment && qrValue
-      ? "Отсканируйте QR в Kaspi или откройте оплату по ссылке. Статус обновляется автоматически."
+      ? "Отсканируй QR в Kaspi или открой оплату по ссылке. Статус обновляется автоматически."
       : view.description
 
   const cancelOrder = async () => {
@@ -402,7 +402,7 @@ export default function KaspiPaymentPage() {
             </div>
             <div className="mt-2 flex items-center justify-between gap-4">
               <span className="text-muted-foreground">Счёт</span>
-              <span className="font-mono text-xs">{order.orderNumber || order.invoiceId}</span>
+              <span className="text-xs tabular-nums">{order.orderNumber || order.invoiceId}</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-4">
               <span className="text-muted-foreground">Создан</span>
@@ -437,11 +437,11 @@ export default function KaspiPaymentPage() {
           {isQrPayment && qrValue && statusKind === "pending" && (
             <div className="grid gap-4 rounded-md border border-current/10 bg-white/75 p-4 dark:bg-background/60 md:grid-cols-[220px_minmax(0,1fr)]">
               <div className="mx-auto flex w-full max-w-[220px] flex-col items-center gap-3">
-                <div className="rounded-xl border border-current/10 bg-white p-4 text-neutral-950 shadow-sm">
+                <div className="rounded-xl border border-current/10 bg-white p-4 text-black shadow-sm">
                   <QRCode value={qrValue} size={180} bgColor="transparent" fgColor="currentColor" />
                 </div>
                 <p className="text-center text-xs text-muted-foreground">
-                  Откройте Kaspi и отсканируйте код
+                  Открой Kaspi и отсканируй код
                 </p>
               </div>
               <div className="flex flex-col gap-3 text-sm text-foreground">
@@ -494,7 +494,7 @@ export default function KaspiPaymentPage() {
             {!openPayUrl && statusKind === "pending" && (
               <div className="rounded-md border border-current/10 bg-white/70 p-3 text-sm text-foreground dark:bg-background/60 sm:flex-1">
                 {isQrPayment
-                  ? "Kaspi QR уже создан. Отсканируйте код в приложении Kaspi и затем обновите статус."
+                  ? "Kaspi QR уже создан. Отсканируй код в приложении Kaspi и затем обнови статус."
                   : "Счёт уже в приложении Kaspi: «Платежи» → «Счета на оплату». После оплаты доступ откроется сам — статус здесь обновится автоматически."}
               </div>
             )}
@@ -516,7 +516,7 @@ export default function KaspiPaymentPage() {
             {canCancel && (
               <Button
                 variant="outline"
-                className="h-11 flex-1 border-red-200 text-red-700 hover:bg-red-50 hover:text-red-800"
+                className="h-11 flex-1 border-destructive/25 text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={cancelOrder}
                 disabled={cancelling || isValidating}
               >
