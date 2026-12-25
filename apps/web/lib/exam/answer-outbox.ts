@@ -58,16 +58,26 @@ export function mergeAnswers(server: Answers, pending: Answers): Answers {
   return { ...server, ...pending }
 }
 
-function parseAnswers(raw: string | null): Record<string, readonly string[]> {
+/** `at` — device time of the choice, to tell it from a newer one made on another device. */
+interface StoredAnswer {
+  ids: readonly string[]
+  at: number
+}
+
+const isStoredAnswer = (value: unknown): value is StoredAnswer => {
+  const answer = value as Partial<StoredAnswer> | null
+  return (
+    typeof answer?.at === "number" && Array.isArray(answer.ids) && answer.ids.every((id) => typeof id === "string")
+  )
+}
+
+function parseAnswers(raw: string | null): Record<string, StoredAnswer> {
   if (!raw) return {}
   try {
     const value: unknown = JSON.parse(raw)
     if (!value || typeof value !== "object") return {}
     return Object.fromEntries(
-      Object.entries(value).filter(
-        (entry): entry is [string, string[]] =>
-          Array.isArray(entry[1]) && entry[1].every((id) => typeof id === "string"),
-      ),
+      Object.entries(value).filter((entry): entry is [string, StoredAnswer] => isStoredAnswer(entry[1])),
     )
   } catch {
     return {}
@@ -94,7 +104,7 @@ export class AnswerOutbox {
 
   constructor(options: OutboxOptions) {
     this.#options = options
-    const pending = this.#readStored()
+    const pending = Object.fromEntries(Object.entries(this.#readStored()).map(([id, answer]) => [id, answer.ids]))
     this.#snapshot = { pending, rejected: [], state: Object.keys(pending).length > 0 ? "saving" : "saved" }
   }
 
@@ -108,7 +118,7 @@ export class AnswerOutbox {
   set(questionId: string, selectedIds: readonly string[]) {
     const { pending, rejected, state } = this.#snapshot
     this.#updateStored((stored) => {
-      stored[questionId] = selectedIds
+      stored[questionId] = { ids: selectedIds, at: Date.now() }
     })
     this.#publish({
       pending: { ...pending, [questionId]: selectedIds },
@@ -116,6 +126,23 @@ export class AnswerOutbox {
       state: state === "saved" ? "saving" : state,
     })
     this.#schedule(ANSWER_DEBOUNCE_MS)
+  }
+
+  /** Forgets unsent answers the student has since replaced on another device. */
+  dropOlderThan(serverAnsweredAt: Readonly<Record<string, string | null | undefined>>) {
+    const stored = this.#readStored()
+    const outdated = Object.keys(this.#snapshot.pending).filter((questionId) => {
+      const savedAt = serverAnsweredAt[questionId]
+      const local = stored[questionId]
+      return Boolean(savedAt && local && Date.parse(savedAt) > local.at)
+    })
+    if (outdated.length === 0) return
+    for (const questionId of outdated) this.#forget(questionId)
+    this.#publish({
+      pending: Object.fromEntries(
+        Object.entries(this.#snapshot.pending).filter(([questionId]) => !outdated.includes(questionId)),
+      ),
+    })
   }
 
   /** Sends everything now. Resolves to true when nothing is left unsent. */
@@ -203,11 +230,11 @@ export class AnswerOutbox {
 
   #forget(questionId: string, delivered?: readonly string[]) {
     this.#updateStored((stored) => {
-      if (!delivered || sameChoice(stored[questionId], delivered)) delete stored[questionId]
+      if (!delivered || sameChoice(stored[questionId]?.ids, delivered)) delete stored[questionId]
     })
   }
 
-  #readStored(): Record<string, readonly string[]> {
+  #readStored(): Record<string, StoredAnswer> {
     try {
       return parseAnswers(this.#options.storage?.getItem(this.#options.key) ?? null)
     } catch {
@@ -216,7 +243,7 @@ export class AnswerOutbox {
   }
 
   /** Re-reads before writing: another tab may hold answers of the same session. */
-  #updateStored(change: (stored: Record<string, readonly string[]>) => void) {
+  #updateStored(change: (stored: Record<string, StoredAnswer>) => void) {
     const { storage, key } = this.#options
     const stored = this.#readStored()
     change(stored)

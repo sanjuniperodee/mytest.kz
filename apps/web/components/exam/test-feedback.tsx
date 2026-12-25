@@ -10,12 +10,6 @@ import { Button } from "@/components/ui/button"
 type Feedback = { submittedAt: string | null; skippedAt: string | null } | null
 
 const RATINGS = [1, 2, 3, 4, 5]
-const INTENTS = [
-  ["yes", "Да", "Иә"],
-  ["maybe", "Пока не знаю", "Әлі білмеймін"],
-  ["no", "Нет", "Жоқ"],
-  ["already_paid", "Уже есть подписка", "Жазылым бар"],
-]
 const BLOCKERS = [
   ["none", "Ничего", "Ештеңе"],
   ["price", "Цена", "Бағасы"],
@@ -33,7 +27,6 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
   const endpoint = `/tests/sessions/${sessionId}/feedback`
   const { data, error, isLoading, mutate } = useSWR<Feedback>(endpoint, { revalidateOnFocus: false })
   const [rating, setRating] = useState(0)
-  const [intent, setIntent] = useState("")
   const [blocker, setBlocker] = useState("")
   const [comment, setComment] = useState("")
   const [busy, setBusy] = useState(false)
@@ -76,7 +69,7 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
     try {
       const result = await api<Feedback>(endpoint, {
         method: "PUT",
-        body: { rating, intent, blocker, comment: comment.trim(), locale },
+        body: { rating, blocker: blocker || undefined, comment: comment.trim(), locale },
       })
       await mutate(result, { revalidate: false })
     } catch {
@@ -96,17 +89,6 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
   if (!asking) return null
 
   const selectClass = "min-h-11 w-full rounded-lg border border-border bg-background px-3 text-sm"
-  const options = (items: string[][]) => (
-    <>
-      <option value="">{t("Выбери ответ", "Жауапты таңдаңыз")}</option>
-      {items.map(([value, ru, kk]) => (
-        <option key={value} value={value}>
-          {t(ru, kk)}
-        </option>
-      ))}
-    </>
-  )
-
   return (
     <section ref={cardRef} aria-labelledby="test-feedback-title" className="rounded-xl border border-border bg-card p-4 sm:p-5" data-no-translate>
       <form
@@ -148,21 +130,17 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
 
         {rating > 0 && (
           <>
-            {/* The API requires both answers, so they stay until the DTO makes them optional. */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="space-y-1 text-sm">
-                <span>{t("Что мешает продолжить?", "Жалғастыруға не кедергі?")}</span>
-                <select required disabled={busy} value={blocker} onChange={(event) => setBlocker(event.target.value)} className={selectClass}>
-                  {options(BLOCKERS)}
-                </select>
-              </label>
-              <label className="space-y-1 text-sm">
-                <span>{t("Думаешь взять подписку?", "Жазылым алуды ойлайсыз ба?")}</span>
-                <select required disabled={busy} value={intent} onChange={(event) => setIntent(event.target.value)} className={selectClass}>
-                  {options(INTENTS)}
-                </select>
-              </label>
-            </div>
+            <label className="block max-w-md space-y-1 text-sm">
+              <span>{t("Что мешает продолжить? Необязательно", "Жалғастыруға не кедергі? Міндетті емес")}</span>
+              <select disabled={busy} value={blocker} onChange={(event) => setBlocker(event.target.value)} className={selectClass}>
+                <option value="">{t("Выбери ответ", "Жауапты таңда")}</option>
+                {BLOCKERS.map(([value, ru, kk]) => (
+                  <option key={value} value={value}>
+                    {t(ru, kk)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <label className="block space-y-1 text-sm">
               <span>{t("Что улучшить? Необязательно", "Нені жақсарту керек? Міндетті емес")}</span>
               <textarea

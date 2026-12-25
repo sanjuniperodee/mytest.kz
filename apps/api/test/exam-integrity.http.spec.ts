@@ -283,6 +283,16 @@ const url = process.env.EXAM_TEST_DATABASE_URL;
     });
   });
 
+  it('does not treat an exam that is open to everyone as a paid plan (LEGACY mode)', async () => {
+    await db.examType.create({ data: { slug: 'nis', name: { ru: 'НИШ' } } });
+    const access = new AccessService(db, new ConfigService({}), staticMonetization());
+    const byExam = await access.getUserAccessByExam(await newUser());
+    expect(byExam.map((exam) => [exam.examSlug, exam.hasAccess, exam.hasPaidTier]).sort()).toEqual([
+      ['ent', true, false],
+      ['nis', true, false],
+    ]);
+  });
+
   it('tops up a thin Russian bank instead of switching the whole subject to Kazakh', async () => {
     const userId = await newUser();
     const session = await sessions.startTest(

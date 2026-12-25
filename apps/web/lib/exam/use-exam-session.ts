@@ -142,12 +142,17 @@ export function useExamSession(sessionId: string) {
   }, [outbox, patch, reload])
 
   const inProgress = session?.status === "in_progress"
+  const answeredAt = useRef<Record<string, string | null | undefined>>({})
+  useEffect(() => {
+    answeredAt.current = Object.fromEntries((session?.answers ?? []).map((answer) => [answer.questionId, answer.answeredAt]))
+  }, [session?.answers])
 
   // Resend whenever there is a reason to believe it will work now, and before the page can disappear.
   useEffect(() => {
     if (!inProgress) return
     const flush = () => void outbox.flush()
     const onPageHide = () => postPendingOnClose(sessionId, outbox.getSnapshot().pending)
+    outbox.dropOlderThan(answeredAt.current)
     flush()
     window.addEventListener("online", flush)
     window.addEventListener("focus", flush)
@@ -205,6 +210,15 @@ export function useExamSession(sessionId: string) {
     [act, outbox],
   )
 
+  /**
+   * A tab that slept shows zero by its own old clock: the test may have been paused from another
+   * device meanwhile. Without an answer from the server the local clock decides.
+   */
+  const confirmTimeUp = useCallback(async () => {
+    const fresh = await reload().catch(() => undefined)
+    return !fresh || (!fresh.isPaused && Number(fresh.timeRemaining ?? 0) <= 0)
+  }, [reload])
+
   const selectAnswer = useCallback(
     (questionId: string, selectedIds: readonly string[]) => outbox.set(questionId, selectedIds),
     [outbox],
@@ -232,6 +246,7 @@ export function useExamSession(sessionId: string) {
     pause,
     resume,
     finish,
+    confirmTimeUp,
     discardLocal,
     /** Wall-clock end of the exam, so a sleeping tab or a cached session cannot stretch the time. */
     deadlineMs:

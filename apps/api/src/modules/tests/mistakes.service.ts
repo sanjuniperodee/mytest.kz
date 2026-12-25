@@ -245,20 +245,20 @@ export class MistakesService {
     >`
       WITH latest AS (
         SELECT DISTINCT ON (ta.question_id)
-          ta.question_id, ta.is_correct, ts.id AS session_id, ts.status, ts.finished_at
+          ta.question_id, ta.is_correct, ts.finished_at
         FROM test_answers ta
         INNER JOIN test_sessions ts ON ts.id = ta.session_id
         INNER JOIN questions q ON q.id = ta.question_id
         WHERE ts.user_id = ${userId}::uuid
           AND q.subject_id = ${subjectId}::uuid
-          AND ts.status IN ('completed', 'timed_out')
+          AND ts.status IN ('completed', 'timed_out', ${PRACTICE_SESSION_STATUS})
           AND ta.is_correct IS NOT NULL
           AND cardinality(ta.selected_ids) > 0
         ORDER BY ta.question_id, ts.finished_at DESC NULLS LAST, ts.id DESC
       )
       SELECT
         latest.question_id AS "questionId",
-        latest.session_id AS "sessionId",
+        reviewed.session_id AS "sessionId",
         q.content,
         t.id AS "topicId",
         t.name AS "topicName",
@@ -266,6 +266,17 @@ export class MistakesService {
       FROM latest
       INNER JOIN questions q ON q.id = latest.question_id
       INNER JOIN topics t ON t.id = q.topic_id
+      -- Разбор есть только у теста, поэтому ссылка ведёт на последний тест с этим вопросом.
+      INNER JOIN LATERAL (
+        SELECT ts.id AS session_id
+        FROM test_answers ta
+        INNER JOIN test_sessions ts ON ts.id = ta.session_id
+        WHERE ta.question_id = latest.question_id
+          AND ts.user_id = ${userId}::uuid
+          AND ts.status IN ('completed', 'timed_out')
+        ORDER BY ts.finished_at DESC NULLS LAST
+        LIMIT 1
+      ) reviewed ON true
       WHERE latest.is_correct = false AND q.is_active
       ORDER BY latest.finished_at DESC, q.id
       LIMIT ${limit}

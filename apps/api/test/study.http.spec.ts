@@ -8,6 +8,7 @@ import { StudyRepository } from '../src/modules/study/infrastructure/study.repos
 import { StudyService } from '../src/modules/study/study.service';
 import { AccessService } from '../src/modules/subscriptions/access.service';
 import { MistakesService } from '../src/modules/tests/mistakes.service';
+import { TestSessionService } from '../src/modules/tests/test-session.service';
 import { staticMonetization } from './helpers/monetization';
 
 describe('study day', () => {
@@ -267,6 +268,36 @@ const url = process.env.EXAM_TEST_DATABASE_URL;
       score: { value: 10, max: 140, estimated: true },
       daily: { questions: 5, answered: 0, dueReviews: 4 },
     });
+  });
+
+  it('is not a test: absent from history and paid attempts, but its answer closes the mistake', async () => {
+    const userId = await newUser();
+    const [question] = await db.question.findMany({ where: { subjectId: history }, include: { answerOptions: true }, take: 1 });
+    const right = question.answerOptions.find((option) => option.isCorrect)!.id;
+    const wrong = question.answerOptions.find((option) => !option.isCorrect)!.id;
+    const ent = await db.testSession.create({
+      data: {
+        userId, examTypeId, language: 'ru', status: 'completed', totalQuestions: 1, finishedAt: day(20),
+        answers: { create: { questionId: question.id, selectedIds: [wrong], isCorrect: false, answeredAt: day(20) } },
+      },
+    });
+    await db.subscription.create({
+      data: { userId, planType: 'basic', startsAt: day(1), expiresAt: new Date('2099-01-01'), planSnapshot: { attemptsLimit: 2 } },
+    });
+    const access = new AccessService(db, new ConfigService({}), staticMonetization());
+    const remaining = async () =>
+      (await access.getUserAccessByExam(userId)).find((exam) => exam.examSlug === 'ent')!.total.remaining;
+    const before = await remaining();
+    expect((await mistakes.getSubjectQuestions(userId, history)).items).toMatchObject([{ sessionId: ent.id }]);
+
+    const set = await study.openDaily(userId, 'ru', false);
+    await study.answer(userId, set.sessionId, question.id, [right]);
+
+    expect(await remaining()).toBe(before);
+    expect((await mistakes.getSubjectQuestions(userId, history)).items).toEqual([]);
+    const sessions = new TestSessionService(db, {} as never, {} as never, mistakes, access);
+    expect((await sessions.getSessions(userId)).items.map((session) => session.id)).toEqual([ent.id]);
+    await expect(sessions.startEntRetakeSession(userId, set.sessionId)).rejects.toThrow('SOURCE_SESSION_NOT_FINISHED');
   });
 
   it('rejects a pair that ENT does not offer', async () => {

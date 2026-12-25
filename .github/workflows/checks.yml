@@ -68,7 +68,8 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
       - run: npm --prefix packages/shared run build
       - name: Типы
-        run: npx tsc --noEmit -p apps/web
+        working-directory: apps/web
+        run: npm run typecheck
       - name: Тесты
         working-directory: apps/web
         run: npm test
@@ -97,6 +98,8 @@ jobs:
       JWT_REFRESH_SECRET: ci-only-refresh-secret-00000000000000000
       API_PORT: 3001
       NODE_ENV: development
+      # Как на проде: доступ считает новый движок с досинхронизацией старых подписок.
+      SUBSCRIPTION_ENGINE_V2: 'true'
       TELEGRAM_BOT_DISABLED: 1
       NOTIFICATIONS_ENABLED: 'false'
       KASPI_RECONCILE_ENABLED: 'false'

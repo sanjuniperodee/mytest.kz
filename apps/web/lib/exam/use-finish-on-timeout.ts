@@ -5,7 +5,11 @@ import { retryDelayMs } from "./answer-outbox"
 import type { ExamActionResult } from "./use-exam-session"
 
 /** Once the time is up, keeps handing the test in — ever more rarely — until the server takes it. */
-export function useFinishOnTimeout(finish: () => Promise<ExamActionResult>) {
+export function useFinishOnTimeout(
+  finish: () => Promise<ExamActionResult>,
+  /** false — the server says there is time left or the test is paused on another device. */
+  confirmTimeUp: () => Promise<boolean>,
+) {
   const [isTimeUp, setIsTimeUp] = useState(false)
   const [hasFailed, setHasFailed] = useState(false)
   const attemptNow = useRef<() => void>(() => undefined)
@@ -43,7 +47,9 @@ export function useFinishOnTimeout(finish: () => Promise<ExamActionResult>) {
   return {
     isTimeUp,
     hasFailed,
-    onTimeUp: useCallback(() => setIsTimeUp(true), []),
+    onTimeUp: useCallback(() => {
+      void confirmTimeUp().then((isOver) => isOver && setIsTimeUp(true))
+    }, [confirmTimeUp]),
     retryNow: useCallback(() => attemptNow.current(), []),
   }
 }

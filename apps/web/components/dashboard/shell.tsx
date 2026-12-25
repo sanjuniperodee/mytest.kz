@@ -8,22 +8,17 @@ import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import {
   ChevronRight,
-  Clock,
+  Dumbbell,
   FileText,
   Globe2,
   GraduationCap,
   Headset,
   LayoutDashboard,
   LogOut,
-  MessageCircle,
   MoreHorizontal,
-  Radio,
   Sparkles,
   Target,
   TrendingUp,
-  Trophy,
-  UserCircle,
-  Users,
 } from "lucide-react"
 import { useAuth } from "@/lib/api/auth-context"
 import { Spinner } from "@/components/ui/spinner"
@@ -53,27 +48,17 @@ type NavItem = {
   primary?: boolean
   /** Custom active-state rule; defaults to a prefix match on `href`. */
   match?: (pathname: string, userId?: string) => boolean
-  showUnread?: boolean
-  /** Бейдж «ответили / подписались» с прошлого визита в ленту. */
+  /** Бейдж: ответы и подписки с прошлого визита плюс непрочитанные сообщения. */
   showActivity?: boolean
 }
 
-const isOwnProfile = (pathname: string, userId?: string) =>
-  pathname === "/dashboard/profile" || (!!userId && pathname === `/dashboard/profile/${userId}`)
-const isOtherProfile = (pathname: string, userId?: string) =>
-  pathname.startsWith("/dashboard/profile/") && !isOwnProfile(pathname, userId)
-const isFeed = (pathname: string) =>
-  pathname === "/dashboard/community" ||
-  pathname.startsWith("/dashboard/community/post/") ||
-  pathname.startsWith("/dashboard/community/invite/")
-const isPeople = (pathname: string, userId?: string) =>
-  pathname.startsWith("/dashboard/community/people") || isOtherProfile(pathname, userId)
-/** On mobile the community tab covers the whole social area. */
 const isCommunityArea = (pathname: string, userId?: string) =>
-  isFeed(pathname) ||
-  isPeople(pathname, userId) ||
+  pathname.startsWith("/dashboard/community") ||
   pathname.startsWith("/dashboard/messages") ||
-  pathname === "/dashboard/global-chat"
+  pathname === "/dashboard/global-chat" ||
+  (pathname.startsWith("/dashboard/profile/") && pathname !== `/dashboard/profile/${userId}`)
+const isProgress = (pathname: string) =>
+  ["/dashboard/stats", "/dashboard/history", "/dashboard/leaderboard"].some((path) => pathname.startsWith(path))
 
 type NavSection = {
   section: string
@@ -84,34 +69,19 @@ const navSections: NavSection[] = [
   {
     section: "Учёба",
     items: [
-      { href: "/dashboard", label: "Обзор", mobileLabel: "Обзор", icon: LayoutDashboard, primary: true },
-      { href: "/dashboard/exams", label: "Экзамены", mobileLabel: "Тесты", icon: FileText, primary: true },
+      { href: "/dashboard", label: "Сегодня", mobileLabel: "Сегодня", icon: LayoutDashboard, primary: true },
+      { href: "/dashboard/practice", label: "Тренировка", mobileLabel: "Тренировка", icon: Dumbbell, primary: true },
+      { href: "/dashboard/exams", label: "Пробный ЕНТ", mobileLabel: "Тесты", icon: FileText, primary: true },
       { href: "/dashboard/mistakes", label: "Мои ошибки", mobileLabel: "Ошибки", icon: Target, primary: true },
     ],
   },
   {
-    section: "Аналитика",
+    section: "Результат",
     items: [
-      { href: "/dashboard/admission", label: "Шанс поступления", icon: GraduationCap },
-      { href: "/dashboard/leaderboard", label: "Лидерборд", icon: Trophy },
-      { href: "/dashboard/stats", label: "Статистика", icon: TrendingUp },
-      { href: "/dashboard/history", label: "История", icon: Clock },
-    ],
-  },
-  {
-    section: "Сообщество",
-    items: [
-      { href: "/dashboard/community", label: "Лента", mobileLabel: "Лента", icon: Globe2, primary: true, match: isFeed, showActivity: true },
-      { href: "/dashboard/community/people", label: "Люди", icon: Users, match: isPeople },
-      { href: "/dashboard/messages", label: "Сообщения", icon: MessageCircle, showUnread: true },
-      { href: "/dashboard/global-chat", label: "Глобальный чат", icon: Radio },
-    ],
-  },
-  {
-    section: "Аккаунт",
-    items: [
+      { href: "/dashboard/admission", label: "Шанс на грант", icon: GraduationCap },
+      { href: "/dashboard/stats", label: "Прогресс", icon: TrendingUp, match: isProgress },
+      { href: "/dashboard/community", label: "Сообщество", icon: Globe2, match: isCommunityArea, showActivity: true },
       { href: "/dashboard/billing", label: "Тарифы", icon: Sparkles },
-      { href: "/dashboard/profile", label: "Профиль", icon: UserCircle, match: isOwnProfile },
     ],
   },
 ]
@@ -182,10 +152,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       : item.href === "/dashboard"
         ? pathname === "/dashboard"
         : pathname.startsWith(item.href)
-  const isPrimaryActive = (item: NavItem) =>
-    item.href === "/dashboard/community" ? isCommunityArea(pathname, user?.id) : isActive(item)
-  const isMoreRoute = !primaryNavigation.some(isPrimaryActive)
-  const unreadLabel = unread > 99 ? "99+" : String(unread)
+  const isMoreRoute = !primaryNavigation.some(isActive)
+  // Ответы в ленте и непрочитанные сообщения — один счётчик у «Сообщества».
+  const communityNews = activity + unread
+  const communityLabel = communityNews > 99 ? "99+" : String(communityNews)
 
   return (
     <div className="min-h-svh bg-secondary/30">
@@ -251,12 +221,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                           >
                             <Icon className="size-4 shrink-0" aria-hidden="true" />
                             <span className="flex-1">{item.label}</span>
-                            {item.showUnread && unread > 0 && (
-                              <UnreadBadge label={unreadLabel} />
-                            )}
-                            {item.showActivity && activity > 0 && (
-                              <UnreadBadge label={activity > 99 ? "99+" : String(activity)} />
-                            )}
+                            {item.showActivity && communityNews > 0 && <UnreadBadge label={communityLabel} />}
                           </Link>
                         </li>
                       )
@@ -323,7 +288,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         <ul className="grid grid-cols-5">
           {primaryNavigation.map((item) => {
             const Icon = item.icon
-            const active = isPrimaryActive(item)
+            const active = isActive(item)
             return (
               <li key={item.href}>
                 <Link
@@ -338,9 +303,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                 >
                   <span className="relative">
                     <Icon className={cn("size-5 transition-transform duration-200", active && "scale-110")} aria-hidden="true" />
-                    {item.href === "/dashboard/community" && (unread > 0 || activity > 0) && (
-                      <span className="absolute -right-1 -top-0.5 size-2 animate-pop rounded-full bg-accent ring-2 ring-background" aria-label={activity > 0 ? "Новые ответы в ленте" : "Непрочитанные сообщения"} />
-                    )}
                   </span>
                   {item.mobileLabel}
                 </Link>
@@ -360,7 +322,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <MoreHorizontal className={cn("size-5 transition-transform duration-200", (moreOpen || isMoreRoute) && "scale-110")} aria-hidden="true" />
+              <span className="relative">
+                <MoreHorizontal className={cn("size-5 transition-transform duration-200", (moreOpen || isMoreRoute) && "scale-110")} aria-hidden="true" />
+                {communityNews > 0 && (
+                  <span className="absolute -top-0.5 -right-1 size-2 rounded-full bg-accent ring-2 ring-background" aria-label="Новое в сообществе" />
+                )}
+              </span>
               Ещё
             </button>
           </li>
@@ -425,8 +392,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
                             <Icon className="size-4" aria-hidden="true" />
                           </span>
                           <span className="flex-1">{item.label}</span>
-                          {item.showUnread && unread > 0 && <UnreadBadge label={unreadLabel} />}
-                          {item.showActivity && activity > 0 && <UnreadBadge label={activity > 99 ? "99+" : String(activity)} />}
+                          {item.showActivity && communityNews > 0 && <UnreadBadge label={communityLabel} />}
                           <ChevronRight className="size-4 opacity-60" aria-hidden="true" />
                         </Link>
                       </li>

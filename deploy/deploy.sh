@@ -37,10 +37,9 @@ if changed package-lock.json apps/api/prisma/schema.prisma; then
   echo "→ Prisma generate"
   (cd apps/api && quiet npx prisma generate)
 fi
-if changed apps/api/prisma/migrations; then
-  echo "→ Новые миграции — migrate:deploy:safe"
-  (cd apps/api && npm run migrate:deploy:safe)
-fi
+# Всегда, а не «если менялись»: код обновляется раньше, и повтор упавшей выкатки не увидел бы новых миграций.
+echo "→ Миграции — migrate:deploy:safe"
+(cd apps/api && npm run migrate:deploy:safe)
 
 # Сборки подменяются целиком; прежние — в $PREV, для отката.
 SLOTS=("web-next:apps/web/.next" "api-dist:apps/api/dist" "shared-dist:packages/shared/dist")

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import useSWR from "swr"
-import { ArrowRight, BookOpen, CheckCheck, Crown, Play, Target } from "lucide-react"
+import { ArrowRight, BookOpen, CheckCheck, Play, Target } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { MistakesPracticeDialog } from "@/components/dashboard/mistakes-practice-dialog"
@@ -11,7 +11,6 @@ import { useUiI18n } from "@/lib/i18n/ui"
 import { useAuth } from "@/lib/api/auth-context"
 import { usePremiumAccess } from "@/lib/api/monetization"
 import { localize } from "@/lib/api/i18n"
-import { recordFunnelEvent } from "@/lib/api/analytics"
 import type { MistakesSummary } from "@/lib/api/types"
 
 type PracticeScope = { examTypeId: string; subjectId?: string }
@@ -28,7 +27,6 @@ export default function MistakesPage() {
   const practiceTrigger = useRef<HTMLButtonElement | null>(null)
   const { can } = usePremiumAccess()
   const canPractice = can("mistakesPractice")
-  const canAi = can("aiCoach")
   const exams = data?.openByExam ?? []
   const subjects = [...(data?.openBySubject ?? [])].sort((a, b) => b.count - a.count)
   const selectedExam = exams.some(exam => exam.examTypeId === examFilter) ? examFilter : "all"
@@ -70,10 +68,11 @@ export default function MistakesPage() {
           <div className="min-w-0 p-5 sm:p-6">
             <p className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground"><Target className="size-4" />{t("С чего начать", "Неден бастау керек")}</p>
             <h2 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{recommended ? localize(recommended.subjectName, locale, t("Разбери один предмет", "Бір пәнді талдаңыз")) : t("Вернись к сложным вопросам", "Қиын сұрақтарға оралыңыз")}</h2>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{recommended ? t(`Здесь больше всего открытых ошибок: ${recommended.count}. Начни с разбора тем, затем проверь себя в короткой тренировке.`, `Ашық қателер ең көп осы пәнде: ${recommended.count}. Тақырыптарды талдап, қысқа жаттығуда өзіңізді тексеріңіз.`) : t("Выбери экзамен и повтори вопросы из прошлых попыток.", "Емтиханды таңдап, өткен әрекеттердегі сұрақтарды қайталаңыз.")}</p>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{recommended ? t(`Здесь больше всего открытых ошибок: ${recommended.count}. Они возвращаются в тренировке дня, пока не запомнятся.`, `Ашық қателер ең көп осы пәнде: ${recommended.count}. Есте қалғанша күн жаттығуында қайталанып отырады.`) : t("Выбери экзамен и повтори вопросы из прошлых попыток.", "Емтиханды таңдап, өткен әрекеттердегі сұрақтарды қайталаңыз.")}</p>
             {recommended && <p className="mt-2 text-xs text-muted-foreground">{localize(recommended.examName, locale)}</p>}
             <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              {recommended && <Button asChild className="h-auto min-h-11 whitespace-normal py-3"><Link href={subjectHref(recommended)}>{t("Разобрать предмет", "Пәнді талдау")}<ArrowRight className="size-4" /></Link></Button>}
+              <Button asChild className="h-auto min-h-11 whitespace-normal py-3"><Link href="/dashboard/practice">{t("Тренировка дня", "Күн жаттығуы")}<ArrowRight className="size-4" /></Link></Button>
+              {recommended && <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal py-3"><Link href={subjectHref(recommended)}>{t("Посмотреть ошибки", "Қателерді көру")}<ArrowRight className="size-4" /></Link></Button>}
               {canPractice && exams[0] && <Button variant="outline" disabled={Boolean(error)} className="h-auto min-h-11 whitespace-normal py-3" onClick={event => openPractice({examTypeId: recommended?.examTypeId ?? exams[0].examTypeId, subjectId: recommended?.subjectId}, event.currentTarget)}><Play className="size-4" />{t("Настроить тренировку", "Жаттығуды баптау")}</Button>}
             </div>
           </div>
@@ -84,10 +83,6 @@ export default function MistakesPage() {
         </div>
       </section>
 
-      {!(canPractice && canAi) && <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4 sm:p-5">
-        <div className="flex min-w-0 items-start gap-3"><Crown className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><div><h2 className="text-sm font-semibold">{t("Тренировки и AI-разбор — с Premium", "Жаттығулар мен AI талдауы — Premium арқылы")}</h2><p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">{t("Карта ошибок доступна уже сейчас. Premium добавляет разбор причин, уроки и практику по твоим вопросам.", "Қателер картасы қазір қолжетімді. Premium қате себептерін талдауды, сабақтар мен сұрақтарыңыз бойынша жаттығуды қосады.")}</p></div></div>
-        <Button asChild variant="outline" className="h-auto min-h-10 whitespace-normal py-2"><Link href="/dashboard/billing?reason=mistakes_practice" onClick={() => { void recordFunnelEvent("premium_gate", {feature:"mistakes_practice"}) }}>{t("Посмотреть тарифы", "Тарифтерді көру")}<ArrowRight className="size-4" /></Link></Button>
-      </section>}
 
       <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-labelledby="mistakes-subjects-title">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">

@@ -3,8 +3,8 @@ import { IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-valid
 
 export class TestFeedbackDto {
   @IsInt() @Min(1) @Max(5) rating!: number;
-  @IsIn(['price', 'value', 'payment', 'trust', 'later', 'other', 'none']) blocker!: string;
-  @IsIn(['yes', 'maybe', 'no', 'already_paid']) intent!: string;
+  @IsOptional() @IsIn(['price', 'value', 'payment', 'trust', 'later', 'other', 'none']) blocker?: string;
+  @IsOptional() @IsIn(['yes', 'maybe', 'no', 'already_paid']) intent?: string;
   @IsIn(['ru', 'kk']) locale!: string;
   @IsOptional()
   @Transform(({ value }) => typeof value === 'string' ? value.trim() : value)

@@ -1,20 +1,20 @@
 "use client"
 
 import { useUiI18n } from "@/lib/i18n/ui"
+import { attemptCounts } from "@/lib/dashboard/attempts"
+import { ResultHero } from "@/components/review/result-hero"
 
 import { use, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import useSWR from "swr"
 import {
-  ArrowRight,
   ArrowLeft,
   Flag,
   CheckCircle2,
   ChevronDown,
   Crown,
   Lightbulb,
-  RefreshCw,
   Target,
   XCircle,
 } from "lucide-react"
@@ -24,7 +24,6 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
-import { Progress } from "@/components/ui/progress"
 import {
   Dialog,
   DialogContent,
@@ -93,7 +92,7 @@ export default function ReviewPage({
 }) {
   const { sessionId } = use(params)
   const router = useRouter()
-  const { refresh } = useAuth()
+  const { user, refresh } = useAuth()
   const { locale } = useUiI18n()
   const t = (ru: string, kk: string) => locale === "kk" ? kk : ru
   const { data, isLoading, error, mutate } = useSWR<ReviewResponse>(
@@ -125,54 +124,41 @@ export default function ReviewPage({
   // Что открыто — по подписке или потому что админ сделал функцию бесплатной.
   const { can } = usePremiumAccess()
   const canRetake = can("retake")
-  const canPractice = can("mistakesPractice")
   const scoreSegment = useMemo(
     () => getScoreSegment(displayScore, displayMax),
     [displayMax, displayScore],
   )
-  const weakSections = useMemo(() => {
-    return sections
-      .filter((sec) => sec.id !== "all")
-      .map((sec) => {
-        const pct =
-          sec.score != null
-            ? Math.round(sec.score)
-            : sec.totalCount
-              ? Math.round((sec.correctCount / sec.totalCount) * 100)
-              : 0
-        return {
-          title: sec.title,
-          pct,
-          lost:
-            sec.maxPoints != null && sec.rawPoints != null
-              ? Math.max(0, sec.maxPoints - sec.rawPoints)
-              : Math.max(0, sec.totalCount - sec.correctCount),
-        }
-      })
-      .sort((a, b) => a.pct - b.pct)
-      .slice(0, 3)
-  }, [sections])
-  // Для блока «где потерял баллы»: предметы по числу потерянных баллов
-  // (у экспресса — в оценочных баллах ЕНТ, чтобы сходилось с итогом из 140).
-  const lostSections = useMemo(() => {
-    const estimateBySlug = new Map(
-      (entEstimate?.sections ?? []).map((item) => [item.subjectSlug, item]),
-    )
+  // Баллы по предметам; у экспресса — в оценочных баллах ЕНТ, чтобы сходилось с итогом из 140.
+  const subjectPoints = useMemo(() => {
+    const estimateBySlug = new Map((entEstimate?.sections ?? []).map((item) => [item.subjectSlug, item]))
     return sections
       .filter((sec) => sec.id !== "all")
       .map((sec) => {
         const estimated = sec.subjectSlug ? estimateBySlug.get(sec.subjectSlug) : undefined
         return {
+          id: sec.id,
           title: sec.title,
-          lost: estimated
-            ? Math.max(0, estimated.maxPoints - estimated.points)
-            : sec.maxPoints != null && sec.rawPoints != null
-              ? Math.max(0, sec.maxPoints - sec.rawPoints)
-              : Math.max(0, sec.totalCount - sec.correctCount),
+          points: estimated?.points ?? sec.rawPoints ?? sec.correctCount,
+          maxPoints: estimated?.maxPoints ?? sec.maxPoints ?? sec.totalCount,
         }
       })
-      .sort((a, b) => b.lost - a.lost)
   }, [entEstimate, sections])
+  const lostSections = useMemo(
+    () =>
+      subjectPoints
+        .map(({ title, points, maxPoints }) => ({ title, lost: Math.max(0, maxPoints - points) }))
+        .sort((a, b) => b.lost - a.lost),
+    [subjectPoints],
+  )
+
+  // Ссылка из «Моих ошибок» ведёт к конкретному вопросу: `#q-<id>` раскрывает его.
+  const [linkedQuestionId] = useState(() =>
+    typeof window !== "undefined" && window.location.hash.startsWith("#q-") ? window.location.hash.slice(3) : null,
+  )
+  const isLoaded = Boolean(data)
+  useEffect(() => {
+    if (isLoaded && linkedQuestionId) document.getElementById(`q-${linkedQuestionId}`)?.scrollIntoView({ block: "start" })
+  }, [isLoaded, linkedQuestionId])
 
   const matchesFilter = (q: FlatSessionQuestion) => filter === "all" ||
     (filter === "mistakes" ? q.reviewStatus !== "correct" : q.reviewStatus === "unanswered")
@@ -202,6 +188,34 @@ export default function ReviewPage({
       sessionId,
     )
   }, [accuracy, data, entEstimate, scoreSegment.key, sessionId])
+
+  const entAccess = user?.accessByExam?.find((item) => item.examTypeId === data?.examTypeId)
+  const canStartNow = attemptCounts(entAccess).now !== 0
+  const remediation = data?.metadata?.kind === "remediation" ? (data.metadata.remediationScope ?? {}) : null
+  const nextAction = remediation
+    ? {
+        href: remediation.themeId
+          ? `/dashboard/mistakes/themes/${remediation.themeId}`
+          : remediation.subjectId
+            ? `/dashboard/mistakes/subjects/${remediation.subjectId}`
+            : "/dashboard/mistakes",
+        label: t("Вернуться к ошибкам", "Қателерге оралу"),
+      }
+    : isExpress
+      ? {
+          href: `/dashboard/exams/${data?.examTypeId ?? data?.examType?.id ?? ""}?scope=full`,
+          label: t("Сдать полный ЕНТ — узнать точный балл", "Толық ҰБТ тапсыру — нақты балды білу"),
+          note: canStartNow
+            ? t("120 заданий, 4 часа. Можно ставить на паузу.", "120 тапсырма, 4 сағат. Паузаға қоюға болады.")
+            : undefined,
+        }
+      : data?.examType?.slug === "ent" && mistakeCount > 0
+        ? {
+            href: "/dashboard/practice",
+            label: t("Потренировать слабые темы", "Әлсіз тақырыптарды жаттықтыру"),
+            note: t("Короткая подборка с разбором сразу, каждый день.", "Талдауы бірден берілетін қысқа жинақ, күн сайын."),
+          }
+        : { href: "/dashboard/start", label: t("Следующий тест", "Келесі тест") }
 
   const startRetake = async () => {
     if (!data || retaking) return
@@ -258,99 +272,39 @@ export default function ReviewPage({
           </Card>
         ) : data ? (
           <>
-            {/* Score summary */}
-            <Card className="gap-0 overflow-hidden py-0" data-testid="review-summary">
-              <CardContent className="grid gap-6 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-center">
-                <div className="flex min-w-0 flex-col gap-2">
-                  <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground" data-no-translate>
-                    {entEstimate
-                      ? t("Примерный балл ЕНТ", "Болжамды ҰБТ балы")
-                      : t("Твой результат", "Сіздің нәтижеңіз")}
-                  </p>
-                  {entEstimate ? (
-                    <div className="flex flex-col gap-1" data-no-translate data-testid="express-estimate">
-                      <div className="flex flex-wrap items-baseline gap-x-3">
-                        <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">
-                          ≈ {entEstimate.score}
-                          <span className="sr-only"> {t("баллов", "балл")}</span>
-                        </h1>
-                        <span className="text-xl text-muted-foreground">
-                          {t(`из ${entEstimate.max}`, `/ ${entEstimate.max}`)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {t("(оценка по экспресс-тесту)", "(экспресс-тест бойынша болжам)")}
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="flex items-baseline gap-3">
-                      <h1 className="text-5xl font-semibold tracking-tight sm:text-6xl">
-                        {displayScore}
-                        <span className="sr-only" data-no-translate> {t("баллов", "балл")}</span>
-                      </h1>
-                      <span className="text-xl text-muted-foreground">
-                        / {displayMax}
-                      </span>
-                    </div>
-                  )}
-                  <div className="mt-2 flex items-center gap-3">
-                    <Progress value={accuracy} className="max-w-xs" />
-                    <span className="text-sm font-medium tabular-nums">{accuracy}%</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground" data-no-translate>
-                    {entEstimate
-                      ? t(
-                          `${overallCorrect} из ${overallTotal} верно`,
-                          `${overallTotal} сұрақтан ${overallCorrect} дұрыс`,
-                        )
-                      : `${t("Точно верных ответов", "Толық дұрыс жауаптар")}: ${overallCorrect} / ${overallTotal}`}
-                  </p>
-                  {isExpress && (
-                    <div className="mt-3 flex flex-col gap-1.5" data-no-translate>
-                      <Button asChild className="h-auto min-h-10 w-full whitespace-normal py-2.5 sm:w-auto">
-                        <Link href={`/dashboard/exams/${data.examTypeId ?? data.examType?.id ?? ""}?scope=full`}>
-                          {t("Сдать полный ЕНТ — узнать точный балл", "Толық ҰБТ тапсыру — нақты балды білу")}
-                          <ArrowRight className="size-4" />
-                        </Link>
+            <ResultHero
+              score={displayScore}
+              maxScore={displayMax}
+              estimated={entEstimate !== null}
+              correct={overallCorrect}
+              total={overallTotal}
+              subjects={subjectPoints}
+              action={nextAction}
+              secondary={
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                  <a href="#review-questions" className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">
+                    {t("Разбор ответов", "Жауаптарды талдау")}
+                  </a>
+                  {canRetakeEnt &&
+                    !isExpress &&
+                    (canRetake ? (
+                      <Button variant="link" className="h-11 px-0" onClick={startRetake} disabled={retaking}>
+                        {retaking && <Spinner className="size-4" />}
+                        {t("Повторить этот тест", "Осы тестті қайталау")}
                       </Button>
-                      <p className="text-xs text-muted-foreground">
-                        {t(
-                          "Экспресс-тест короче настоящего ЕНТ, поэтому балл примерный. Точный покажет полный пробник: 120 заданий, как на экзамене.",
-                          "Экспресс-тест нағыз ҰБТ-дан қысқа, сондықтан балл болжамды. Нақты балды толық сынақ көрсетеді: емтихандағыдай 120 тапсырма.",
-                        )}
-                      </p>
-                    </div>
-                  )}
-                  {canRetakeEnt && (
-                    <div className="mt-3 flex flex-wrap items-center gap-3">
-                      {canRetake ? (
-                        <Button variant="outline" size="sm" onClick={startRetake} disabled={retaking}>
-                          {retaking ? (
-                            <Spinner className="size-4" />
-                          ) : (
-                            <RefreshCw className="size-4" />
-                          )}
-                          Повторить этот ЕНТ
-                        </Button>
-                      ) : (
-                        <Button asChild variant="outline" size="sm">
-                          <Link
-                            href={`/dashboard/billing?reason=retake&sessionId=${encodeURIComponent(sessionId)}`}
-                            onClick={() => void recordFunnelEvent("premium_gate", { feature: "retake" }, sessionId)}
-                          >
-                            <RefreshCw className="size-4" />
-                            Повторить в Premium
-                          </Link>
-                        </Button>
-                      )}
-                    </div>
-                  )}
+                    ) : (
+                      <Link
+                        href={`/dashboard/billing?reason=retake&sessionId=${encodeURIComponent(sessionId)}`}
+                        onClick={() => void recordFunnelEvent("premium_gate", { feature: "retake" }, sessionId)}
+                        className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+                      >
+                        {t("Повторить этот тест с подпиской", "Осы тестті жазылыммен қайталау")}
+                      </Link>
+                    ))}
                 </div>
-                <ReviewNextStep sessionId={sessionId} weakSections={weakSections} hasPremium={canPractice} hasMistakes={mistakeCount > 0} practiceHref={data.metadata?.kind === "remediation" ? data.metadata.remediationScope?.themeId ? `/dashboard/mistakes/themes/${data.metadata.remediationScope.themeId}` : data.metadata.remediationScope?.subjectId ? `/dashboard/mistakes/subjects/${data.metadata.remediationScope.subjectId}` : "/dashboard/mistakes" : undefined} />
-              </CardContent>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/30 px-4 py-3 sm:px-6">
-                <Button asChild variant="ghost" size="sm"><a href="#review-questions" data-no-translate>{t("Перейти к разбору", "Талдауға өту")}<ChevronDown className="size-4" /></a></Button>
-                <div className="flex flex-wrap items-center gap-1">
+              }
+              footer={
+                <>
                   {/* Делимся реальным результатом попытки (у экспресса — из 32), а не оценкой. */}
                   <ShareResult
                     score={rawScore}
@@ -364,9 +318,9 @@ export default function ReviewPage({
                       )}
                   />
                   <SendToParentButton />
-                </div>
-              </div>
-            </Card>
+                </>
+              }
+            />
 
             {canRetakeEnt && displayMax >= 100 && (
               <GrantGapUpsell
@@ -377,51 +331,6 @@ export default function ReviewPage({
                 weakSections={lostSections}
                 mistakeCount={mistakeCount}
               />
-            )}
-
-            <RemindersOptIn />
-
-            <AdSlot placement="results" />
-
-            {/* Section breakdown */}
-            {sections.length > 1 && (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {sections.map((sec) => {
-                  const total = sec.totalCount
-                  const correct = sec.correctCount
-                  const rawPoints = sec.rawPoints
-                  const maxPoints = sec.maxPoints
-                  const pct =
-                    sec.score != null
-                      ? Math.round(sec.score)
-                      : total
-                        ? Math.round((correct / total) * 100)
-                        : 0
-                  const pointsLabel =
-                    rawPoints != null && maxPoints != null
-                      ? `${rawPoints}/${maxPoints} ${pluralizePoints(maxPoints)}`
-                      : `${correct}/${total}`
-                  return (
-                    <a key={sec.id} href={`#review-section-${sec.id}`} onClick={() => setFilter("all")} className="rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
-                      <div className="flex flex-col gap-2">
-                        <p className="text-sm font-medium">{sec.title}</p>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-xl font-semibold tabular-nums">
-                            {pointsLabel}
-                          </span>
-                          <span className="text-xs text-muted-foreground">{pct}%</span>
-                        </div>
-                        {rawPoints != null && maxPoints != null && (
-                          <p className="text-xs text-muted-foreground">
-                            Точно верно: {correct}/{total}
-                          </p>
-                        )}
-                        <Progress value={pct} />
-                      </div>
-                    </a>
-                  )
-                })}
-              </div>
             )}
 
             <div id="review-questions" className="scroll-mt-20 space-y-3" data-no-translate>
@@ -445,7 +354,7 @@ export default function ReviewPage({
               return (
                 <section key={sec.id} id={`review-section-${sec.id}`} className="scroll-mt-20">
                   <h2 className="mb-3 text-lg font-semibold">{sec.title}</h2>
-                  <Accordion type="multiple" className="flex flex-col gap-2">
+                  <Accordion type="multiple" defaultValue={linkedQuestionId ? [linkedQuestionId] : []} className="flex flex-col gap-2">
                     {sec.questions.map((q, idx) => {
                       if (!matchesFilter(q)) return null
                       const qSubject = localize(q.subjectName, locale)
@@ -461,9 +370,10 @@ export default function ReviewPage({
                       return (
                         <AccordionItem
                           key={q.id}
+                          id={`q-${q.id}`}
                           value={q.id}
                           className={cn(
-                            "rounded-lg border bg-card",
+                            "scroll-mt-20 rounded-lg border bg-card",
                             q.reviewStatus === "correct"
                               ? "border-success/25"
                               : q.reviewStatus === "partial"
@@ -623,6 +533,8 @@ export default function ReviewPage({
             })}
 
             <TestFeedback key={sessionId} sessionId={sessionId} />
+            <RemindersOptIn />
+            <AdSlot placement="results" />
           </>
         ) : null}
       </div>
@@ -747,58 +659,6 @@ function getScoreSegment(score: number, maxScore: number): ScoreSegment {
     title: "Сначала догоняем порог и базовые темы",
     text: "Сейчас важнее быстро найти базовые провалы и закрыть самые дорогие ошибки.",
   }
-}
-
-function ReviewNextStep({
-  sessionId,
-  weakSections,
-  hasPremium,
-  hasMistakes,
-  practiceHref,
-}: {
-  sessionId: string
-  weakSections: Array<{ title: string; pct: number; lost: number }>
-  hasPremium: boolean
-  hasMistakes: boolean
-  practiceHref?: string
-}) {
-  const { locale } = useUiI18n()
-  const t = (ru: string, kk: string) => locale === "kk" ? kk : ru
-  const primaryWeak = weakSections.find(section => section.lost > 0)
-
-  return (
-    <div className="min-w-0 rounded-xl border border-border bg-muted/40 p-4 sm:p-5" data-no-translate>
-        <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          <Target className="size-4" />{t("Следующий шаг", "Келесі қадам")}
-          {hasPremium && <Badge variant="outline" className="ml-auto">Premium</Badge>}
-        </div>
-        <h2 className="text-lg font-semibold tracking-tight">{hasMistakes ? t("Работа над ошибками", "Қателермен жұмыс") : t("Закрепи результат", "Нәтижені бекітіңіз")}</h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {hasMistakes
-            ? t("Разбери неверные ответы и потренируйся в темах, где потеряны баллы.", "Қате жауаптарды талдап, балл жоғалтқан тақырыптар бойынша жаттығыңыз.")
-            : t("Просмотри ответы и решения, чтобы закрепить пройденные темы.", "Өткен тақырыптарды бекіту үшін жауаптар мен шешімдерді қарап шығыңыз.")}
-        </p>
-        {hasMistakes && primaryWeak && <p className="mt-2 text-sm"><span className="text-muted-foreground">{t("Начни с: ", "Осыдан бастаңыз: ")}</span>{primaryWeak.title}</p>}
-        <Button asChild className="mt-4 h-auto min-h-11 w-full whitespace-normal px-3 py-3">
-          <Link
-            href={
-              practiceHref || (!hasMistakes ? "#review-questions" : hasPremium
-                ? "/dashboard/mistakes"
-                : `/dashboard/billing?reason=review_recovery&sessionId=${encodeURIComponent(sessionId)}`)
-            }
-            onClick={() => {
-              if (!hasPremium && hasMistakes) {
-                void recordFunnelEvent("premium_gate", { feature: "review_recovery" }, sessionId)
-              }
-            }}
-          >
-            {practiceHref ? t("Посмотреть прогресс по ошибкам", "Қателер бойынша ілгерілеуді көру") : !hasMistakes ? t("Посмотреть ответы", "Жауаптарды көру") : hasPremium ? t("Работать над ошибками", "Қателермен жұмыс істеу") : t("Открыть работу над ошибками", "Қателермен жұмысты ашу")}
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
-        {hasMistakes && !hasPremium && <p className="mt-2 text-xs text-muted-foreground">{t("3 объяснения в этом тесте — бесплатно: нажми «Объяснение» у любой ошибки ниже.", "Осы тесте 3 түсіндірме — тегін: төмендегі кез келген қатеде «Түсіндірме» батырмасын бас.")}</p>}
-    </div>
-  )
 }
 
 function ExplanationBlock({

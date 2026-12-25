@@ -93,7 +93,7 @@ export function ExamPlayer({
   const [zoomed, setZoomed] = useState<ZoomedImage | null>(null)
   const [busy, setBusy] = useState<"pause" | "resume" | "finish" | null>(null)
   const [failure, setFailure] = useState<ExamFailure | null>(null)
-  const timeout = useFinishOnTimeout(finish)
+  const timeout = useFinishOnTimeout(finish, exam.confirmTimeUp)
 
   const total = questions.length
   const current = questions[Math.min(activeIdx, total - 1)]

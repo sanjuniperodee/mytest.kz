@@ -1,3 +1,4 @@
+import { PRACTICE_SESSION_STATUS } from '../tests/session-status';
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EntitlementStatus, EntitlementTier, Prisma } from '@prisma/client';
@@ -93,7 +94,7 @@ type ChannelOutcome = DeliveryOutcome | 'gone';
 type RunSource = 'scheduler' | 'manual';
 
 /** Столько минут без ответов — ученик ушёл из теста. */
-const ABANDONED_IDLE_MINUTES = 40;
+const ABANDONED_IDLE_MINUTES = 15;
 
 function isExpressSession(metadata: Prisma.JsonValue): boolean {
   return (metadata as { entScope?: unknown } | null)?.entScope === 'express';
@@ -1154,10 +1155,18 @@ export class NotificationsService {
           this.noPaidAccessWhere(now),
           {
             testSessions: {
-              some: { examType: { slug: 'ent' }, startedAt: { gte: this.addHours(now, -14 * 24) } },
+              some: {
+                examType: { slug: 'ent' },
+                startedAt: { gte: this.addHours(now, -14 * 24) },
+                status: { not: PRACTICE_SESSION_STATUS },
+              },
             },
           },
-          { testSessions: { none: { startedAt: { gte: periodStart } } } },
+          {
+            testSessions: {
+              none: { startedAt: { gte: periodStart }, status: { not: PRACTICE_SESSION_STATUS } },
+            },
+          },
           {
             notificationDeliveries: {
               none: { campaignKey: 'free_ent_available', attemptedAt: { gte: periodStart } },
@@ -1246,8 +1255,9 @@ export class NotificationsService {
         AND: [
           this.reachable(definition),
           NOT_CHANNEL_GATED,
-          // Начатый тест — это `abandoned_test`, а не приглашение «пройди бесплатно».
-          { testSessions: { none: { status: 'in_progress' } } },
+          // Недавно начатый тест — это `abandoned_test`, а не приглашение «пройди бесплатно».
+          // Старые брошенные не в счёт: они остаются `in_progress`, пока их не откроют.
+          { testSessions: { none: { status: 'in_progress', startedAt: { gte: this.addHours(now, -24) } } } },
           { notificationDeliveries: { none: { campaignKey } } },
           ...(priorCampaignKey
             ? [

@@ -1,3 +1,4 @@
+import { PRACTICE_SESSION_STATUS } from '../tests/session-status';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -770,6 +771,7 @@ export class AccessService {
           userId,
           examTypeId,
           startedAt: { gte: sub.startsAt, lt: sub.expiresAt },
+          status: { not: PRACTICE_SESSION_STATUS },
           ...(excludeSessionId ? { NOT: { id: excludeSessionId } } : {}),
         },
       });
@@ -841,7 +843,8 @@ export class AccessService {
           hasAccess: true,
           reasonCode: null,
           nextAllowedAt: null,
-          hasPaidTier: true,
+          // Экзамен открыт всем: это не подписка, иначе каждый ученик числился бы платным.
+          hasPaidTier: false,
           total: { used: 0, limit: null, remaining: null, isUnlimited: true },
           daily: { used: 0, limit: null, remaining: null, isUnlimited: true, nextResetAt: null },
           free: null,
@@ -866,6 +869,7 @@ export class AccessService {
             userId,
             examTypeId: exam.id,
             startedAt: { gte: sub.startsAt, lt: sub.expiresAt },
+            status: { not: PRACTICE_SESSION_STATUS },
           },
         });
         paidLimit += limit;
@@ -1148,6 +1152,7 @@ export class AccessService {
               userId,
               examTypeId: exam.id,
               startedAt: { gte: sub.startsAt, lt: sub.expiresAt },
+              status: { not: PRACTICE_SESSION_STATUS },
             },
           })
         : 0;

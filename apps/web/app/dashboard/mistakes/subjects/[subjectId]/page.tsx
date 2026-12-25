@@ -12,6 +12,8 @@ import { StudyThemes } from "@/components/dashboard/study-themes"
 import { MistakesPracticeDialog, type FixedPracticeScope } from "@/components/dashboard/mistakes-practice-dialog"
 import { useUiI18n } from "@/lib/i18n/ui"
 import { usePremiumAccess } from "@/lib/api/monetization"
+import { OwnQuestions } from "@/components/mistakes/own-questions"
+import { recordFunnelEvent } from "@/lib/api/analytics"
 import { api } from "@/lib/api/client"
 import { localize } from "@/lib/api/i18n"
 import type { MistakesSubjectDetail } from "@/lib/api/types"
@@ -72,12 +74,14 @@ function SubjectContent({ subjectId, examId, language }: {subjectId:string; exam
           <div className="mt-4 flex flex-wrap gap-2">
             {canPractice && recommended && <Button disabled={Boolean(error)} className="h-auto min-h-11 whitespace-normal py-2" onClick={event => openPractice(scope(recommended),event.currentTarget)}><Play className="size-4" />{t("Практика по этой теме", "Осы тақырып бойынша жаттығу")}</Button>}
             {canPractice && data.activeOpenTotal > 0 && <Button variant="outline" disabled={Boolean(error)} className="h-auto min-h-11 whitespace-normal py-2" onClick={event => openPractice(scope(),event.currentTarget)}>{t("Весь предмет", "Бүкіл пән")}</Button>}
+            {!canPractice && data.openTotal > 0 && <Button asChild className="h-auto min-h-11 whitespace-normal py-2"><Link href="/dashboard/practice">{t("Тренировка дня", "Күн жаттығуы")}<ArrowRight className="size-4" /></Link></Button>}
+            {!canPractice && data.openTotal > 0 && <Button asChild variant="outline" className="h-auto min-h-11 whitespace-normal py-2"><Link href="/dashboard/billing?reason=mistakes_subject_detail" onClick={() => void recordFunnelEvent("premium_gate", { feature: "mistakes_subject" })}>{t("Только этот предмет — с подпиской", "Тек осы пән — жазылыммен")}</Link></Button>}
             {data.activeOpenTotal === 0 && <Button asChild variant="outline"><Link href="/dashboard/exams">{t("Выбрать пробный", "Сынақты таңдау")}<ArrowRight className="size-4" /></Link></Button>}
           </div>
           {data.openTotal > data.activeOpenTotal && <p className="mt-3 text-xs text-muted-foreground">{t("Архивных вопросов", "Мұрағаттағы сұрақтар")}: {data.openTotal-data.activeOpenTotal}. {t("Они учитываются в истории, но не в практике.", "Олар тарихта есепке алынады, бірақ жаттығуда емес.")}</p>}
         </div>
       </section>
-      {!(canPractice && canAi) && data.openTotal > 0 && <section className="rounded-xl border border-border bg-muted/30 p-5" data-no-translate><h2 className="font-semibold">{t("Практика и AI-уроки с Premium", "Premium арқылы жаттығу және AI сабақтары")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("Список тем виден бесплатно. Платный доступ добавляет тренировку по твоим вопросам и объяснения.", "Тақырыптар тізімі тегін көрінеді. Ақылы қолжетімділік сұрақтарыңыз бойынша жаттығу мен түсіндірмелерді қосады.")}</p><Button asChild variant="outline" className="mt-4"><Link href="/dashboard/billing?reason=mistakes_subject_detail">{t("Посмотреть тарифы", "Тарифтерді көру")}</Link></Button></section>}
+      {data.openTotal > 0 && <OwnQuestions subjectId={subjectId} />}
       <section className="rounded-xl border border-border bg-card p-5" data-no-translate data-testid="subject-topics">
         <h2 className="font-semibold">{t("Темы программы", "Бағдарлама тақырыптары")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">{t("По реальным вопросам из твоих завершённых тестов. Не зависит от AI.", "Аяқталған тесттеріңіздегі нақты сұрақтар бойынша. AI-ға тәуелді емес.")}</p>

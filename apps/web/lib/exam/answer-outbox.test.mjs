@@ -17,7 +17,9 @@ function memoryStorage() {
     getItem: (key) => map.get(key) ?? null,
     setItem: (key, value) => void map.set(key, value),
     removeItem: (key) => void map.delete(key),
-    stored: () => JSON.parse(map.get(KEY) ?? "{}"),
+    /** Question id → stored choice, without the device time next to it. */
+    stored: () =>
+      Object.fromEntries(Object.entries(JSON.parse(map.get(KEY) ?? "{}")).map(([id, answer]) => [id, answer.ids])),
   }
 }
 
@@ -260,4 +262,19 @@ test("errors are sorted by what to do next", () => {
     assert.equal(classifySendError(httpError(status)), "transient")
   }
   for (const status of [400, 404, 422]) assert.equal(classifySendError(httpError(status)), "rejected")
+})
+
+test("an unsent answer gives way to a newer one made on another device, but not to an older one", () => {
+  const outbox = createOutbox()
+  outbox.set("replaced", ["old"])
+  outbox.set("changed-again", ["new"])
+  outbox.set("first", ["a"])
+  outbox.dropOlderThan({
+    replaced: new Date(Date.now() + 60_000).toISOString(),
+    "changed-again": new Date(Date.now() - 60_000).toISOString(),
+    first: null,
+  })
+  assert.deepEqual(outbox.getSnapshot().pending, { "changed-again": ["new"], first: ["a"] })
+  assert.deepEqual(storage.stored(), { "changed-again": ["new"], first: ["a"] })
+  outbox.clear()
 })

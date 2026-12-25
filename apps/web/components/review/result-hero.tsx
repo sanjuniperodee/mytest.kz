@@ -61,7 +61,7 @@ export function ResultHero({
             <p className="text-sm font-medium text-muted-foreground">
               {estimated ? t("Примерный балл ЕНТ", "Болжамды ҰБТ балы") : t("Твой результат", "Сенің нәтижең")}
             </p>
-            <h1 className="mt-1 text-6xl leading-none font-semibold tracking-tight tabular-nums sm:text-7xl">
+            <h1 className="mt-1 text-6xl leading-none font-semibold tracking-tight sm:text-7xl">
               {estimated && "≈ "}
               {score}
               <span className="text-2xl font-normal text-muted-foreground">

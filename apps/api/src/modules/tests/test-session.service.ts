@@ -4,6 +4,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { TestGeneratorService } from './test-generator.service';
 import { TestScorerService } from './test-scorer.service';
 import { MistakesService } from './mistakes.service';
+import { PRACTICE_SESSION_STATUS } from './session-status';
 import { SESSION_QUESTION_SELECT, toSessionQuestionPayload } from './session-question-payload';
 import {
   ENT_CONFIG,
@@ -476,7 +477,8 @@ export class TestSessionService {
     const where = {
       userId,
       ...(filters?.examTypeId ? { examTypeId: filters.examTypeId } : {}),
-      ...(filters?.status ? { status: filters.status } : {}),
+      // «Тренировка дня» — не тест: у неё нет ни результата, ни разбора по этой ссылке.
+      status: filters?.status ?? { not: PRACTICE_SESSION_STATUS },
     };
 
     const [items, total] = await Promise.all([
@@ -901,7 +903,7 @@ export class TestSessionService {
     if ((source.examType as { slug?: string } | null)?.slug !== 'ent') {
       throw new BadRequestException('ENT_RETAKE_ONLY');
     }
-    if (source.status === 'in_progress') {
+    if (!['completed', 'timed_out'].includes(source.status)) {
       throw new BadRequestException('SOURCE_SESSION_NOT_FINISHED');
     }
 

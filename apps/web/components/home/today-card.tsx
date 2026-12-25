@@ -45,11 +45,13 @@ export function TodayCard({ urgent, test }: { urgent: HomeAction | null; test: H
       <CardContent className="grid gap-8 p-5 sm:p-8 md:grid-cols-2">
         <section aria-label={t("Твой балл", "Сенің балың")} className="flex min-w-0 flex-col justify-between gap-5">
           <div>
-            <p className="text-sm font-medium text-muted-foreground">
-              {overview?.score?.estimated ? t("Стартовая точка", "Бастапқы нүкте") : t("Последний ЕНТ", "Соңғы ҰБТ")}
-            </p>
+            {overview?.score && (
+              <p className="text-sm font-medium text-muted-foreground">
+                {overview.score.estimated ? t("Стартовая точка", "Бастапқы нүкте") : t("Последний ЕНТ", "Соңғы ҰБТ")}
+              </p>
+            )}
             {overview?.score ? (
-              <p className="mt-1 text-6xl leading-none font-semibold tracking-tight tabular-nums">
+              <p className="mt-1 text-6xl leading-none font-semibold tracking-tight">
                 {overview.score.estimated && "≈ "}
                 {overview.score.value}
                 <span className="text-2xl font-normal text-muted-foreground"> {t("из 140", "/ 140")}</span>

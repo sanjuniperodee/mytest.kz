@@ -441,7 +441,7 @@ function PracticeResult({
     <Card className="py-0">
       <CardContent className="flex flex-col gap-5 p-6">
         <div>
-          <p className="text-5xl font-semibold tracking-tight tabular-nums">
+          <p className="text-5xl font-semibold tracking-tight">
             {correct}
             <span className="text-2xl text-muted-foreground"> / {total}</span>
           </p>
