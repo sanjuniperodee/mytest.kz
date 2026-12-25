@@ -31,7 +31,7 @@ describe('TestSessionService session filters', () => {
       }),
     );
     expect(prismaMock.testSession.count).toHaveBeenCalledWith({
-      where: { userId: 'user-1' },
+      where: { userId: 'user-1', status: { not: 'practice' } },
     });
   });
 
