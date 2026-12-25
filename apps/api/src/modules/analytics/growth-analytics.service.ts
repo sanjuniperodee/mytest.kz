@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { paywallStats, RETENTION_MAX_WEEKS, retentionCohorts, RetentionReport } from './retention-report';
 
 export function growthPeriod(from?: string, to?: string) {
   const today = new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
@@ -21,6 +22,17 @@ export function growthPeriod(from?: string, to?: string) {
 @Injectable()
 export class GrowthAnalyticsService {
   constructor(private readonly db: PrismaService) {}
+
+  async retention(weeks = 8, now = new Date()): Promise<RetentionReport> {
+    if (!Number.isInteger(weeks) || weeks < 1 || weeks > RETENTION_MAX_WEEKS)
+      throw new BadRequestException(`Недель: от 1 до ${RETENTION_MAX_WEEKS}`);
+    const [cohorts, paywall] = await Promise.all([
+      retentionCohorts(this.db, weeks, now),
+      paywallStats(this.db, now),
+    ]);
+    return { cohorts, paywall };
+  }
+
   async report(from?: string, to?: string, page = 1) {
     const { start, end } = growthPeriod(from, to);
     if (!Number.isInteger(page) || page < 1 || page > 10000) throw new BadRequestException('Некорректная страница');

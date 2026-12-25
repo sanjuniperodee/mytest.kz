@@ -92,11 +92,14 @@ export function AttemptLimitDialog({
   const loggedFor = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!denial) return
+    if (!denial) {
+      loggedFor.current = null
+      return
+    }
     const key = `${denial.reason}:${denial.nextAllowedAt ?? ""}`
     if (loggedFor.current === key) return
     loggedFor.current = key
-    void recordFunnelEvent("premium_gate", { feature: "attempt_limit", reason: denial.reason, examTypeId })
+    void recordFunnelEvent("premium_gate_shown", { feature: "attempt_limit", reason: denial.reason, examTypeId })
   }, [denial, examTypeId])
 
   const resetAt = denial?.nextAllowedAt ? formatResetMoment(denial.nextAllowedAt, locale) : null
@@ -244,9 +247,10 @@ export function AttemptLimitDialog({
                 <Button asChild variant={continuable ? "outline" : "default"} className="w-full">
                   <Link
                     href={billingHref}
-                    onClick={() =>
+                    onClick={() => {
+                      void recordFunnelEvent("premium_gate", { feature: "attempt_limit", reason: denial?.reason, examTypeId })
                       void recordFunnelEvent("billing_opened", { source: "attempt_limit", reason: denial?.reason })
-                    }
+                    }}
                   >
                     {price != null
                       ? t(`Оформить от ${price.toLocaleString("ru-RU")} ₸`, `${price.toLocaleString("ru-RU")} ₸-ден бастап рәсімдеу`)

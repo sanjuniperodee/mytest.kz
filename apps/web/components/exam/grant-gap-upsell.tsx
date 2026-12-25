@@ -1,8 +1,9 @@
 "use client"
 
+import { useCallback, useRef } from "react"
 import Link from "next/link"
 import useSWR from "swr"
-import { ArrowRight, Check, GraduationCap, Target, TrendingDown } from "lucide-react"
+import { ArrowRight, Check, GraduationCap, Target } from "lucide-react"
 import { SEASON_PLAN_CODE, type BillingPlanDto } from "@bilimland/shared"
 import { Button } from "@/components/ui/button"
 import { recordFunnelEvent } from "@/lib/api/analytics"
@@ -16,8 +17,6 @@ const ENT_THRESHOLD = 50
 const REGIONAL_GRANT_FROM = 70
 const TOP_GRANT_FROM = 110
 
-type WeakSection = { title: string; lost: number }
-
 /**
  * Главный момент продажи: человек только что увидел свой балл. Показываем,
  * сколько не хватает до гранта (по сохранённой цели или ориентирам), где именно
@@ -26,23 +25,37 @@ type WeakSection = { title: string; lost: number }
 export function GrantGapUpsell({
   sessionId,
   score,
-  maxScore,
   isEstimate = false,
-  weakSections,
   mistakeCount,
 }: {
   sessionId: string
   /** Балл ЕНТ; при isEstimate — оценка из 140 по экспресс-тесту. */
   score: number
-  maxScore: number
   /** Экспресс-ЕНТ: балл примерный — показываем его со знаком «≈». */
   isEstimate?: boolean
-  weakSections: WeakSection[]
   mistakeCount: number
 }) {
   const t = useT()
   const { isPremium, config } = usePremiumAccess()
   const { data: goalData } = useSWR<AdmissionGoalResponse>(isPremium ? null : "/admission/goal")
+  const shownFor = useRef<string | null>(null)
+  const observeShown = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (shownFor.current === sessionId || !entries.some((entry) => entry.intersectionRatio >= 0.5)) return
+          shownFor.current = sessionId
+          observer.disconnect()
+          void recordFunnelEvent("premium_gate_shown", { feature: "result_upsell" }, sessionId)
+        },
+        { threshold: 0.5 },
+      )
+      observer.observe(node)
+      return () => observer.disconnect()
+    },
+    [sessionId],
+  )
 
   if (isPremium || mistakeCount === 0) return null
 
@@ -51,17 +64,16 @@ export function GrantGapUpsell({
   const plans = config?.plans ?? []
   const shortPlan = pickShortPlan(plans)
   const seasonPlan = plans.find((plan) => plan.id === SEASON_PLAN_CODE) ?? null
-  const lostTop = weakSections.filter((section) => section.lost > 0).slice(0, 3)
-  const lostTotal = Math.max(0, maxScore - score)
   const approx = isEstimate ? "≈ " : ""
 
   const billingHref = (planId: string) =>
     `/dashboard/billing?${new URLSearchParams({ reason: "review_recovery", plan: planId, sessionId }).toString()}`
-  const track = (planId: string) =>
+  const track = (planId?: string) =>
     void recordFunnelEvent("premium_gate", { feature: "result_upsell", planCode: planId, hasGoal: Boolean(goal) }, sessionId)
 
   return (
     <section
+      ref={observeShown}
       className="overflow-hidden rounded-xl border border-accent/30 bg-accent/5"
       data-testid="grant-gap-upsell"
       data-no-translate
@@ -69,31 +81,6 @@ export function GrantGapUpsell({
       <div className="grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <GapHeadline goal={goal} required={required} score={score} approx={approx} t={t} />
-
-          {lostTop.length > 0 && (
-            <div className="rounded-lg border border-border bg-background/80 p-4">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <TrendingDown className="size-4 text-destructive" />
-                {t("Где ты потерял баллы", "Балды қай жерде жоғалттың")}
-              </p>
-              <ul className="mt-3 space-y-2 text-sm">
-                {lostTop.map((section) => (
-                  <li key={section.title} className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate">{section.title}</span>
-                    <span className="shrink-0 font-semibold tabular-nums text-destructive">
-                      −{section.lost}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-3 text-xs text-muted-foreground">
-                {t(
-                  `Всего ${approx}${lostTotal} ${ruPlural(lostTotal, "балл", "балла", "баллов")} из ${maxScore} ушло на ${mistakeCount} ${ruPlural(mistakeCount, "ошибку", "ошибки", "ошибок")}.`,
-                  `Барлығы ${maxScore}-ден ${approx}${lostTotal} балл ${mistakeCount} қатеге кетті.`,
-                )}
-              </p>
-            </div>
-          )}
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
@@ -127,7 +114,10 @@ export function GrantGapUpsell({
               </Button>
             ) : (
               <Button asChild className="h-auto min-h-11 w-full whitespace-normal py-3">
-                <Link href={`/dashboard/billing?reason=review_recovery&sessionId=${encodeURIComponent(sessionId)}`}>
+                <Link
+                  href={`/dashboard/billing?reason=review_recovery&sessionId=${encodeURIComponent(sessionId)}`}
+                  onClick={() => track()}
+                >
                   {t("Открыть разбор ошибок", "Қателер талдауын ашу")}
                   <ArrowRight className="size-4" />
                 </Link>

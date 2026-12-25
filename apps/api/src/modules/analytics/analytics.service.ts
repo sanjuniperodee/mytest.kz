@@ -31,6 +31,14 @@ const ALLOWED_FUNNEL_EVENTS = new Set([
   'parent_pay_link_created',
 ]);
 
+/** Поля metadata, по которым события одного шага считаются разными. */
+const DISTINCT_BY: Record<string, string[]> = {
+  checkout_attempted: ['provider', 'reason', 'planCode', 'paymentType'],
+  checkout_error: ['provider', 'reason', 'planCode', 'paymentType'],
+  premium_gate: ['feature'],
+  premium_gate_shown: ['feature'],
+};
+
 const ALLOWED_PUBLIC_FUNNEL_EVENTS = new Set([
   'landing_cta',
   'diagnostic_started',
@@ -198,19 +206,16 @@ export class AnalyticsService {
     });
     if (!visit) return { recorded: false, reason: 'NO_VISIT' };
 
-    // Retry noise may be deduplicated, but a different checkout failure or plan
-    // within the same 30 seconds is a separate diagnostic event.
-    const checkoutDimensions: Prisma.FunnelStepWhereInput[] =
-      step === 'checkout_attempted' || step === 'checkout_error'
-        ? ['provider', 'reason', 'planCode', 'paymentType']
-            .filter((key) => typeof data.metadata?.[key] === 'string')
-            .map((key) => ({ metadata: { path: [key], equals: data.metadata![key] as string } }))
-        : [];
+    // Retry noise may be deduplicated, but another checkout failure or another paywall
+    // within the same 30 seconds is a separate event.
+    const distinctDimensions: Prisma.FunnelStepWhereInput[] = (DISTINCT_BY[step] ?? [])
+      .filter((key) => typeof data.metadata?.[key] === 'string')
+      .map((key) => ({ metadata: { path: [key], equals: data.metadata![key] as string } }));
     const recentDuplicate = await this.prisma.funnelStep.findFirst({
       where: {
         visitId: visit.id,
         step,
-        AND: checkoutDimensions,
+        AND: distinctDimensions,
         ...(data.sessionId ? { sessionId: data.sessionId } : {}),
         timestamp: { gte: new Date(Date.now() - 30_000) },
       },

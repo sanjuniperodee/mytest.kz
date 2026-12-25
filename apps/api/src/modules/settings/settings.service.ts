@@ -32,7 +32,8 @@ type LandingSettings = {
 };
 
 const LANDING_SETTINGS_KEY = 'landing';
-const CACHE_KEY = `settings:${LANDING_SETTINGS_KEY}`;
+/** Версию поднимать вместе с DEFAULT_LANDING_SETTINGS: в кэше лежит уже собранный результат. */
+const CACHE_KEY = `settings:${LANDING_SETTINGS_KEY}:v2`;
 const LANDING_PROOF_CACHE_KEY = 'settings:landing-proof:v1';
 
 const DEFAULT_LANDING_SETTINGS: LandingSettings = {
@@ -44,7 +45,7 @@ const DEFAULT_LANDING_SETTINGS: LandingSettings = {
   campaign: {
     enabled: true,
     eyebrow: 'Подготовка к ЕНТ 2027',
-    title: 'Пробный ЕНТ бесплатно каждый день',
+    title: 'Пробный ЕНТ бесплатно — без карты',
     description: '120 заданий, реальный таймер и разбор ошибок. Карта не нужна.',
     ctaLabel: 'Начать бесплатно',
     ctaHref: '/login?source=campaign&next=%2Fdashboard%2Fstart',

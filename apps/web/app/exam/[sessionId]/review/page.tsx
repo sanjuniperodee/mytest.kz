@@ -143,14 +143,6 @@ export default function ReviewPage({
         }
       })
   }, [entEstimate, sections])
-  const lostSections = useMemo(
-    () =>
-      subjectPoints
-        .map(({ title, points, maxPoints }) => ({ title, lost: Math.max(0, maxPoints - points) }))
-        .sort((a, b) => b.lost - a.lost),
-    [subjectPoints],
-  )
-
   // Ссылка из «Моих ошибок» ведёт к конкретному вопросу: `#q-<id>` раскрывает его.
   const [linkedQuestionId] = useState(() =>
     typeof window !== "undefined" && window.location.hash.startsWith("#q-") ? window.location.hash.slice(3) : null,
@@ -326,9 +318,7 @@ export default function ReviewPage({
               <GrantGapUpsell
                 sessionId={sessionId}
                 score={displayScore}
-                maxScore={displayMax}
                 isEstimate={Boolean(entEstimate)}
-                weakSections={lostSections}
                 mistakeCount={mistakeCount}
               />
             )}
