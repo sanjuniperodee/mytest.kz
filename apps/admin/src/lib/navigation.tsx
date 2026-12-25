@@ -17,6 +17,7 @@ import {
   FlagOutlined,
   ContactsOutlined,
   DollarOutlined,
+  AlertOutlined,
 } from '@ant-design/icons';
 
 /**
@@ -96,6 +97,15 @@ export const NAV_ITEMS: NavItem[] = [
     icon: <FormOutlined />,
     title: 'Вопросы',
     description: 'Банк заданий, языки контента, экспорт и точечное редактирование.',
+  },
+  {
+    key: 'suspicious-questions',
+    path: '/questions/suspicious',
+    group: 'Каталог',
+    menuLabel: 'Подозрительные',
+    icon: <AlertOutlined />,
+    title: 'Подозрительные вопросы',
+    description: 'Вопросы, где ответы учеников и жалобы намекают на ошибку в ключе или условии.',
   },
   {
     key: 'explanations',
@@ -256,15 +266,31 @@ export function pageMetaFromPath(pathname: string): PageMeta {
   };
 }
 
+/** Сколько дел ждёт в разделе: ключ пункта меню → число. */
+export type NavBadges = Partial<Record<string, number>>;
+
+function menuLabel(item: NavItem, badge = 0): ReactNode {
+  if (badge === 0) return item.menuLabel;
+  return (
+    <span className="ops-nav-label">
+      {item.menuLabel}
+      <span className="ops-nav-badge" aria-label={`ждут: ${badge}`}>
+        {badge > 99 ? '99+' : badge}
+      </span>
+    </span>
+  );
+}
+
 /** Пункты для Ant Design `Menu`, сгруппированные в порядке `NAV_GROUPS`. */
-export function buildMenuItems(): MenuProps['items'] {
+export function buildMenuItems(badges: NavBadges = {}): MenuProps['items'] {
   return NAV_GROUPS.map((group) => ({
     type: 'group' as const,
     label: group,
     children: NAV_ITEMS.filter((item) => item.group === group).map((item) => ({
       key: item.key,
       icon: item.icon,
-      label: item.menuLabel,
+      title: item.menuLabel,
+      label: menuLabel(item, badges[item.key]),
     })),
   }));
 }

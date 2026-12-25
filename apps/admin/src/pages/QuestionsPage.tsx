@@ -1,14 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient, useQueries, keepPreviousData } from '@tanstack/react-query';
 import {
   Table,
   Button,
-  Form,
   Input,
   Select,
-  InputNumber,
-  Switch,
   Space,
   Tag,
   message,
@@ -18,21 +15,16 @@ import {
   Tabs,
   Typography,
   Tooltip,
-  Drawer,
   Alert,
   Divider,
   Modal,
   Spin,
-  Upload,
-  Image,
-  Collapse,
 } from 'antd';
 import {
   PlusOutlined,
   DeleteOutlined,
   EditOutlined,
   GlobalOutlined,
-  PictureOutlined,
   InfoCircleOutlined,
   QuestionCircleOutlined,
   ThunderboltOutlined,
@@ -41,6 +33,7 @@ import {
   FilterOutlined,
   FormOutlined,
   DownloadOutlined,
+  UndoOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { api } from '../api/client';
@@ -51,21 +44,15 @@ import {
   getLocalizedText,
   getQuestionContentLocale,
   getQuestionPreviewText,
-  pickContentLang,
   localeFilterParam,
   localeFilterToTabKey,
   tabKeyToLocaleFilter,
   LOCALE_TAB_KEYS,
-  parseQuestionFormSlots,
-  buildQuestionContentJson,
-  buildSimilarityNeedle,
-  splitLocalizedSlot,
   type AdminLocaleFilter,
 } from '../lib/questionContent';
-import { resolveApiBaseUrl } from '../lib/resolveApiBaseUrl';
-import { resolveMediaUrl } from '../lib/resolveMediaUrl';
-
-const { TextArea } = Input;
+import type { QuestionFormValues } from '../lib/questionForm';
+import { QuestionEditor, type EditorTarget } from '../components/questions/QuestionEditor';
+import { QUESTION_QUERY_KEYS, fetchQuestion, setQuestionActive, type Question } from '../api/questions';
 
 const LIST_PAGE_SIZE = 20;
 
@@ -85,113 +72,6 @@ function filterLabel(f: AdminLocaleFilter) {
   return 'Без метки';
 }
 
-function normalizeImageUrls(raw: unknown): string[] {
-  if (raw == null) return [];
-  if (Array.isArray(raw)) {
-    return raw.filter((x): x is string => typeof x === 'string' && x.trim().length > 0);
-  }
-  return [];
-}
-
-function questionImageUploadUrl(): string {
-  const base = resolveApiBaseUrl({
-    viteApiUrl: import.meta.env.VITE_API_URL,
-    viteSiteUrl:
-      import.meta.env.VITE_SITE_URL || (import.meta.env.PROD ? 'https://my-test.kz' : undefined),
-    viteProd: import.meta.env.PROD,
-  });
-  const path = `${base.replace(/\/+$/, '')}/admin/questions/images`;
-  if (base.startsWith('http')) return path;
-  return `${window.location.origin.replace(/\/$/, '')}${path}`;
-}
-
-function QuestionImageUrlsField({
-  value = [],
-  onChange,
-}: {
-  value?: string[];
-  onChange?: (urls: string[]) => void;
-}) {
-  const urls = value || [];
-  const remove = (idx: number) => {
-    onChange?.(urls.filter((_, i) => i !== idx));
-  };
-
-  return (
-    <div>
-      <Space wrap align="start" style={{ marginBottom: 12 }}>
-        {urls.map((u, i) => (
-          <div
-            key={`${u}-${i}`}
-            style={{
-              border: '1px solid var(--ant-color-border)',
-              borderRadius: 8,
-              padding: 8,
-              background: 'var(--ant-color-fill-quaternary)',
-            }}
-          >
-            <Image
-              src={resolveMediaUrl(u)}
-              alt=""
-              style={{ maxHeight: 160, maxWidth: 280, objectFit: 'contain', display: 'block' }}
-            />
-            <Button type="link" size="small" danger onClick={() => remove(i)} style={{ padding: 0 }}>
-              Удалить
-            </Button>
-          </div>
-        ))}
-      </Space>
-      <Upload
-        accept="image/jpeg,image/png,image/gif,image/webp"
-        showUploadList={false}
-        maxCount={8}
-        disabled={urls.length >= 8}
-        customRequest={async (opt) => {
-          const { file, onError, onSuccess } = opt;
-          try {
-            const fd = new FormData();
-            fd.append('file', file as File);
-            const token = localStorage.getItem('admin_accessToken');
-            const res = await fetch(questionImageUploadUrl(), {
-              method: 'POST',
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
-              body: fd,
-            });
-            if (!res.ok) {
-              const txt = await res.text();
-              throw new Error(txt || res.statusText);
-            }
-            const data = (await res.json()) as { url: string };
-            if (data?.url) {
-              onChange?.([...urls, data.url]);
-              message.success('Изображение загружено');
-            }
-            onSuccess?.(data);
-          } catch (e) {
-            message.error('Не удалось загрузить изображение');
-            onError?.(e as Error);
-          }
-        }}
-      >
-        <Button icon={<PictureOutlined />} disabled={urls.length >= 8}>
-          Загрузить изображение (jpeg, png, gif, webp, до 5 МБ)
-        </Button>
-      </Upload>
-      <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0, fontSize: 12 }}>
-        Файлы сохраняются на сервере в <Typography.Text code>/uploads/question-images/</Typography.Text>. В БД
-        хранится путь — в тесте картинки подставляются автоматически.
-      </Typography.Paragraph>
-    </div>
-  );
-}
-
-type CatalogTopic = { id: string; name: unknown; sortOrder: number };
-type CatalogSubject = {
-  id: string;
-  topics: CatalogTopic[];
-};
-type CatalogExam = { id: string; subjects: CatalogSubject[] };
-
 type CatalogSearchRow = {
   id: string;
   score: number;
@@ -201,189 +81,15 @@ type CatalogSearchRow = {
   topicName?: unknown;
 };
 
-interface Question {
-  id: string;
-  examTypeId: string;
-  subjectId: string;
-  topicId: string;
-  difficulty: number;
-  /** ЕНТ: явный вес; null — по правилу секции шаблона */
-  scoreWeight?: number | null;
-  type: string;
-  content: unknown;
-  explanation: unknown;
-  imageUrls?: unknown;
-  metadata?: Record<string, unknown> | null;
-  isActive: boolean;
-  answerOptions: { id: string; content: unknown; isCorrect: boolean; sortOrder: number }[];
-  subject?: { id: string; name: unknown; slug: string };
-  examType?: { id: string; name: unknown; slug: string };
-  topic?: { id: string; name: unknown };
-}
-
 function localeTag(locale: ReturnType<typeof getQuestionContentLocale>) {
   if (locale === 'kk') return <Tag color="gold">Қазақша</Tag>;
   if (locale === 'ru') return <Tag color="cyan">Русский</Tag>;
   return <Tag color="default">Нет метки</Tag>;
 }
 
-function answersToFormList(q: Question) {
-  return (q.answerOptions || []).map((opt) => ({
-    ru: pickContentLang(opt.content, 'ru'),
-    kk: pickContentLang(opt.content, 'kk'),
-    en: pickContentLang(opt.content, 'en'),
-    isCorrect: opt.isCorrect,
-  }));
-}
-
-function MarkdownTextArea(props: any) {
-  const { value, onChange, useQuestionImagePool = true, ...rest } = props;
-  const inputRef = useRef<any>(null);
-  /** Form может отдать undefined до гидратации — иначе TextArea остаётся «неконтролируемым» и не подхватывает setFieldsValue. */
-  const textValue = typeof value === 'string' ? value : '';
-  const controlledValue = textValue;
-  const form = Form.useFormInstance();
-  const watchedImageUrls = Form.useWatch('imageUrls', form);
-  /** Пул условия вопроса: в объяснении загрузка не должна попадать сюда — иначе картинка в «отдельном» блоке на клиенте до разбора. */
-  const imagePool = useMemo(
-    () => (useQuestionImagePool ? normalizeImageUrls(watchedImageUrls) : []),
-    [useQuestionImagePool, watchedImageUrls],
-  );
-
-  const markdownImages = useMemo(() => {
-    const out: Array<{ alt: string; url: string }> = [];
-    const re = /!\[([^\]]*)\]\(([^)]+)\)|\[!([^\]]*)\]\(([^)]+)\)|\[\[img:(\d+)\]\]/gi;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(textValue)) !== null) {
-      const tokenNumRaw = m[5];
-      if (tokenNumRaw) {
-        const tokenNum = Number.parseInt(tokenNumRaw, 10);
-        const tokenIdx = tokenNum - 1;
-        const mapped = tokenIdx >= 0 && tokenIdx < imagePool.length ? imagePool[tokenIdx] : '';
-        if (!mapped) continue;
-        out.push({ alt: `image-${tokenNum}`, url: mapped });
-        continue;
-      }
-      const alt = String(m[1] ?? m[3] ?? '').trim();
-      const url = String(m[2] ?? m[4] ?? '').trim();
-      if (!url) continue;
-      out.push({ alt, url });
-    }
-    return out;
-  }, [textValue, imagePool]);
-
-  const insertAtCursor = (snippet: string) => {
-    const textarea = inputRef.current?.resizableTextArea?.textArea;
-    const start = textarea?.selectionStart || 0;
-    const end = textarea?.selectionEnd || 0;
-    const currentVal = controlledValue;
-    const newVal = currentVal.substring(0, start) + snippet + currentVal.substring(end);
-    onChange?.(newVal);
-    setTimeout(() => {
-      if (!textarea) return;
-      textarea.focus();
-      const pos = start + snippet.length;
-      textarea.setSelectionRange(pos, pos);
-    }, 10);
-  };
-  
-  const handleInsertImage = (url: string) => {
-    if (!form || !useQuestionImagePool) {
-      insertAtCursor(`\n\n![image](${url})\n\n`);
-      return;
-    }
-
-    let pool = imagePool;
-    let idx = pool.findIndex((u) => u === url);
-    if (idx === -1) {
-      pool = [...pool, url];
-      form.setFieldsValue({ imageUrls: pool });
-      idx = pool.length - 1;
-    }
-    // Big-text UX: keep content readable, store full URL in dedicated image pool.
-    insertAtCursor(`\n\n[[img:${idx + 1}]]\n\n`);
-  };
-
-  return (
-    <div style={{ position: 'relative' }}>
-      <TextArea ref={inputRef} value={controlledValue} onChange={onChange} {...rest} />
-      <Upload
-        accept="image/jpeg,image/png,image/gif,image/webp"
-        showUploadList={false}
-        customRequest={async (opt) => {
-          const { file, onError, onSuccess } = opt;
-          try {
-            const fd = new FormData();
-            fd.append('file', file as File);
-            const token = localStorage.getItem('admin_accessToken');
-            const res = await fetch(questionImageUploadUrl(), {
-              method: 'POST',
-              headers: token ? { Authorization: `Bearer ${token}` } : {},
-              body: fd,
-            });
-            if (!res.ok) throw new Error(await res.text());
-            const data = (await res.json()) as { url: string };
-            if (data?.url) {
-              handleInsertImage(data.url);
-              message.success('Вставлено изображение');
-            }
-            onSuccess?.(data);
-          } catch (e) {
-            message.error('Не удалось загрузить изображение');
-            onError?.(e as Error);
-          }
-        }}
-      >
-        <Tooltip
-          title={
-            useQuestionImagePool
-              ? 'Вставить изображение в текст'
-              : 'В объяснение: вставка только в этот текст (не в общий пул иллюстраций к условию)'
-          }
-        >
-          <Button 
-            icon={<PictureOutlined />} 
-            size="small" 
-            type="text" 
-            style={{ position: 'absolute', top: 4, right: 4, background: 'var(--surface-elevated)', zIndex: 1 }} 
-          />
-        </Tooltip>
-      </Upload>
-      {markdownImages.length > 0 && (
-        <div
-          style={{
-            marginTop: 8,
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-            gap: 8,
-          }}
-        >
-          {markdownImages.map((img, idx) => (
-            <div
-              key={`${img.url}-${idx}`}
-              style={{
-                border: '1px solid var(--ant-color-border)',
-                borderRadius: 8,
-                padding: 6,
-                background: 'var(--ant-color-fill-quaternary)',
-              }}
-            >
-              <Image
-                src={resolveMediaUrl(img.url)}
-                alt={img.alt || `image-${idx + 1}`}
-                style={{ width: '100%', maxHeight: 120, objectFit: 'contain' }}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export function QuestionsPage() {
   const queryClient = useQueryClient();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const highlightId = searchParams.get('id');
   const [page, setPage] = useState(1);
   const [examTypeId, setExamTypeId] = useState<string | undefined>();
@@ -396,39 +102,10 @@ export function QuestionsPage() {
   const debouncedCatalogTopic = useDebouncedValue(catalogSearchTopic, 420);
   const debouncedCatalogStem = useDebouncedValue(catalogSearchStem, 420);
   const debouncedCatalogAll = useDebouncedValue(catalogSearchAll, 420);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [editorMode, setEditorMode] = useState<'create' | 'edit'>('create');
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form] = Form.useForm();
+  const [status, setStatus] = useState<'active' | 'archived'>('active');
+  const [editor, setEditor] = useState<EditorTarget | null>(null);
 
   const localeParams = useMemo(() => localeFilterParam(localeFilter), [localeFilter]);
-
-  const stemRu = Form.useWatch('stem_ru', form);
-  const topicRu = Form.useWatch('topic_ru', form);
-  const passageRu = Form.useWatch('passage_ru', form);
-  const stemKk = Form.useWatch('stem_kk', form);
-  const topicKk = Form.useWatch('topic_kk', form);
-  const passageKk = Form.useWatch('passage_kk', form);
-  const contentLocaleWatch = Form.useWatch('contentLocale', form);
-  const formSubjectId = Form.useWatch('subjectId', form);
-  const formExamTypeId = Form.useWatch('examTypeId', form);
-
-  const similaritySource = useMemo(() => {
-    const loc = contentLocaleWatch === 'kk' ? 'kk' : 'ru';
-    return buildSimilarityNeedle(
-      {
-        passage_ru: passageRu || '',
-        passage_kk: passageKk || '',
-        topic_ru: topicRu || '',
-        stem_ru: stemRu || '',
-        topic_kk: topicKk || '',
-        stem_kk: stemKk || '',
-      },
-      loc,
-    );
-  }, [contentLocaleWatch, passageRu, passageKk, topicRu, stemRu, topicKk, stemKk]);
-
-  const debouncedSimilaritySource = useDebouncedValue(similaritySource, 480);
 
   const { data: examTypes } = useQuery({
     queryKey: ['exam-types'],
@@ -443,17 +120,17 @@ export function QuestionsPage() {
   }, [examTypes, examTypeId, searchParams]);
 
   useEffect(() => {
-    const qid = searchParams.get('id');
-    if (!qid) return;
-    api.get('/admin/questions', { params: { id: qid, limit: 1 } }).then(({ data }) => {
-      const item = data.items?.[0];
-      if (item) {
-        setExamTypeId(item.examTypeId);
-        setSubjectId(item.subjectId);
+    if (!highlightId) return;
+    setEditor({ mode: 'edit', id: highlightId });
+    fetchQuestion(highlightId)
+      .then((question) => {
+        setExamTypeId(question.examTypeId);
+        setSubjectId(question.subjectId);
+        setStatus(question.isActive ? 'active' : 'archived');
         setPage(1);
-      }
-    });
-  }, [searchParams]);
+      })
+      .catch(() => undefined);
+  }, [highlightId]);
 
   const { data: subjects } = useQuery({
     queryKey: ['subjects', examTypeId],
@@ -463,10 +140,10 @@ export function QuestionsPage() {
 
   const subjectCountQueries = useQueries({
     queries: (subjects || []).map((s: { id: string }) => ({
-      queryKey: ['admin-questions-count', examTypeId, s.id, localeFilter],
+      queryKey: ['admin-questions-count', examTypeId, s.id, localeFilter, status],
       queryFn: async () => {
         const { data } = await api.get('/admin/questions', {
-          params: { examTypeId, subjectId: s.id, page: 1, limit: 1, ...localeParams },
+          params: { examTypeId, subjectId: s.id, status, page: 1, limit: 1, ...localeParams },
         });
         return { subjectId: s.id, total: data.total as number };
       },
@@ -501,12 +178,13 @@ export function QuestionsPage() {
   }, [subjects]);
 
   const { data, isFetching } = useQuery({
-    queryKey: ['admin-questions', examTypeId, subjectId, page, localeFilter],
+    queryKey: ['admin-questions', examTypeId, subjectId, page, localeFilter, status],
     queryFn: async () => {
       const { data: res } = await api.get('/admin/questions', {
         params: {
           examTypeId,
           subjectId,
+          status,
           page,
           limit: LIST_PAGE_SIZE,
           ...localeParams,
@@ -516,112 +194,6 @@ export function QuestionsPage() {
     },
     enabled: !!examTypeId,
     placeholderData: keepPreviousData,
-  });
-
-  const { data: editingQuestion, isLoading: editingLoading } = useQuery({
-    queryKey: ['admin-question-one', editingId],
-    queryFn: async () => {
-      const { data } = await api.get('/admin/questions', { params: { id: editingId, limit: 1 } });
-      return data.items?.[0] as Question | undefined;
-    },
-    enabled: drawerOpen && editorMode === 'edit' && !!editingId,
-  });
-
-  const { data: examCatalog } = useQuery({
-    queryKey: ['admin-exams-catalog'],
-    queryFn: async () => (await api.get<CatalogExam[]>('/admin/exams/catalog')).data,
-    staleTime: 60_000,
-    enabled: drawerOpen,
-  });
-
-  const topicsForSubject = useMemo(() => {
-    if (!examCatalog?.length || !formExamTypeId || !formSubjectId) return [];
-    const exam = examCatalog.find((e) => e.id === formExamTypeId);
-    const subj = exam?.subjects?.find((s) => s.id === formSubjectId);
-    return subj?.topics ?? [];
-  }, [examCatalog, formExamTypeId, formSubjectId]);
-
-  const topicSelectOptions = useMemo(() => {
-    const opts = topicsForSubject.map((t) => ({
-      value: t.id,
-      label: getLocalizedText(t.name),
-    }));
-    if (editorMode === 'edit' && editingQuestion?.topicId) {
-      const tid = editingQuestion.topicId;
-      if (!opts.some((o) => o.value === tid)) {
-        opts.unshift({
-          value: tid,
-          label: editingQuestion.topic
-            ? getLocalizedText(editingQuestion.topic.name)
-            : `Тема (${tid.slice(0, 8)}…)`,
-        });
-      }
-    }
-    return opts;
-  }, [topicsForSubject, editorMode, editingQuestion]);
-
-  useEffect(() => {
-    if (!drawerOpen || editorMode !== 'create' || topicsForSubject.length === 0) return;
-    const cur = form.getFieldValue('topicId') as string | undefined;
-    const valid = cur && topicsForSubject.some((t) => t.id === cur);
-    if (!valid) {
-      form.setFieldsValue({ topicId: topicsForSubject[0].id });
-    }
-  }, [drawerOpen, editorMode, topicsForSubject, form]);
-
-  useLayoutEffect(() => {
-    if (!drawerOpen || editorMode !== 'edit' || !editingQuestion) return;
-    const exp = splitLocalizedSlot(editingQuestion.explanation);
-    const meta = editingQuestion.metadata as { contentLocale?: string } | undefined;
-    form.setFieldsValue({
-      examTypeId: editingQuestion.examTypeId,
-      subjectId: editingQuestion.subjectId,
-      topicId: editingQuestion.topicId,
-      contentLocale: meta?.contentLocale === 'kk' ? 'kk' : 'ru',
-      difficulty: editingQuestion.difficulty,
-      scoreWeight: editingQuestion.scoreWeight ?? undefined,
-      type: editingQuestion.type,
-      ...parseQuestionFormSlots(editingQuestion.content, getQuestionContentLocale(editingQuestion.metadata)),
-      explanation_ru: exp.ru,
-      explanation_kk: exp.kk,
-      explanation_en: exp.en,
-      answers: answersToFormList(editingQuestion),
-      imageUrls: normalizeImageUrls(editingQuestion.imageUrls),
-    });
-  }, [drawerOpen, editorMode, editingQuestion, form]);
-
-  const similarLocale = contentLocaleWatch === 'kk' ? 'kk' : 'ru';
-  const { data: similarData } = useQuery({
-    queryKey: [
-      'admin-questions-similar',
-      formExamTypeId,
-      formSubjectId,
-      similarLocale,
-      debouncedSimilaritySource,
-      editingId,
-    ],
-    queryFn: async () => {
-      const { data } = await api.get<{ items: { id: string; score: number; preview: string }[] }>(
-        '/admin/questions/similar',
-        {
-          params: {
-            examTypeId: formExamTypeId,
-            subjectId: formSubjectId,
-            locale: similarLocale,
-            text: debouncedSimilaritySource,
-            excludeId: editingId || undefined,
-            threshold: 0.38,
-            limit: 14,
-          },
-        },
-      );
-      return data;
-    },
-    enabled:
-      drawerOpen &&
-      !!formExamTypeId &&
-      !!formSubjectId &&
-      debouncedSimilaritySource.trim().length >= 6,
   });
 
   const catalogTopicEnabled = !!examTypeId && debouncedCatalogTopic.trim().length >= 2;
@@ -713,97 +285,17 @@ export function QuestionsPage() {
   const showCatalogAllHint =
     catalogAllEnabled && !catalogAllFetching && !!catalogAllData && catalogAllData.items.length === 0;
 
-  const openCreate = () => {
-    setEditorMode('create');
-    setEditingId(null);
-    form.resetFields();
-    form.setFieldsValue({
-      examTypeId: examTypeId || undefined,
-      subjectId: subjectId || undefined,
-      contentLocale: 'ru',
-      difficulty: 3,
-      scoreWeight: undefined,
-      type: 'single_choice',
-      passage_ru: '',
-      passage_kk: '',
-      passage_en: '',
-      topic_ru: '',
-      stem_ru: '',
-      topic_kk: '',
-      stem_kk: '',
-      topic_en: '',
-      stem_en: '',
-      answers: [{}, {}, {}, {}],
-      imageUrls: [],
+  const openCreate = (text: Partial<QuestionFormValues> = {}) =>
+    setEditor({
+      mode: 'create',
+      preset: { examTypeId, subjectId, contentLocale: previewLang, ...text },
     });
-    setDrawerOpen(true);
-  };
 
-  const openEdit = (record: Pick<Question, 'id'>) => {
-    setEditorMode('edit');
-    setEditingId(record.id);
-    form.resetFields();
-    setDrawerOpen(true);
-  };
+  const openEdit = (record: Pick<Question, 'id'>) => setEditor({ mode: 'edit', id: record.id });
 
-  const openCreateWithStem = (stem: string) => {
-    const t = stem.trim();
-    setEditorMode('create');
-    setEditingId(null);
-    form.resetFields();
-    form.setFieldsValue({
-      examTypeId: examTypeId || undefined,
-      subjectId: subjectId || undefined,
-      contentLocale: previewLang === 'kk' ? 'kk' : 'ru',
-      difficulty: 3,
-      scoreWeight: undefined,
-      type: 'single_choice',
-      passage_ru: '',
-      passage_kk: '',
-      passage_en: '',
-      topic_ru: '',
-      stem_ru: previewLang === 'ru' ? t : '',
-      topic_kk: '',
-      stem_kk: previewLang === 'kk' ? t : '',
-      topic_en: '',
-      stem_en: '',
-      answers: [{}, {}, {}, {}],
-      imageUrls: [],
-    });
-    setDrawerOpen(true);
-  };
-
-  const openCreateWithTopicLine = (topicLine: string) => {
-    const t = topicLine.trim();
-    setEditorMode('create');
-    setEditingId(null);
-    form.resetFields();
-    form.setFieldsValue({
-      examTypeId: examTypeId || undefined,
-      subjectId: subjectId || undefined,
-      contentLocale: previewLang === 'kk' ? 'kk' : 'ru',
-      difficulty: 3,
-      scoreWeight: undefined,
-      type: 'single_choice',
-      passage_ru: '',
-      passage_kk: '',
-      passage_en: '',
-      topic_ru: previewLang === 'ru' ? t : '',
-      stem_ru: '',
-      topic_kk: previewLang === 'kk' ? t : '',
-      stem_kk: '',
-      topic_en: '',
-      stem_en: '',
-      answers: [{}, {}, {}, {}],
-      imageUrls: [],
-    });
-    setDrawerOpen(true);
-  };
-
-  const closeDrawer = () => {
-    setDrawerOpen(false);
-    setEditingId(null);
-    form.resetFields();
+  const closeEditor = () => {
+    setEditor(null);
+    if (highlightId) setSearchParams({}, { replace: true });
   };
 
   const catalogSearchColumns: ColumnsType<CatalogSearchRow> = [
@@ -847,87 +339,14 @@ export function QuestionsPage() {
     },
   ];
 
-  const buildPayload = (values: Record<string, unknown>) => {
-    const answers = values.answers as Array<{ ru?: string; kk?: string; en?: string; isCorrect?: boolean }>;
-    const content = buildQuestionContentJson({
-      passage_ru: (values.passage_ru as string) || '',
-      passage_kk: (values.passage_kk as string) || '',
-      passage_en: (values.passage_en as string) || '',
-      topic_ru: (values.topic_ru as string) || '',
-      stem_ru: (values.stem_ru as string) || '',
-      topic_kk: (values.topic_kk as string) || '',
-      stem_kk: (values.stem_kk as string) || '',
-      topic_en: (values.topic_en as string) || '',
-      stem_en: (values.stem_en as string) || '',
-    });
-    return {
-      topicId: String(values.topicId || '').trim(),
-      subjectId: values.subjectId as string,
-      examTypeId: values.examTypeId as string,
-      difficulty: values.difficulty as number,
-      scoreWeight:
-        values.scoreWeight === undefined ||
-        values.scoreWeight === null ||
-        values.scoreWeight === ''
-          ? null
-          : Math.max(1, Math.min(5, Math.round(Number(values.scoreWeight)))),
-      type: values.type as string,
-      contentLocale: values.contentLocale === 'kk' ? 'kk' : 'ru',
-      content,
-      explanation: (() => {
-        const ru = String(values.explanation_ru || '').trim();
-        const kk = String(values.explanation_kk || '').trim();
-        const en = String(values.explanation_en || '').trim();
-        if (!ru && !kk && !en) return undefined;
-        return { ru, kk, en };
-      })(),
-      answerOptions: answers.map((a, i) => ({
-        content: { kk: a.kk || '', ru: a.ru || '', en: a.en || '' },
-        isCorrect: a.isCorrect || false,
-        sortOrder: i,
-      })),
-      imageUrls: normalizeImageUrls(values.imageUrls),
-    };
-  };
-
-  const saveQuestion = useMutation({
-    mutationFn: async (values: Record<string, unknown>) => {
-      const topicId = String(values.topicId || '').trim();
-      if (!topicId) {
-        message.error('Выберите тему (раздел банка) — UUID из каталога topics, не предмет.');
-        throw new Error('Missing topicId');
-      }
-      const payload = buildPayload(values);
-      if (editorMode === 'edit' && editingId) {
-        await api.patch(`/admin/questions/${editingId}`, payload);
-        return;
-      }
-      await api.post('/admin/questions', payload);
+  const changeStatus = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) => setQuestionActive(id, isActive),
+    onSuccess: (_, { isActive }) => {
+      QUESTION_QUERY_KEYS.forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+      message.success(isActive ? 'Вопрос снова в тестах' : 'Вопрос убран в архив');
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-questions-count'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-question-one'] });
-      closeDrawer();
-      message.success(editorMode === 'edit' ? 'Вопрос сохранён' : 'Вопрос создан');
-    },
-    onError: () => message.error('Ошибка сохранения'),
+    onError: () => message.error('Не удалось изменить статус вопроса'),
   });
-
-  const deleteQuestion = useMutation({
-    mutationFn: async (id: string) => {
-      await api.delete(`/admin/questions/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-questions'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-questions-count'] });
-      message.success('Вопрос удалён');
-    },
-  });
-
-  const similarItems = similarData?.items || [];
-  const strongDup = similarItems.filter((x) => x.score >= 0.85);
-  const mediumSim = similarItems.filter((x) => x.score >= 0.72 && x.score < 0.85);
 
   const columns: ColumnsType<Question> = useMemo(
     () => [
@@ -1020,27 +439,43 @@ export function QuestionsPage() {
       },
       {
         title: 'Действия',
-        width: 120,
+        width: 150,
         fixed: 'right',
         render: (_: unknown, record: Question) => (
           <Space size={0}>
             <Button type="text" icon={<EditOutlined />} onClick={() => openEdit(record)} aria-label="Изменить" />
-            <Button
-              type="text"
-              icon={<DeleteOutlined />}
-              danger
-              onClick={() => {
-                Modal.confirm({
-                  title: 'Удалить вопрос?',
-                  onOk: () => deleteQuestion.mutate(record.id),
-                });
-              }}
-            />
+            {record.isActive ? (
+              <Button
+                type="text"
+                icon={<DeleteOutlined />}
+                danger
+                aria-label="Убрать в архив"
+                onClick={() => {
+                  Modal.confirm({
+                    title: 'Убрать вопрос в архив?',
+                    content: 'Он перестанет попадать в новые тесты. Прошлые результаты сохранятся, вопрос можно вернуть.',
+                    okText: 'В архив',
+                    okButtonProps: { danger: true },
+                    cancelText: 'Отмена',
+                    onOk: () => changeStatus.mutate({ id: record.id, isActive: false }),
+                  });
+                }}
+              />
+            ) : (
+              <Button
+                type="link"
+                size="small"
+                icon={<UndoOutlined />}
+                onClick={() => changeStatus.mutate({ id: record.id, isActive: true })}
+              >
+                Вернуть
+              </Button>
+            )}
           </Space>
         ),
       },
     ],
-    [previewLang, examTypeNameMap, subjectNameMap],
+    [previewLang, examTypeNameMap, subjectNameMap, changeStatus.mutate],
   );
 
   const listItems = data?.items ?? [];
@@ -1059,8 +494,8 @@ export function QuestionsPage() {
             </p>
             <h1 className="pg-dash__headline">Вопросы</h1>
             <p className="pg-dash__lede">
-              Языковые вкладки, тип экзамена и предмет, три независимых поиска по каталогу и боковой редактор. Сначала
-              выберите тип экзамена, чтобы увидеть таблицу.
+              Языковые вкладки, тип экзамена и предмет, поиск по каталогу и редактор с предпросмотром. Сначала выберите
+              тип экзамена, чтобы увидеть таблицу.
             </p>
           </div>
           <div className="pg-dash__hero-aside">
@@ -1157,7 +592,7 @@ export function QuestionsPage() {
             >
               <Button type="text" icon={<InfoCircleOutlined />} size="small" style={{ color: 'var(--admin-muted)' }} />
             </Tooltip>
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => openCreate()}>
               Добавить
             </Button>
           </div>
@@ -1258,6 +693,18 @@ export function QuestionsPage() {
               }))}
             />
           )}
+          <Segmented<'active' | 'archived'>
+            aria-label="Статус вопросов"
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+            options={[
+              { label: 'В тестах', value: 'active' },
+              { label: 'Архив', value: 'archived' },
+            ]}
+          />
         </Space>
       </Card>
         </div>
@@ -1307,7 +754,7 @@ export function QuestionsPage() {
                   style={{ marginTop: 8 }}
                   message="Похожих по названию блока не найдено"
                   description={
-                    <Button type="primary" size="small" onClick={() => openCreateWithTopicLine(debouncedCatalogTopic)}>
+                    <Button type="primary" size="small" onClick={() => openCreate({ [`topic_${previewLang}`]: debouncedCatalogTopic.trim() })}>
                       Создать вопрос с этой подписью блока
                     </Button>
                   }
@@ -1346,7 +793,7 @@ export function QuestionsPage() {
                   style={{ marginTop: 8 }}
                   message="Похожих по тексту не найдено"
                   description={
-                    <Button type="primary" size="small" onClick={() => openCreateWithStem(debouncedCatalogStem)}>
+                    <Button type="primary" size="small" onClick={() => openCreate({ [`stem_${previewLang}`]: debouncedCatalogStem.trim() })}>
                       Создать вопрос с этим текстом в условии
                     </Button>
                   }
@@ -1385,7 +832,7 @@ export function QuestionsPage() {
                   style={{ marginTop: 8 }}
                   message="Совпадений не найдено"
                   description={
-                    <Button type="primary" size="small" onClick={() => openCreateWithStem(debouncedCatalogAll)}>
+                    <Button type="primary" size="small" onClick={() => openCreate({ [`stem_${previewLang}`]: debouncedCatalogAll.trim() })}>
                       Создать вопрос с этим текстом
                     </Button>
                   }
@@ -1467,481 +914,7 @@ export function QuestionsPage() {
       </div>
       </div>
 
-      <Drawer
-        title={editorMode === 'edit' ? 'Редактирование вопроса' : 'Новый вопрос'}
-        width={920}
-        open={drawerOpen}
-        onClose={closeDrawer}
-        destroyOnClose
-        extra={
-          <Space>
-            <Button onClick={closeDrawer}>Отмена</Button>
-            <Button type="primary" loading={saveQuestion.isPending} onClick={() => form.submit()}>
-              Сохранить
-            </Button>
-          </Space>
-        }
-      >
-        {editorMode === 'edit' && editingLoading && (
-          <Typography.Paragraph>Загрузка…</Typography.Paragraph>
-        )}
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={(v) => saveQuestion.mutate(v)}
-          style={{ maxWidth: 880 }}
-        >
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
-            <Form.Item name="examTypeId" label="Тип экзамена" rules={[{ required: true }]}>
-              <Select
-                options={(examTypes || []).map((e: { id: string; name: unknown }) => ({
-                  value: e.id,
-                  label: getLocalizedText(e.name),
-                }))}
-              />
-            </Form.Item>
-            <Form.Item name="subjectId" label="Предмет" rules={[{ required: true }]}>
-              <Select
-                options={(subjects || []).map((s: { id: string; name: unknown }) => ({
-                  value: s.id,
-                  label: getLocalizedText(s.name),
-                }))}
-              />
-            </Form.Item>
-            <Form.Item
-              name="topicId"
-              label="Тема (банк / раздел)"
-              rules={[{ required: true, message: 'Выберите тему' }]}
-              tooltip="Связь с таблицей topics. Раньше подставлялся subjectId — из‑за этого PATCH давал 500 (FK)."
-            >
-              <Select
-                showSearch
-                optionFilterProp="label"
-                disabled={topicSelectOptions.length === 0}
-                options={topicSelectOptions}
-                placeholder={
-                  topicSelectOptions.length === 0
-                    ? 'Сначала предмет или добавьте темы в каталоге экзаменов'
-                    : 'Тема'
-                }
-              />
-            </Form.Item>
-            <Form.Item
-              name="contentLocale"
-              label="Язык контента в тестах"
-              rules={[{ required: true }]}
-              initialValue="ru"
-              tooltip="Пул KK/RU при сборке сессии"
-            >
-              <Select
-                options={[
-                  { value: 'ru', label: 'Русский (RU)' },
-                  { value: 'kk', label: 'Қазақша (KK)' },
-                ]}
-              />
-            </Form.Item>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-            <Form.Item name="difficulty" label="Сложность" rules={[{ required: true }]} initialValue={3}>
-              <InputNumber min={1} max={5} style={{ width: '100%' }} />
-            </Form.Item>
-            <Form.Item
-              name="scoreWeight"
-              label="Балл (ЕНТ)"
-              tooltip="Пусто — считается по шаблону теста (например вопросы 31–40 профиля по 2). Заданное значение переопределяет правило для этого вопроса."
-            >
-              <InputNumber min={1} max={5} placeholder="Авто" style={{ width: '100%' }} />
-            </Form.Item>
-            <Form.Item name="type" label="Тип вопроса" rules={[{ required: true }]} initialValue="single_choice">
-              <Select
-                options={[
-                  { value: 'single_choice', label: 'Один ответ' },
-                  { value: 'multiple_choice', label: 'Несколько ответов' },
-                ]}
-              />
-            </Form.Item>
-          </div>
-
-          <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-            <Typography.Text code>topicId</Typography.Text> — UUID темы (topics), обязателен; это не предмет.
-            В JSON: <Typography.Text code>passage</Typography.Text> — текст для чтения (Оқу сауаттылығы, тарих),{' '}
-            <Typography.Text code>topicLine</Typography.Text> — короткая подпись блока ЕНТ,{' '}
-            <Typography.Text code>text</Typography.Text> — формулировка вопроса.
-          </Typography.Paragraph>
-
-          <Divider orientation="left">Иллюстрации к условию</Divider>
-          <Form.Item name="imageUrls" label="Изображения" initialValue={[]}>
-            <QuestionImageUrlsField />
-          </Form.Item>
-
-          {contentLocaleWatch === 'kk' ? (
-            <>
-              <Divider orientation="left">Қазақша (негізгі тіл)</Divider>
-              <Form.Item
-                name="passage_kk"
-                label="Сұрақ мәтіні (KK) — оқылатын бөлім"
-                tooltip="Оқу сауаттылығы мәтіні, тарих контексті."
-              >
-                <MarkdownTextArea placeholder="Мәтін, контекст…" autoSize={{ minRows: 12, maxRows: 40 }} />
-              </Form.Item>
-              <Form.Item name="topic_kk" label="Бөлім / блок (KK), міндетті емес">
-                <MarkdownTextArea placeholder="Қысқа тақырып" autoSize={{ minRows: 2, maxRows: 8 }} />
-              </Form.Item>
-              <Form.Item
-                name="stem_kk"
-                label="Сұрақ формулировкасы (KK)"
-                dependencies={['contentLocale', 'stem_ru']}
-                rules={[
-                  ({ getFieldValue }) => ({
-                    validator(_, value) {
-                      const loc = getFieldValue('contentLocale');
-                      if (loc === 'ru') return Promise.resolve();
-                      if (!(String(value || '').trim())) {
-                        return Promise.reject(new Error('Қазақша сұрақ мәтінін толтырыңыз'));
-                      }
-                      return Promise.resolve();
-                    },
-                  }),
-                ]}
-              >
-                <MarkdownTextArea autoSize={{ minRows: 6, maxRows: 22 }} />
-              </Form.Item>
-              <Collapse
-                bordered={false}
-                style={{ marginBottom: 8 }}
-                items={[
-                  {
-                    key: 'extra-ru',
-                    label: 'Русский (қосымша, міндетті емес)',
-                    children: (
-                      <>
-                        <Form.Item
-                          name="passage_ru"
-                          label="Текст вопроса (RU) — что читают"
-                          tooltip="Мәтін для оқу сауаттылығы, длинный контекст в тарихе и т.д."
-                        >
-                          <MarkdownTextArea
-                            placeholder="Вводный текст, мәтін, исторический отрывок…"
-                            autoSize={{ minRows: 8, maxRows: 32 }}
-                          />
-                        </Form.Item>
-                        <Form.Item name="topic_ru" label="Подпись блока / раздел (RU), опционально">
-                          <MarkdownTextArea placeholder="Например: Раздел «Алгебра»" autoSize={{ minRows: 2, maxRows: 8 }} />
-                        </Form.Item>
-                        <Form.Item
-                          name="stem_ru"
-                          label="Формулировка вопроса (RU)"
-                          dependencies={['contentLocale', 'stem_kk']}
-                          rules={[
-                            ({ getFieldValue }) => ({
-                              validator(_, value) {
-                                const loc = getFieldValue('contentLocale');
-                                if (loc === 'kk') return Promise.resolve();
-                                if (!(String(value || '').trim())) {
-                                  return Promise.reject(new Error('Заполните формулировку на русском'));
-                                }
-                                return Promise.resolve();
-                              },
-                            }),
-                          ]}
-                        >
-                          <MarkdownTextArea
-                            placeholder="Что именно спрашивают. LaTeX: $...$"
-                            autoSize={{ minRows: 5, maxRows: 18 }}
-                          />
-                        </Form.Item>
-                      </>
-                    ),
-                  },
-                  {
-                    key: 'extra-en',
-                    label: 'English (optional)',
-                    children: (
-                      <>
-                        <Form.Item name="passage_en" label="Question text / passage (EN)">
-                          <MarkdownTextArea autoSize={{ minRows: 6, maxRows: 28 }} />
-                        </Form.Item>
-                        <Form.Item name="topic_en" label="Section label (EN), optional">
-                          <MarkdownTextArea autoSize={{ minRows: 2, maxRows: 10 }} />
-                        </Form.Item>
-                        <Form.Item name="stem_en" label="Question stem (EN)">
-                          <MarkdownTextArea autoSize={{ minRows: 4, maxRows: 16 }} />
-                        </Form.Item>
-                      </>
-                    ),
-                  },
-                ]}
-              />
-            </>
-          ) : (
-            <>
-              <Divider orientation="left">Русский (негізгі тіл)</Divider>
-              <Form.Item
-                name="passage_ru"
-                label="Текст вопроса (RU) — что читают"
-                tooltip="Мәтін для оқу сауаттылығы, длинный контекст в тарихе и т.д. Не путать с подписью раздела ЕНТ."
-              >
-                <MarkdownTextArea
-                  placeholder="Вводный текст, мәтін, исторический отрывок…"
-                  autoSize={{ minRows: 12, maxRows: 40 }}
-                />
-              </Form.Item>
-              <Form.Item
-                name="topic_ru"
-                label="Подпись блока / раздел (RU), опционально"
-                tooltip="Короткая строка ЕНТ («Раздел …»). Не заменяет текст вопроса выше."
-              >
-                <MarkdownTextArea placeholder="Например: Раздел «Алгебра»" autoSize={{ minRows: 2, maxRows: 8 }} />
-              </Form.Item>
-              <Form.Item
-                name="stem_ru"
-                label="Формулировка вопроса (RU)"
-                dependencies={['contentLocale', 'stem_kk']}
-                rules={[
-                  ({ getFieldValue }) => ({
-                    validator(_, value) {
-                      const loc = getFieldValue('contentLocale');
-                      if (loc === 'kk') return Promise.resolve();
-                      if (!(String(value || '').trim())) {
-                        return Promise.reject(new Error('Заполните формулировку на русском'));
-                      }
-                      return Promise.resolve();
-                    },
-                  }),
-                ]}
-              >
-                <MarkdownTextArea
-                  placeholder="Что именно спрашивают. LaTeX: $...$"
-                  autoSize={{ minRows: 6, maxRows: 22 }}
-                />
-              </Form.Item>
-              <Collapse
-                bordered={false}
-                style={{ marginBottom: 8 }}
-                items={[
-                  {
-                    key: 'extra-kk',
-                    label: 'Қазақша (қосымша, міндетті емес)',
-                    children: (
-                      <>
-                        <Form.Item
-                          name="passage_kk"
-                          label="Сұрақ мәтіні (KK) — оқылатын бөлім"
-                          tooltip="Оқу сауаттылығы мәтіні, тарих контексті."
-                        >
-                          <MarkdownTextArea placeholder="Мәтін, контекст…" autoSize={{ minRows: 8, maxRows: 32 }} />
-                        </Form.Item>
-                        <Form.Item name="topic_kk" label="Бөлім / блок (KK), міндетті емес">
-                          <MarkdownTextArea placeholder="Қысқа тақырып" autoSize={{ minRows: 2, maxRows: 8 }} />
-                        </Form.Item>
-                        <Form.Item
-                          name="stem_kk"
-                          label="Сұрақ формулировкасы (KK)"
-                          dependencies={['contentLocale', 'stem_ru']}
-                          rules={[
-                            ({ getFieldValue }) => ({
-                              validator(_, value) {
-                                const loc = getFieldValue('contentLocale');
-                                if (loc === 'ru') return Promise.resolve();
-                                if (!(String(value || '').trim())) {
-                                  return Promise.reject(new Error('Қазақша сұрақ мәтінін толтырыңыз'));
-                                }
-                                return Promise.resolve();
-                              },
-                            }),
-                          ]}
-                        >
-                          <MarkdownTextArea autoSize={{ minRows: 5, maxRows: 18 }} />
-                        </Form.Item>
-                      </>
-                    ),
-                  },
-                  {
-                    key: 'extra-en',
-                    label: 'English (optional)',
-                    children: (
-                      <>
-                        <Form.Item name="passage_en" label="Question text / passage (EN)">
-                          <MarkdownTextArea autoSize={{ minRows: 8, maxRows: 32 }} />
-                        </Form.Item>
-                        <Form.Item name="topic_en" label="Section label (EN), optional">
-                          <MarkdownTextArea autoSize={{ minRows: 2, maxRows: 10 }} />
-                        </Form.Item>
-                        <Form.Item name="stem_en" label="Question stem (EN)">
-                          <MarkdownTextArea autoSize={{ minRows: 5, maxRows: 18 }} />
-                        </Form.Item>
-                      </>
-                    ),
-                  },
-                ]}
-              />
-            </>
-          )}
-
-          {drawerOpen && !!formSubjectId && (
-            <>
-              {strongDup.length > 0 && (
-                <Alert
-                  type="error"
-                  showIcon
-                  style={{ marginBottom: 12 }}
-                  message="Высокое сходство (≥85%) — проверьте дубликат"
-                  description={
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      {strongDup.map((row) => (
-                        <li key={row.id}>
-                          <Typography.Text strong>{Math.round(row.score * 100)}%</Typography.Text>{' '}
-                          <Link to={`/questions?id=${row.id}`} onClick={() => closeDrawer()}>
-                            {row.preview}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  }
-                />
-              )}
-              {mediumSim.length > 0 && (
-                <Alert
-                  type="warning"
-                  showIcon
-                  style={{ marginBottom: 12 }}
-                  message="Похожие вопросы (72–85%)"
-                  description={
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      {mediumSim.map((row) => (
-                        <li key={row.id}>
-                          <Typography.Text>{Math.round(row.score * 100)}%</Typography.Text>{' '}
-                          <Link to={`/questions?id=${row.id}`}>{row.preview}</Link>
-                        </li>
-                      ))}
-                    </ul>
-                  }
-                />
-              )}
-              {similarItems.length > 0 && strongDup.length === 0 && mediumSim.length === 0 && (
-                <Alert
-                  type="info"
-                  showIcon
-                  style={{ marginBottom: 12 }}
-                  message="Возможные совпадения"
-                  description={
-                    <ul style={{ margin: 0, paddingLeft: 18 }}>
-                      {similarItems.slice(0, 8).map((row) => (
-                        <li key={row.id}>
-                          {Math.round(row.score * 100)}%{' '}
-                          <Link to={`/questions?id=${row.id}`}>{row.preview}</Link>
-                        </li>
-                      ))}
-                    </ul>
-                  }
-                />
-              )}
-            </>
-          )}
-
-          <Divider orientation="left">Объяснение (Premium)</Divider>
-          <Form.Item name="explanation_ru" label="Объяснение (RU)" preserve>
-            <MarkdownTextArea rows={2} useQuestionImagePool={false} />
-          </Form.Item>
-          <Form.Item name="explanation_kk" label="Объяснение (KK)" preserve>
-            <MarkdownTextArea rows={2} useQuestionImagePool={false} />
-          </Form.Item>
-          <Form.Item name="explanation_en" label="Объяснение (EN)" preserve>
-            <MarkdownTextArea rows={2} useQuestionImagePool={false} />
-          </Form.Item>
-
-          <Typography.Title level={5}>Варианты ответов</Typography.Title>
-          <Form.List name="answers" initialValue={[{}, {}, {}, {}]}>
-            {(fields, { add, remove }) => (
-              <>
-                {fields.map((field, index) => {
-                  const ruField = (
-                    <Form.Item
-                      key={`${String(field.key)}-ru`}
-                      name={[field.name, 'ru']}
-                      style={{ flex: 1, marginBottom: 0 }}
-                      dependencies={['contentLocale']}
-                      rules={[
-                        ({ getFieldValue }) => ({
-                          validator(_, value) {
-                            if (getFieldValue('contentLocale') === 'kk') return Promise.resolve();
-                            if (!String(value || '').trim()) {
-                              return Promise.reject(new Error('Заполните вариант (RU)'));
-                            }
-                            return Promise.resolve();
-                          },
-                        }),
-                      ]}
-                    >
-                      <MarkdownTextArea
-                        placeholder={`Вариант ${index + 1} (RU)`}
-                        autoSize={{ minRows: 1, maxRows: 6 }}
-                      />
-                    </Form.Item>
-                  );
-                  const kkField = (
-                    <Form.Item
-                      key={`${String(field.key)}-kk`}
-                      name={[field.name, 'kk']}
-                      style={{ flex: 1, marginBottom: 0 }}
-                      dependencies={['contentLocale']}
-                      rules={[
-                        ({ getFieldValue }) => ({
-                          validator(_, value) {
-                            if (getFieldValue('contentLocale') === 'ru') return Promise.resolve();
-                            if (!String(value || '').trim()) {
-                              return Promise.reject(new Error('Нұсқауды KK толтырыңыз'));
-                            }
-                            return Promise.resolve();
-                          },
-                        }),
-                      ]}
-                    >
-                      <MarkdownTextArea
-                        placeholder={`Нұсқа ${index + 1} (KK)`}
-                        autoSize={{ minRows: 1, maxRows: 6 }}
-                      />
-                    </Form.Item>
-                  );
-                  return (
-                  <div
-                    key={field.key}
-                    style={{ display: 'flex', gap: 8, marginBottom: 8, alignItems: 'flex-start' }}
-                  >
-                    <span style={{ marginTop: 8, fontWeight: 600, width: 22 }}>
-                      {String.fromCharCode(65 + index)}.
-                    </span>
-                    {contentLocaleWatch === 'kk' ? (
-                      <>
-                        {kkField}
-                        {ruField}
-                      </>
-                    ) : (
-                      <>
-                        {ruField}
-                        {kkField}
-                      </>
-                    )}
-                    <Form.Item name={[field.name, 'isCorrect']} valuePropName="checked" style={{ marginBottom: 0 }}>
-                      <Switch checkedChildren="✓" unCheckedChildren="✗" />
-                    </Form.Item>
-                    {fields.length > 2 && (
-                      <Button type="text" danger onClick={() => remove(field.name)}>
-                        ✕
-                      </Button>
-                    )}
-                  </div>
-                  );
-                })}
-                <Button type="dashed" onClick={() => add()} block>
-                  + Добавить вариант
-                </Button>
-              </>
-            )}
-          </Form.List>
-        </Form>
-      </Drawer>
+      <QuestionEditor target={editor} onClose={closeEditor} />
     </AdminPageShell>
   );
 }

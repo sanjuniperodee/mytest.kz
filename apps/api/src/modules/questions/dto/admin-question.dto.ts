@@ -136,4 +136,9 @@ export class UpdateAdminQuestionDto {
   @Min(1)
   @Max(5)
   scoreWeight?: number | null;
+
+  /** false — в архив, true — вернуть из архива. */
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }
