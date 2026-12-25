@@ -1,58 +1,47 @@
-import { Reveal } from "@/components/motion/reveal"
-import { BookOpen, ClipboardList, LineChart } from "lucide-react"
+import { ScoreScale } from "@/components/score/score-scale"
 
 const steps = [
   {
-    n: "01",
-    icon: ClipboardList,
-    title: "Выбираешь профиль",
-    text: "Шесть пар профильных предметов: от математики с физикой до биологии с химией. Один клик — и тест готов.",
+    title: "Сдаёшь экспресс-ЕНТ",
+    text: "Выбираешь свою пару предметов, и тест готов. Можно поставить на паузу и вернуться: ответы сохраняются.",
   },
   {
-    n: "02",
-    icon: BookOpen,
-    title: "Сдаёшь как настоящий ЕНТ",
-    text: "240 минут, 120 заданий, формат 1:1 с экзаменом. Таймер, навигация по вопросам, отметка для возврата.",
+    title: "Видишь, где остались баллы",
+    text: "Балл из 140, порог, цель твоего вуза и предметы, в которых потеряно больше всего. Полный пробный на 120 заданий покажет точный результат.",
   },
   {
-    n: "03",
-    icon: LineChart,
-    title: "Получаешь разбор и план",
-    text: "Балл сразу. По каждому вопросу — решение. По темам — где провисаешь и что подтянуть до следующего пробного.",
+    title: "Тренируешься по ошибкам",
+    text: "Каждый день короткая подборка с разбором сразу. Вопрос, где ты ошибся, вернётся завтра, потом через 3 и 7 дней.",
   },
 ]
 
 export function HowItWorks() {
   return (
-    <section id="how" className="border-b border-border/60">
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <Reveal className="max-w-3xl">
-          <span className="text-xs font-medium uppercase tracking-[0.18em] text-accent-strong">
-            Как это работает
-          </span>
-          <h2 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-            Три шага между «боюсь экзамена» и «знаю свой балл».
-          </h2>
-        </Reveal>
-
-        <Reveal as="ol" delay={80} className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-3">
-          {steps.map((s) => (
-            <li key={s.n} className="bg-background p-7 sm:p-9">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium tabular-nums text-muted-foreground">
-                  {s.n}
-                </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent-strong">
-                  <s.icon className="h-5 w-5" />
-                </span>
+    <section id="how" className="border-b border-border/60 bg-foreground text-background">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-2 lg:gap-20">
+        <div>
+          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">От первого балла до цели</h2>
+          <div className="mt-10 rounded-2xl bg-background/[0.07] p-5 sm:p-7">
+            <p className="text-6xl leading-none font-semibold tracking-tight">
+              61<span className="text-2xl font-normal text-background/70"> из 140</span>
+            </p>
+            <ScoreScale score={61} goal={105} surface="inverse" className="mt-4" />
+            <p className="mt-5 text-sm text-background/70">Пример результата: до цели осталось 44 балла.</p>
+          </div>
+        </div>
+        <ol className="flex flex-col divide-y divide-background/15">
+          {steps.map((step, index) => (
+            <li key={step.title} className="flex gap-5 py-7 first:pt-0 last:pb-0">
+              <span aria-hidden className="text-3xl leading-none font-semibold text-accent-inverse">
+                {index + 1}
+              </span>
+              <div>
+                <h3 className="text-xl font-semibold tracking-tight">{step.title}</h3>
+                <p className="mt-2 leading-relaxed text-background/75">{step.text}</p>
               </div>
-              <h3 className="mt-6 text-xl font-semibold tracking-tight">{s.title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                {s.text}
-              </p>
             </li>
           ))}
-        </Reveal>
+        </ol>
       </div>
     </section>
   )

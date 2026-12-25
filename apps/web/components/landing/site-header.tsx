@@ -19,10 +19,10 @@ import { loginHref, START_ENT_PATH } from "@/lib/api/login-return"
 
 const nav = [
   { label: "Пробный ЕНТ", href: "/probnyy-ent", external: true },
-  { label: "Мой маршрут", href: "#diagnostic" },
+  { label: "Шанс на грант", href: "#grant" },
   { label: "Предметы", href: "#subjects" },
   { label: "Тарифы", href: "#pricing" },
-  { label: "Шансы поступления", href: "/admission", external: true },
+  { label: "Проходные баллы", href: "/prohodnoj-ball-ent", external: true },
 ]
 
 export function SiteHeader() {

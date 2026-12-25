@@ -336,7 +336,7 @@ export function UniversityCutoffsPage({ data, university, lang }: { data: GrantD
                     <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Проходной", "Өту балы")}</th>
                     <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, "Средний", "Орташа")}</th>
                     <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Грантов", "Грант")}</th>
-                    <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, `К ${LATEST_YEAR - 1}`, "Өзгеріс")}</th>
+                    <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, `К ${LATEST_YEAR - 1}`, "Өзгеріс")}</th>
                     <th className="hidden px-4 py-3 text-right font-medium md:table-cell">{tx(lang, "Сельская квота", "Ауыл квотасы")}</th>
                   </tr>
                 </thead>
@@ -355,7 +355,7 @@ export function UniversityCutoffsPage({ data, university, lang }: { data: GrantD
                         <td className="px-2 py-3 text-right sm:px-3 font-semibold tabular-nums">{s.latest.min}</td>
                         <td className="hidden px-3 py-3 text-right tabular-nums text-muted-foreground sm:table-cell">{s.latest.avg}</td>
                         <td className="px-2 py-3 text-right sm:px-3 tabular-nums">{s.latest.grants}</td>
-                        <td className="px-2 py-3 text-right sm:px-3"><ChangeBadge series={s} lang={lang} /></td>
+                        <td className="hidden px-3 py-3 text-right sm:table-cell"><ChangeBadge series={s} lang={lang} /></td>
                         <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground md:table-cell">{s.latest.ruralMin ?? "—"}</td>
                       </tr>
                     )
@@ -577,7 +577,7 @@ export function ProgramCutoffsPage({ data, program, lang }: { data: GrantData; p
                     <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Проходной", "Өту балы")}</th>
                     <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, "Средний", "Орташа")}</th>
                     <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Грантов", "Грант")}</th>
-                    <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, `К ${LATEST_YEAR - 1}`, "Өзгеріс")}</th>
+                    <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, `К ${LATEST_YEAR - 1}`, "Өзгеріс")}</th>
                     <th className="hidden px-4 py-3 text-right font-medium md:table-cell">{tx(lang, "Сельская квота", "Ауыл квотасы")}</th>
                   </tr>
                 </thead>
@@ -595,7 +595,7 @@ export function ProgramCutoffsPage({ data, program, lang }: { data: GrantData; p
                         <td className="px-2 py-3 text-right sm:px-3 font-semibold tabular-nums">{s.latest.min}</td>
                         <td className="hidden px-3 py-3 text-right tabular-nums text-muted-foreground sm:table-cell">{s.latest.avg}</td>
                         <td className="px-2 py-3 text-right sm:px-3 tabular-nums">{s.latest.grants}</td>
-                        <td className="px-2 py-3 text-right sm:px-3"><ChangeBadge series={s} lang={lang} /></td>
+                        <td className="hidden px-3 py-3 text-right sm:table-cell"><ChangeBadge series={s} lang={lang} /></td>
                         <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground md:table-cell">{s.latest.ruralMin ?? "—"}</td>
                       </tr>
                     )
