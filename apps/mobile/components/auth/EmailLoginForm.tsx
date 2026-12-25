@@ -106,7 +106,7 @@ export function EmailLoginForm() {
             setCode("")
           }}
         >
-          <Text style={{ color: colors.accent, fontFamily: fonts.sansSemi }}>
+          <Text style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi }}>
             {tr("Изменить адрес или запросить код ещё раз", "Мекенжайды өзгерту немесе кодты қайта сұрау")}
           </Text>
         </Pressable>

@@ -19,10 +19,14 @@ import {
   PhoneOutlined,
   SearchOutlined,
   StarOutlined,
+  WhatsAppOutlined,
 } from '@ant-design/icons';
 import { api } from '../api/client';
+import { HEALTH_SUMMARY_KEY } from '../api/health';
 import { AdminPageShell } from '../components/AdminPageShell';
 import { PageHero } from '../components/PageHero';
+import { pluralRu } from '../lib/format';
+import { telUrl, whatsappUrl } from '../lib/phone';
 
 type LeadStatus = 'new' | 'contacted' | 'qualified' | 'converted' | 'closed';
 
@@ -60,6 +64,39 @@ const statusOptions = Object.entries(STATUS_META).map(([value, meta]) => ({
   label: meta.label,
 }));
 
+const HOUR_MS = 60 * 60 * 1000;
+
+/** Сколько часов новая заявка ждёт первого контакта; null — моложе суток или уже в работе. */
+function overdueHours(lead: Lead): number | null {
+  if (lead.status !== 'new') return null;
+  const hours = Math.floor((Date.now() - new Date(lead.createdAt).getTime()) / HOUR_MS);
+  return hours >= 24 ? hours : null;
+}
+
+function OverdueTag({ lead }: { lead: Lead }) {
+  const hours = overdueHours(lead);
+  if (hours === null) return null;
+  const days = Math.floor(hours / 24);
+  return (
+    <Tag color="red">
+      ждёт {days} {pluralRu(days, 'день', 'дня', 'дней')}
+    </Tag>
+  );
+}
+
+function ContactButtons({ lead, size }: { lead: Lead; size?: 'small' }) {
+  return (
+    <Space>
+      <Button size={size} icon={<WhatsAppOutlined />} href={whatsappUrl(lead.phone)} target="_blank" rel="noreferrer">
+        WhatsApp
+      </Button>
+      <Button size={size} icon={<PhoneOutlined />} href={telUrl(lead.phone)}>
+        Позвонить
+      </Button>
+    </Space>
+  );
+}
+
 export function LeadsPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -92,7 +129,8 @@ export function LeadsPage() {
     onSuccess: () => {
       message.success('Заявка обновлена');
       setSelected(null);
-      queryClient.invalidateQueries({ queryKey: ['admin-leads'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin-leads'] });
+      void queryClient.invalidateQueries({ queryKey: HEALTH_SUMMARY_KEY });
     },
     onError: () => message.error('Не удалось обновить заявку'),
   });
@@ -110,9 +148,7 @@ export function LeadsPage() {
         render: (_: unknown, lead: Lead) => (
           <Space direction="vertical" size={1}>
             <Typography.Text strong>{lead.name}</Typography.Text>
-            <a href={`tel:${lead.phone.replace(/[^\d+]/g, '')}`}>
-              <PhoneOutlined /> {lead.phone}
-            </a>
+            <Typography.Text>{lead.phone}</Typography.Text>
           </Space>
         ),
       },
@@ -133,8 +169,11 @@ export function LeadsPage() {
         title: 'Статус',
         dataIndex: 'status',
         key: 'status',
-        render: (value: LeadStatus) => (
-          <Tag color={STATUS_META[value].color}>{STATUS_META[value].label}</Tag>
+        render: (value: LeadStatus, lead: Lead) => (
+          <>
+            <Tag color={STATUS_META[value].color}>{STATUS_META[value].label}</Tag>
+            <OverdueTag lead={lead} />
+          </>
         ),
       },
       {
@@ -152,7 +191,10 @@ export function LeadsPage() {
         key: 'actions',
         align: 'right' as const,
         render: (_: unknown, lead: Lead) => (
-          <Button onClick={() => openLead(lead)}>Открыть</Button>
+          <Space>
+            <ContactButtons lead={lead} size="small" />
+            <Button size="small" onClick={() => openLead(lead)}>Открыть</Button>
+          </Space>
         ),
       },
   ];
@@ -237,7 +279,8 @@ export function LeadsPage() {
           loading={isLoading}
           dataSource={data?.items}
           columns={columns}
-          scroll={{ x: 900 }}
+          rowClassName={(lead) => (overdueHours(lead) === null ? '' : 'ops-row-overdue')}
+          scroll={{ x: 1040 }}
           pagination={{
             current: page,
             pageSize: 25,
@@ -265,6 +308,7 @@ export function LeadsPage() {
       >
         {selected && (
           <Space direction="vertical" size="large" style={{ width: '100%' }}>
+            <ContactButtons lead={selected} />
             <div>
               <Typography.Text type="secondary">Сообщение клиента</Typography.Text>
               <Typography.Paragraph style={{ marginTop: 6 }}>

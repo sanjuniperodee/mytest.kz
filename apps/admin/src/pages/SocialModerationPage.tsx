@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
   Button,
@@ -14,6 +14,7 @@ import {
 } from "antd";
 import { ChatModeration } from "../components/ChatModeration";
 import { api } from "../api/client";
+import { HEALTH_SUMMARY_KEY } from "../api/health";
 
 type Report = {
   id: string;
@@ -27,6 +28,7 @@ type Report = {
   };
 };
 function PostReports() {
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["social-reports"],
@@ -38,6 +40,7 @@ function PostReports() {
     try {
       await api.delete(path);
       await refetch();
+      void queryClient.invalidateQueries({ queryKey: HEALTH_SUMMARY_KEY });
       message.success("Готово");
     } catch {
       message.error("Не удалось сохранить решение. Повторите попытку.");
@@ -123,6 +126,7 @@ type MessageReport = {
   };
 };
 function MessageReports() {
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["social-message-reports"],
@@ -134,6 +138,7 @@ function MessageReports() {
     try {
       await api.delete(path);
       await refetch();
+      void queryClient.invalidateQueries({ queryKey: HEALTH_SUMMARY_KEY });
       message.success("Готово");
     } catch {
       message.error("Не удалось сохранить решение. Повторите попытку.");

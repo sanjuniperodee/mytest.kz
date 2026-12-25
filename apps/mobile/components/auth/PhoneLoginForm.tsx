@@ -129,10 +129,10 @@ export function PhoneLoginForm() {
           {tr("Для входа по телефону сначала привяжите номер в", "Телефонмен кіру үшін алдымен нөмірді байланыстырыңыз:")} @{botUsername}.
         </Text>
         <Pressable onPress={() => void Linking.openURL(botLink)}>
-          <Text style={{ color: colors.accent, fontFamily: fonts.sansSemi }}>{tr("Открыть бота", "Ботты ашу")}</Text>
+          <Text style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi }}>{tr("Открыть бота", "Ботты ашу")}</Text>
         </Pressable>
         <Pressable onPress={() => setStep("phone")}>
-          <Text style={{ color: colors.accent, fontFamily: fonts.sansSemi }}>{tr("Изменить номер", "Нөмірді өзгерту")}</Text>
+          <Text style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi }}>{tr("Изменить номер", "Нөмірді өзгерту")}</Text>
         </Pressable>
       </View>
     )
@@ -154,7 +154,7 @@ export function PhoneLoginForm() {
       </Button>
       <Text style={[styles.note, { color: colors.mutedForeground }]}>
         {tr("Код придёт в Telegram. Если номер ещё не привязан, открой", "Код Telegram-ға келеді. Егер нөмір әлі байланыспаса, ашыңыз:")}{" "}
-        <Text style={{ color: colors.accent, fontFamily: fonts.sansSemi }} onPress={() => void Linking.openURL(botLink)}>
+        <Text style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi }} onPress={() => void Linking.openURL(botLink)}>
           @{botUsername}
         </Text>
         .

@@ -34,7 +34,7 @@ export async function downloadChatMedia(attachment: Attachment): Promise<string>
   try {
     await attempt()
   } catch (e) {
-    if (!/401/.test(String(e)) || !(await refreshSession("user"))) throw e
+    if (!/401/.test(String(e)) || (await refreshSession("user")).status !== "refreshed") throw e
     await attempt()
   }
   return file.uri

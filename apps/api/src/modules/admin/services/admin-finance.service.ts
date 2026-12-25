@@ -225,6 +225,34 @@ export class AdminFinanceService {
     };
   }
 
+  /**
+   * Деньги пришли, а доступа нет. У подписок до июня 2026 нет ссылки на заказ, поэтому их узнаём
+   * по тарифу и времени выдачи.
+   */
+  private async undeliveredOrderIds(): Promise<string[]> {
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT o.id
+      FROM payment_orders o
+      WHERE o.status = 'paid'
+        AND COALESCE(o.provider_payload ->> 'isRefunded', 'false') <> 'true'
+        AND NOT EXISTS (
+          SELECT 1 FROM payment_refunds r WHERE r.payment_order_id = o.id AND r.status = 'succeeded'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM subscriptions s
+          WHERE s.payment_order_id = o.id
+            OR (
+              s.user_id = o.user_id
+              AND s.plan_type = o.plan_code
+              AND s.payment_order_id IS NULL
+              AND s.created_at BETWEEN o.created_at - interval '1 minute'
+                AND COALESCE(o.paid_at, o.updated_at) + interval '30 minutes'
+            )
+        )
+    `;
+    return rows.map((row) => row.id);
+  }
+
   async getFinanceOrders(params: {
     search?: string;
     page?: number;
@@ -232,6 +260,8 @@ export class AdminFinanceService {
     status?: PaymentOrderStatus | 'all';
     provider?: string;
     compact?: boolean;
+    /** Только оплаченные и невозвращённые заказы, по которым нет подписки. */
+    undelivered?: boolean;
   }) {
     const page = Math.max(1, params.page ?? 1);
     const limit = Math.min(100, Math.max(1, params.limit ?? 25));
@@ -240,6 +270,7 @@ export class AdminFinanceService {
     const compact = params.compact === true;
 
     const where = {
+      ...(params.undelivered ? { id: { in: await this.undeliveredOrderIds() } } : {}),
       ...(params.status && params.status !== 'all' ? { status: params.status } : {}),
       ...(params.provider && params.provider !== 'all' ? { provider: params.provider } : {}),
       ...(search
@@ -320,6 +351,7 @@ export class AdminFinanceService {
         id: string;
         userId: string;
         planType: string;
+        paymentOrderId: string | null;
         isActive: boolean;
         startsAt: Date;
         expiresAt: Date;
@@ -335,6 +367,7 @@ export class AdminFinanceService {
               id: true,
               userId: true,
               planType: true,
+              paymentOrderId: true,
               isActive: true,
               startsAt: true,
               expiresAt: true,
@@ -366,18 +399,19 @@ export class AdminFinanceService {
       } | null = null;
 
       if (!compact && order.status === PaymentOrderStatus.paid) {
+        const userSubscriptions = subscriptionsByUser.get(order.userId) ?? [];
         const candidates =
-          subscriptionsByUser
-            .get(order.userId)
-            ?.filter((sub) => {
-              if (sub.planType !== order.planCode) return false;
+          userSubscriptions
+            .filter((sub) => {
+              if (sub.paymentOrderId !== null || sub.planType !== order.planCode) return false;
               const from = order.createdAt.getTime() - 60_000;
               const to = (order.paidAt ?? order.updatedAt ?? order.createdAt).getTime() + 30 * 60_000;
               const ts = sub.createdAt.getTime();
               return ts >= from && ts <= to;
             })
-            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()) ?? [];
-        linkedSubscription = candidates[0] ?? null;
+            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+        linkedSubscription =
+          userSubscriptions.find((sub) => sub.paymentOrderId === order.id) ?? candidates[0] ?? null;
       }
 
       const fullName = [order.user.firstName, order.user.lastName].filter(Boolean).join(' ').trim();

@@ -6,6 +6,7 @@ import { MistakesService } from '../src/modules/tests/mistakes.service';
 import { TestGeneratorService } from '../src/modules/tests/test-generator.service';
 import { TestScorerService } from '../src/modules/tests/test-scorer.service';
 import { TestSessionService } from '../src/modules/tests/test-session.service';
+import { QuestionRescoreService } from '../src/modules/questions/question-rescore.service';
 import { QuestionsService } from '../src/modules/questions/questions.service';
 import { staticMonetization } from './helpers/monetization';
 
@@ -226,6 +227,21 @@ const url = process.env.EXAM_TEST_DATABASE_URL;
       const answer = review.answers.find((a: { questionId: string }) => a.questionId === bank[0].id);
       expect(answer).toMatchObject({ isCorrect: true, reviewStatus: 'correct', earnedPoints: 1 });
     });
+  });
+
+  it('keeps the saved score when a question of the test was deleted from the bank', async () => {
+    const userId = await newUser();
+    const { sessionId, bank } = await finished(userId, (i) => (i < 5 ? 'right' : 'wrong'));
+    // Удаление вопроса из банка стирает и его ответ (onDelete: Cascade).
+    await db.testAnswer.deleteMany({ where: { sessionId, questionId: bank[0].id } });
+
+    const review = await sessions.getReview(sessionId, userId);
+    expect(review).toMatchObject({ correctCount: 5, rawScore: 5, maxScore: 6 });
+
+    const admin = await newUser();
+    const rescore = new QuestionRescoreService(db, new TestScorerService(db));
+    expect(await rescore.rescore(bank[1].id, admin)).toMatchObject({ updated: 0 });
+    expect(await db.testSession.findUnique({ where: { id: sessionId } })).toMatchObject({ rawScore: 5, maxScore: 6 });
   });
 
   it('saves every answer when they arrive at once', async () => {

@@ -153,10 +153,10 @@ export function LeaderboardView() {
   const podiumOrder = width >= 640 ? ([1, 0, 2] as const) : ([0, 1, 2] as const)
 
   return (
-    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.secondary }]}>
+    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.background }]}>
       <View style={[styles.pill, { backgroundColor: `${colors.accent}22` }]}>
         <MaterialCommunityIcons name="star-four-points-small" size={14} color={colors.accent} />
-        <Text style={[styles.pillText, { color: colors.accent }]}>{t("lbPill", ui)}</Text>
+        <Text style={[styles.pillText, { color: colors.accentStrong }]}>{t("lbPill", ui)}</Text>
       </View>
       <Text style={[styles.h1, { color: colors.foreground }]}>{t("lbTitle", ui)}</Text>
       <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t("lbSub", ui)}</Text>

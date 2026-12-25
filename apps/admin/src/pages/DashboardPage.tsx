@@ -24,6 +24,9 @@ import { useNavigate } from 'react-router-dom';
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../api/client';
 import { AdminPageShell } from '../components/AdminPageShell';
+import { LoadError } from '../components/LoadError';
+import { PageHero } from '../components/PageHero';
+import { TodayPanel } from '../components/dashboard/TodayPanel';
 
 const reportsNav = [
   {
@@ -167,15 +170,24 @@ function statusTag(status: FinanceResponse['items'][number]['status']) {
   }
 }
 
+/** Прочерк, пока данных нет: ноль читался бы как настоящий показатель. */
+function shown(value: number | undefined, format: (value: number) => string = (n) => n.toLocaleString('ru-RU')) {
+  return value === undefined ? '—' : format(value);
+}
+
+function PanelPlaceholder({ failed }: { failed: boolean }) {
+  return failed ? <Empty description="Не загрузилось" /> : <Skeleton active paragraph={{ rows: 5 }} />;
+}
+
 export function DashboardPage() {
   const navigate = useNavigate();
 
-  const { data: overview, isLoading: loadingOverview, isFetching: fetchingOverview } = useQuery({
+  const overviewQuery = useQuery({
     queryKey: ['admin-analytics-overview'],
     queryFn: async () => (await api.get('/admin/analytics/overview')).data as Overview,
   });
 
-  const { data: funnel, isLoading: loadingFunnel, isFetching: fetchingFunnel } = useQuery({
+  const funnelQuery = useQuery({
     queryKey: ['admin-dashboard-funnel-30d'],
     queryFn: async () =>
       (
@@ -188,17 +200,17 @@ export function DashboardPage() {
       ).data as FunnelData,
   });
 
-  const { data: ent, isLoading: loadingEnt } = useQuery({
+  const entQuery = useQuery({
     queryKey: ['admin-dashboard-ent'],
     queryFn: async () => (await api.get('/admin/analytics/ent-trials')).data as EntAnalytics,
   });
 
-  const { data: entPairs, isLoading: loadingPairs } = useQuery({
+  const pairsQuery = useQuery({
     queryKey: ['admin-dashboard-ent-pairs'],
     queryFn: async () => (await api.get('/admin/analytics/ent-profile-pairs')).data as EntPairs,
   });
 
-  const { data: finance, isLoading: loadingFinance, isFetching: fetchingFinance } = useQuery({
+  const financeQuery = useQuery({
     queryKey: ['admin-dashboard-finance'],
     queryFn: async () =>
       (
@@ -208,7 +220,7 @@ export function DashboardPage() {
       ).data as FinanceResponse,
   });
 
-  const { data: users, isLoading: loadingUsers } = useQuery({
+  const usersQuery = useQuery({
     queryKey: ['admin-dashboard-users'],
     queryFn: async () =>
       (
@@ -218,8 +230,17 @@ export function DashboardPage() {
       ).data as UsersResponse,
   });
 
-  const loading = loadingOverview || loadingFunnel || loadingEnt || loadingPairs || loadingFinance || loadingUsers;
-  const isFetching = fetchingOverview || fetchingFunnel || fetchingFinance;
+  const queries = [overviewQuery, funnelQuery, entQuery, pairsQuery, financeQuery, usersQuery];
+  const failed = queries.filter((query) => query.isError);
+  const isFetching = queries.some((query) => query.isFetching);
+  const retryFailed = () => failed.forEach((query) => void query.refetch());
+
+  const overview = overviewQuery.data;
+  const funnel = funnelQuery.data;
+  const ent = entQuery.data;
+  const entPairs = pairsQuery.data;
+  const finance = financeQuery.data;
+  const users = usersQuery.data;
 
   const funnelSeries = useMemo(
     () =>
@@ -236,17 +257,17 @@ export function DashboardPage() {
   const latestUsers = users?.items ?? [];
 
   const dashboardKpis = [
-    { key: 'users', label: 'Пользователи', icon: <UserOutlined />, value: overview?.totalUsers ?? 0, tone: 'blue' as const },
-    { key: 'subs', label: 'Активные подписки', icon: <CrownOutlined />, value: overview?.activeSubscriptions ?? 0, tone: 'amber' as const },
-    { key: 'revenue', label: 'Выручка', icon: <CreditCardOutlined />, value: formatMoney(finance?.summary.grossRevenueKzt ?? 0), tone: 'violet' as const },
-    { key: 'today', label: 'Оплат сегодня', icon: <CheckCircleOutlined />, value: formatMoney(finance?.summary.paidTodayKzt ?? 0), tone: 'teal' as const },
+    { key: 'users', label: 'Пользователи', icon: <UserOutlined />, value: shown(overview?.totalUsers), tone: 'blue' as const },
+    { key: 'subs', label: 'Активные подписки', icon: <CrownOutlined />, value: shown(overview?.activeSubscriptions), tone: 'amber' as const },
+    { key: 'revenue', label: 'Выручка за всё время', icon: <CreditCardOutlined />, value: shown(finance?.summary.grossRevenueKzt, formatMoney), tone: 'violet' as const },
+    { key: 'today', label: 'Оплат сегодня', icon: <CheckCircleOutlined />, value: shown(finance?.summary.paidTodayKzt, formatMoney), tone: 'teal' as const },
   ];
 
   const attentionItems = [
     {
       key: 'pending',
       label: 'Ожидают оплаты',
-      value: finance?.summary.statusCounts.pending ?? 0,
+      value: shown(finance?.summary.statusCounts.pending),
       hint: 'Счета, которые ещё не завершились',
       tone: 'warning',
       action: () => navigate('/finance'),
@@ -254,7 +275,9 @@ export function DashboardPage() {
     {
       key: 'failed',
       label: 'Ошибки / отмены',
-      value: (finance?.summary.statusCounts.failed ?? 0) + (finance?.summary.statusCounts.cancelled ?? 0),
+      value: shown(
+        finance && (finance.summary.statusCounts.failed ?? 0) + (finance.summary.statusCounts.cancelled ?? 0),
+      ),
       hint: 'Платежи, где нужен разбор причины',
       tone: 'danger',
       action: () => navigate('/finance'),
@@ -262,7 +285,7 @@ export function DashboardPage() {
     {
       key: 'ent',
       label: 'ЕНТ за 30 дней',
-      value: ent?.last30Completed ?? 0,
+      value: shown(ent?.last30Completed),
       hint: 'Завершённых ENT-сессий за последние 30 дней',
       tone: 'info',
       action: () => navigate('/analytics/ent'),
@@ -270,58 +293,34 @@ export function DashboardPage() {
     {
       key: 'tests',
       label: 'Завершение воронки',
-      value: `${Math.round(funnel?.conversionRates.visitToCompleted ?? 0)}%`,
+      value: shown(funnel?.conversionRates.visitToCompleted, (rate) => `${Math.round(rate)}%`),
       hint: 'Доля визитов, дошедших до завершения теста',
       tone: 'success',
       action: () => navigate('/analytics'),
     },
   ];
 
-  if (loading && !overview) {
-    return (
-      <AdminPageShell wide>
-        <div className="pg-dash">
-          <Skeleton active paragraph={{ rows: 0 }} className="pg-dash__skeleton-hero" />
-          <div className="pg-dash__kpi" style={{ marginTop: 8 }}>
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton.Button key={i} active size="large" block style={{ height: 104, borderRadius: 16 }} />
-            ))}
-          </div>
-          <div className="pg-dash__panel-grid" style={{ marginTop: 12 }}>
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} active paragraph={{ rows: 6 }} className="pg-dash__skeleton-panel" />
-            ))}
-          </div>
-        </div>
-      </AdminPageShell>
-    );
-  }
-
   return (
     <AdminPageShell wide>
       <div className="pg-dash">
-        <header className="pg-dash__hero">
-          <div className="pg-dash__hero-main">
-            <p className="pg-dash__eyebrow">Операционная панель</p>
-            <h1 className="pg-dash__headline">Что происходит на платформе прямо сейчас</h1>
-            <p className="pg-dash__lede">
-              Деньги, воронка, новые пользователи и ЕНТ в одном месте. Без декоративного шума — только то, что помогает
-              быстро понять, куда смотреть команде.
-            </p>
-          </div>
-          <div className="pg-dash__hero-aside">
-            <time className="pg-dash__date" dateTime={new Date().toISOString()}>
-              {formatNowRu()}
-            </time>
-            {isFetching ? (
-              <span className="pg-dash__pill pg-dash__pill--sync">
-                <ThunderboltOutlined /> Обновляем срез…
-              </span>
-            ) : (
-              <span className="pg-dash__pill">Последний снимок данных</span>
-            )}
-          </div>
-        </header>
+        <PageHero
+          eyebrow={formatNowRu()}
+          title="Сегодня"
+          lede="Что ждёт решения и как идёт неделя."
+        />
+        <TodayPanel />
+
+        <div className="ops-overview-head">
+          <h2 className="pg-dash__panel-title">За всё время и за месяц</h2>
+          {isFetching ? (
+            <span className="pg-dash__pill pg-dash__pill--sync">
+              <ThunderboltOutlined /> Обновляем…
+            </span>
+          ) : null}
+        </div>
+        {failed.length > 0 ? (
+          <LoadError message="Часть показателей не загрузилась" onRetry={retryFailed} retrying={isFetching} />
+        ) : null}
 
         <section className="pg-dash__kpi" aria-label="Ключевые метрики">
           {dashboardKpis.map((row) => (
@@ -367,7 +366,9 @@ export function DashboardPage() {
               </Button>
             </div>
 
-            {latestPayments.length === 0 ? (
+            {!financeQuery.data ? (
+              <PanelPlaceholder failed={financeQuery.isError} />
+            ) : latestPayments.length === 0 ? (
               <Empty description="Платежей пока нет" />
             ) : (
               <div className="pg-dash__list">
@@ -404,7 +405,9 @@ export function DashboardPage() {
                 Вся аналитика
               </Button>
             </div>
-            {funnelSeries.length === 0 ? (
+            {!funnelQuery.data ? (
+              <PanelPlaceholder failed={funnelQuery.isError} />
+            ) : funnelSeries.length === 0 ? (
               <Empty description="Нет данных по воронке" />
             ) : (
               <div className="pg-dash__chart-card">
@@ -437,7 +440,9 @@ export function DashboardPage() {
                 Открыть ЕНТ
               </Button>
             </div>
-            {!ent?.entFound ? (
+            {!ent || !entPairs ? (
+              <PanelPlaceholder failed={entQuery.isError || pairsQuery.isError} />
+            ) : !ent.entFound ? (
               <Empty description="ENT ещё не настроен в каталоге" />
             ) : topPairs.length === 0 ? (
               <Empty description="Нет завершённых сессий по парам" />
@@ -476,7 +481,9 @@ export function DashboardPage() {
                 Весь список
               </Button>
             </div>
-            {latestUsers.length === 0 ? (
+            {!usersQuery.data ? (
+              <PanelPlaceholder failed={usersQuery.isError} />
+            ) : latestUsers.length === 0 ? (
               <Empty description="Пользователей пока нет" />
             ) : (
               <Table

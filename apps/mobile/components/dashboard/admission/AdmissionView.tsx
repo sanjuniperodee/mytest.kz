@@ -510,7 +510,7 @@ export function AdmissionView() {
   )
 
   return (
-    <ScrollView contentContainerStyle={[styles.pad, { backgroundColor: colors.secondary }]}>
+    <ScrollView contentContainerStyle={[styles.pad, { backgroundColor: colors.background }]}>
       {hero}
       {isWide ? (
         <View style={{ flexDirection: "row", gap: 20, alignItems: "flex-start" }}>

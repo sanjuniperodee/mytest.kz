@@ -71,7 +71,7 @@ export function DashboardBottomNavigation() {
                   <View style={[styles.dot, { backgroundColor: colors.accent, borderColor: colors.background }]} />
                 ) : null}
               </View>
-              <Text numberOfLines={1} style={[styles.tabLabel, { color: active ? colors.accent : colors.mutedForeground }]}>
+              <Text numberOfLines={1} style={[styles.tabLabel, { color: active ? colors.accentStrong : colors.mutedForeground }]}>
                 {(item.tab ?? item.label)[ui]}
               </Text>
             </Pressable>
@@ -88,7 +88,7 @@ export function DashboardBottomNavigation() {
             size={22}
             color={moreOpen || isMoreRoute ? colors.accent : colors.mutedForeground}
           />
-          <Text style={[styles.tabLabel, { color: moreOpen || isMoreRoute ? colors.accent : colors.mutedForeground }]}>
+          <Text style={[styles.tabLabel, { color: moreOpen || isMoreRoute ? colors.accentStrong : colors.mutedForeground }]}>
             {tr("Ещё", "Тағы")}
           </Text>
         </Pressable>
@@ -126,18 +126,18 @@ export function DashboardBottomNavigation() {
                 onPress={() => navigate(item.href)}
                 style={[styles.route, active && { backgroundColor: `${colors.accent}14` }]}
               >
-                <View style={[styles.routeIcon, { backgroundColor: active ? colors.accent : colors.secondary }]}>
+                <View style={[styles.routeIcon, { backgroundColor: active ? colors.accentSolid : colors.secondary }]}>
                   <MaterialCommunityIcons
                     name={item.icon}
                     size={19}
                     color={active ? colors.accentForeground : colors.foreground}
                   />
                 </View>
-                <Text style={[styles.routeLabel, { color: active ? colors.accent : colors.foreground }]}>
+                <Text style={[styles.routeLabel, { color: active ? colors.accentStrong : colors.foreground }]}>
                   {item.label[ui]}
                 </Text>
                 {item.showUnread && unread > 0 ? (
-                  <View style={[styles.badge, { backgroundColor: colors.accent }]}>
+                  <View style={[styles.badge, { backgroundColor: colors.accentSolid }]}>
                     <Text style={[styles.badgeText, { color: colors.accentForeground }]}>{unreadLabel}</Text>
                   </View>
                 ) : null}

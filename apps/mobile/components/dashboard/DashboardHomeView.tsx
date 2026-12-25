@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons"
-import { router } from "expo-router"
+import { router, useFocusEffect } from "expo-router"
+import { useCallback } from "react"
 import { Pressable, StyleSheet, Text, View } from "react-native"
 import useSWR from "swr"
 import { AdmissionGoalCard } from "@/components/dashboard/AdmissionGoalCard"
@@ -8,9 +9,12 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Screen } from "@/components/ui/screen"
 import { Skeleton } from "@/components/ui/skeleton"
+import { revalidateAttempts } from "@/lib/api/attempts-cache"
 import { useAuth } from "@/lib/api/auth-context"
 import { localize } from "@/lib/api/i18n"
 import type { ExamType, MistakesSummary, PaginatedResponse, SessionListItem, UserExamStats, UserStats } from "@/lib/api/types"
+import { attemptsLeft, formatNextFree, freePeriodLabel, limitTitle, nextFreeSentence } from "@/lib/billing/free-attempts"
+import { useFreePeriod } from "@/lib/billing/use-free-period"
 import { useTr } from "@/lib/i18n/use-tr"
 import { useUiLocale } from "@/lib/i18n/ui"
 import { fonts } from "@/lib/theme/fonts"
@@ -30,7 +34,8 @@ export function DashboardHomeView() {
   const { colors } = useAppTheme()
   const tr = useTr()
   const { locale } = useUiLocale()
-  const { user } = useAuth()
+  const { user, refresh } = useAuth()
+  const freePeriod = useFreePeriod()
 
   const stats = useSWR<UserStats>("/users/me/stats")
   const summary = useSWR<MistakesSummary>("/tests/mistakes/summary")
@@ -42,6 +47,14 @@ export function DashboardHomeView() {
   const failed = requests.some((r) => r.error)
   const reload = () => Promise.allSettled(requests.map((r) => r.mutate()))
 
+  // Home stays mounted while a test is taken on top of it, and the attempts left are part of the profile.
+  useFocusEffect(
+    useCallback(() => {
+      void refresh()
+      revalidateAttempts()
+    }, [refresh]),
+  )
+
   const name = user?.firstName || user?.telegramUsername || user?.username
   const sessions = sessionsOf(recent.data)
   const inProgress = sessionsOf(active.data)[0] ?? sessions.find((s) => s.status === "in_progress")
@@ -49,8 +62,9 @@ export function DashboardHomeView() {
   const access = user?.accessByExam?.find((a) => a.examSlug === "ent")
   const freeRemaining = user?.trialStatus?.ent.freeRemaining ?? user?.trialStatus?.ent.remaining ?? 0
   const paid = Boolean(user?.hasActiveSubscription || user?.currentTariff?.isPaid)
-  const dailyLimit = access?.reasonCode === "DAILY_LIMIT_REACHED"
-  const needsAccess = access?.hasAccess === false && !dailyLimit
+  const left = attemptsLeft(access)
+  const mustWait = access?.reasonCode === "DAILY_LIMIT_REACHED"
+  const needsAccess = access?.hasAccess === false && !mustWait
   const examHref = ent ? `/dashboard/exams/${ent.id}` : "/dashboard/exams"
   const startHref = needsAccess ? "/dashboard/billing?reason=no_access" : examHref
   const openMistakes = summary.data?.openTotal ?? 0
@@ -82,10 +96,15 @@ export function DashboardHomeView() {
             label: tr("Работать над ошибками", "Қателермен жұмыс істеу"),
             href: "/dashboard/mistakes",
           }
-        : dailyLimit
+        : mustWait
           ? {
-              title: tr("Лимит пробных на сегодня исчерпан", "Бүгінгі сынақтар лимиті таусылды"),
-              text: tr("Пока можно вернуться к решениям и повторить пройденные темы.", "Әзірге шешімдерді қарап, өткен тақырыптарды қайталауға болады."),
+              title: limitTitle(left, freePeriod, locale),
+              text: [
+                nextFreeSentence(access?.nextAllowedAt, locale),
+                tr("Пока можно вернуться к решениям и повторить пройденные темы.", "Әзірге шешімдерді қарап, өткен тақырыптарды қайталауға болады."),
+              ]
+                .filter(Boolean)
+                .join(" "),
               label: tr("Посмотреть результаты", "Нәтижелерді көру"),
               href: "/dashboard/history",
             }
@@ -110,15 +129,14 @@ export function DashboardHomeView() {
   const tariff =
     localize(user?.currentTariff?.name, locale) ||
     (paid ? tr("Платный доступ", "Ақылы қолжетімділік") : tr("Стартовый доступ", "Бастапқы қолжетімділік"))
-  const remaining = !access ? "—" : access.total.isUnlimited ? tr("Без лимита", "Шектеусіз") : String(access.total.remaining ?? "—")
-  const finite = access ? [access.total, access.daily].filter((l) => !l.isUnlimited) : []
-  const today = !access
-    ? "—"
-    : finite.length === 0
-      ? tr("Без лимита", "Шектеусіз")
-      : finite.some((l) => l.remaining == null)
-        ? "—"
-        : String(Math.max(0, Math.min(...finite.map((l) => l.remaining!))))
+  const nextFree = left?.kind === "free" && left.free.remainingToday === 0 ? formatNextFree(left.free.nextResetAt, locale) : null
+  const [attemptsLabel, attemptsValue] =
+    left?.kind === "free"
+      ? [freePeriodLabel(freePeriod, locale), `${left.free.remainingToday} / ${left.free.dailyLimit}`]
+      : [
+          tr("Попыток осталось", "Қалған әрекеттер"),
+          left?.kind === "unlimited" ? tr("Без лимита", "Шектеусіз") : left?.kind === "paid" ? String(left.remaining) : left ? "0" : "—",
+        ]
 
   const results: [string, string | number][] = [
     [tr("Завершено пробных", "Аяқталған сынақтар"), completed ?? "—"],
@@ -190,13 +208,15 @@ export function DashboardHomeView() {
           <Text style={[styles.small, { color: colors.mutedForeground }]}>{tr("Ваш доступ", "Сіздің қолжетімділігіңіз")}</Text>
           <Text style={[styles.tariff, { color: colors.foreground }]}>{tariff}</Text>
           <View style={styles.kv}>
-            <Text style={[styles.text, { color: colors.mutedForeground }]}>{tr("Попыток осталось", "Қалған әрекеттер")}</Text>
-            <Text style={[styles.value, { color: colors.foreground }]}>{remaining}</Text>
+            <Text style={[styles.text, { color: colors.mutedForeground }]}>{attemptsLabel}</Text>
+            <Text style={[styles.value, { color: colors.foreground }]}>{attemptsValue}</Text>
           </View>
-          <View style={styles.kv}>
-            <Text style={[styles.text, { color: colors.mutedForeground }]}>{tr("Можно сегодня", "Бүгін қолжетімді")}</Text>
-            <Text style={[styles.value, { color: colors.foreground }]}>{today}</Text>
-          </View>
+          {nextFree ? (
+            <View style={styles.kv}>
+              <Text style={[styles.text, { color: colors.mutedForeground }]}>{tr("Следующий бесплатный", "Келесі тегін")}</Text>
+              <Text style={[styles.value, styles.nextFree, { color: colors.foreground }]}>{nextFree}</Text>
+            </View>
+          ) : null}
           <Pressable accessibilityRole="link" onPress={() => router.push("/dashboard/billing" as never)} style={styles.linkRow}>
             <Text style={[styles.link, { color: colors.foreground }]}>{tr("Управлять доступом", "Қолжетімділікті басқару")}</Text>
             <MaterialCommunityIcons name="arrow-right" size={13} color={colors.foreground} />
@@ -318,6 +338,7 @@ const styles = StyleSheet.create({
   access: { borderTopWidth: StyleSheet.hairlineWidth, padding: 18, gap: 8 },
   tariff: { fontSize: 16, fontFamily: fonts.sansSemi },
   kv: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
+  nextFree: { flexShrink: 1, textAlign: "right" },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 36 },
   link: { fontSize: 13, fontFamily: fonts.sansSemi },
   result: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },

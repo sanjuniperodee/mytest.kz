@@ -1,6 +1,7 @@
 import { localize, type Locale, type LocalizedText } from "./i18n"
 import type {
   AnswerOption,
+  QuestionSource,
   SessionMetadataSection,
   SessionSectionScore,
   TestAnswer,
@@ -30,6 +31,8 @@ export interface FlatSessionQuestion {
   hasExplanation: boolean
   /** Entries of `imageUrls` embedded in the (paid) explanation — not shown as attached images. */
   explanationImageUrls: string[]
+  /** CC BY source to credit under the question, or null. */
+  source: QuestionSource | null
   multiSelect: boolean
   maxSelections: number | null
   sectionId: string
@@ -239,6 +242,7 @@ export function flattenSessionQuestions(
       reviewStatus,
       hasExplanation: question.hasExplanation === true,
       explanationImageUrls: imageUrls(question.explanationImageUrls),
+      source: question.source ?? null,
       multiSelect: (maxSelections ?? 0) > 1 || isMultiSelect(question.type, options),
       maxSelections,
       sectionId: section?.subjectId ?? subject?.id ?? `section-${sectionIndex}`,
@@ -271,8 +275,8 @@ export function buildReviewSections(
     return [
       {
         id: "all",
-        title: "Вопросы",
-        subjectName: "Вопросы",
+        title: locale === "kk" ? "Сұрақтар" : "Вопросы",
+        subjectName: { ru: "Вопросы", kk: "Сұрақтар" },
         correctCount: questions.filter((q) => q.isCorrect === true).length,
         totalCount: questions.length,
         score: maxPoints > 0 ? Math.round((rawPoints / maxPoints) * 100 * 100) / 100 : undefined,
@@ -303,7 +307,7 @@ export function buildReviewSections(
           ? Math.round((correctCount / totalCount) * 100 * 100) / 100
           : 0)
     const title =
-      localize(section.subjectName, locale) || section.subjectSlug || `Раздел ${index + 1}`
+      localize(section.subjectName, locale) || section.subjectSlug || (locale === "kk" ? `${index + 1}-бөлім` : `Раздел ${index + 1}`)
 
     return {
       id: section.subjectId || `section-${index}`,

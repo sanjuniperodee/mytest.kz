@@ -50,7 +50,7 @@ export function LegalDocScreen({ title, content }: Props) {
                     onPress={run.href ? () => void Linking.openURL(run.href!) : undefined}
                     style={[
                       run.bold && { fontFamily: fonts.sansSemi, color: colors.foreground },
-                      run.href && { color: colors.accent, textDecorationLine: "underline" },
+                      run.href && { color: colors.accentStrong, textDecorationLine: "underline" },
                     ]}
                   >
                     {run.text}

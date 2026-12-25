@@ -1,220 +1,91 @@
-import { Reveal } from "@/components/motion/reveal"
-import { Check, Flame, Gift } from "lucide-react"
-import { ConversionLink } from "./conversion-link"
+"use client"
+
+import { ArrowRight, Check } from "lucide-react"
+import { DEFAULT_MONETIZATION_CONFIG, SEASON_PLAN_CODE, toPublicMonetizationConfig, type BillingPlanDto } from "@bilimland/shared"
 import { loginHref, START_ENT_PATH } from "@/lib/api/login-return"
+import { usePublicMonetization } from "@/lib/api/monetization"
+import { cn } from "@/lib/utils"
+import { ConversionLink } from "./conversion-link"
 
-type Plan = {
-  code: string
-  name: string
-  price: string
-  perDay?: string
-  period: string
-  description: string
-  features: string[]
-  cta: string
-  href: string
-  highlighted?: boolean
-  badge?: string
-  badgeTone?: "accent" | "muted"
-}
+/** До ответа API — каталог по умолчанию, чтобы цены были и в HTML страницы. */
+const fallbackPlans = toPublicMonetizationConfig(DEFAULT_MONETIZATION_CONFIG, "ru").plans
 
-// Те же тарифы, что в каталоге по умолчанию (@bilimland/shared DEFAULT_MONETIZATION_PLANS).
-// Все открывают одно и то же — разбор, тренировку и AI-план — и отличаются только сроком.
 const paidFeatures = [
   "Объяснение к каждой ошибке",
-  "Тренировка слабых тем",
+  "Тренировка по темам без дневного лимита",
   "AI-разбор и план до цели",
-  "Безлимитные пробные ЕНТ и повтор",
+  "Пробные ЕНТ и повтор без ожидания",
   "Без рекламы",
 ]
 
-const planHref = (code: string) => loginHref(`/dashboard/billing?plan=${code}`, `pricing-${code}`)
-
-const plans: Plan[] = [
-  {
-    code: "starter",
-    name: "Неделя",
-    price: "490",
-    period: "7 дней",
-    description: "Разбери ошибки последнего пробного и потренируй слабые темы.",
-    features: paidFeatures,
-    cta: "Открыть на 7 дней",
-    href: planHref("starter"),
-  },
-  {
-    code: "premium",
-    name: "Месяц",
-    price: "2 990",
-    perDay: "≈ 100 ₸ в день",
-    period: "30 дней",
-    description: "Месяц системной подготовки: разборы, слабые темы, пробные без лимита.",
-    features: paidFeatures,
-    cta: "Готовиться месяц",
-    href: planHref("premium"),
-  },
-  {
-    code: "season",
-    name: "До ЕНТ 2027",
-    price: "9 990",
-    perDay: "≈ 1 110 ₸ в месяц — почти втрое дешевле помесячной",
-    period: "9 месяцев · один платёж",
-    description: "Вся подготовка до экзамена без продлений и доплат.",
-    features: paidFeatures,
-    cta: "Готовиться до ЕНТ",
-    href: planHref("season"),
-    highlighted: true,
-    badge: "Выгоднее всего",
-    badgeTone: "accent",
-  },
-]
+const formatPrice = (price: number) => `${price.toLocaleString("ru-RU")} ₸`
+const perDay = (plan: BillingPlanDto) => `${formatPrice(Math.round(plan.priceKzt / plan.durationDays))} в день`
 
 export function Pricing() {
+  const { data } = usePublicMonetization()
+  const plans = [...(data?.plans?.length ? data.plans : fallbackPlans)].sort((a, b) => a.priceKzt - b.priceKzt)
+
   return (
     <section id="pricing" className="border-b border-border/60 bg-secondary/40">
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent-strong">
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            Тарифы
-          </span>
-          <h2 className="mt-5 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
-            Тест — бесплатно. Платишь только за то, что поднимает балл.
-          </h2>
-          <p className="mt-5 text-pretty text-base leading-relaxed text-muted-foreground">
-            Полный пробный ЕНТ можно сдавать бесплатно, без карты. Тариф открывает разбор каждой
-            ошибки, тренировку слабых тем и AI-план — всё, чтобы добрать баллы до гранта.
-          </p>
-        </Reveal>
-
-        {/* Free tier highlight */}
-        <Reveal delay={60} className="mt-10 rounded-2xl border-2 border-accent/30 bg-accent/5 p-5 sm:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15">
-                <Gift className="h-5 w-5 text-accent" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">Пробный ЕНТ бесплатно — без карты</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Полный тест в реальном формате · 120 заданий · таймер · балл по предметам и шанс на грант. Без карты и оплаты.
-                </p>
-              </div>
-            </div>
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
+        <h2 className="max-w-3xl text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Тест бесплатный. Платный — разбор без ограничений
+        </h2>
+        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-16">
+          <div>
+            <h3 className="font-semibold">Бесплатно</h3>
+            <p className="mt-2 leading-relaxed text-muted-foreground">
+              Экспресс и полный пробный ЕНТ, балл по предметам, свои ошибки с верными ответами и короткая тренировка каждый
+              день.
+            </p>
+            <h3 className="mt-8 font-semibold">Любой тариф добавляет</h3>
+            <ul className="mt-3 flex flex-col gap-2.5">
+              {paidFeatures.map((feature) => (
+                <li key={feature} className="flex items-start gap-3">
+                  <Check aria-hidden className="mt-0.5 size-5 shrink-0 text-success" />
+                  {feature}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <ul className="flex flex-col gap-3">
+              {plans.map((plan) => {
+                const isSeason = plan.id === SEASON_PLAN_CODE
+                return (
+                  <li key={plan.id}>
+                    <ConversionLink
+                      href={loginHref(`/dashboard/billing?plan=${plan.id}`, `pricing-${plan.id}`)}
+                      placement={`pricing_${plan.id}`}
+                      className={cn(
+                        "flex items-center justify-between gap-4 rounded-xl border p-5 transition-colors",
+                        isSeason ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-foreground/50",
+                      )}
+                    >
+                      <span>
+                        <span className="block text-lg font-semibold">{plan.name}</span>
+                        <span className={cn("text-sm", isSeason ? "text-background/75" : "text-muted-foreground")}>{perDay(plan)}</span>
+                      </span>
+                      <span className="flex items-center gap-3 text-2xl font-semibold tracking-tight whitespace-nowrap">
+                        {formatPrice(plan.priceKzt)}
+                        <ArrowRight aria-hidden className="size-5" />
+                      </span>
+                    </ConversionLink>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Один платёж через Kaspi или картой, без автопродления. Оплатить может и родитель по ссылке.
+            </p>
             <ConversionLink
               href={loginHref(START_ENT_PATH, "pricing-free")}
               placement="pricing_free"
-              className="inline-flex shrink-0 items-center gap-2 rounded-full bg-accent-solid px-6 py-3 text-sm font-semibold text-accent-foreground transition-opacity hover:opacity-90"
+              className="mt-4 inline-flex min-h-11 items-center font-medium underline underline-offset-4"
             >
-              <Gift className="h-4 w-4" aria-hidden="true" />
-              Получить бесплатно
+              Начать с бесплатного теста
             </ConversionLink>
           </div>
-        </Reveal>
-
-        <div className="mx-auto mt-8 grid max-w-5xl gap-4 md:grid-cols-3">
-          {plans.map((plan, index) => (
-            <Reveal
-              as="article"
-              key={plan.code}
-              delay={index * 80}
-              className={[
-                "relative flex flex-col rounded-2xl border p-6 sm:p-7",
-                plan.highlighted
-                  ? "border-foreground bg-foreground text-background shadow-[0_30px_80px_-30px_oklch(0.18_0.012_60_/_0.55)]"
-                  : "border-border bg-card",
-              ].join(" ")}
-            >
-              {plan.badge && (
-                <span
-                  className={[
-                    "absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider",
-                    plan.badgeTone === "accent"
-                      ? "bg-accent-solid text-accent-foreground"
-                      : "bg-foreground text-background",
-                  ].join(" ")}
-                >
-                  {plan.badge}
-                </span>
-              )}
-
-              <div className="flex items-start justify-between">
-                <h3 className="text-base font-semibold tracking-tight">{plan.name}</h3>
-              </div>
-
-              <div className="mt-5">
-                <div className="mt-1 flex items-baseline gap-1.5 whitespace-nowrap">
-                  <span className="text-4xl font-semibold tracking-tight lg:text-[2.35rem] xl:text-[2.75rem]">
-                    {plan.price}
-                  </span>
-                  <span
-                    className={[
-                      "text-base font-semibold",
-                      plan.highlighted ? "text-background/70" : "text-muted-foreground",
-                    ].join(" ")}
-                  >
-                    ₸
-                  </span>
-                </div>
-                <div
-                  className={[
-                    "mt-1 text-xs font-medium",
-                    plan.highlighted ? "text-background/70" : "text-muted-foreground",
-                  ].join(" ")}
-                >
-                  {plan.period}
-                </div>
-                {plan.perDay && (
-                  <div className={`mt-1 text-xs ${plan.highlighted ? "text-accent-inverse" : "text-accent-strong"}`}>
-                    {plan.perDay}
-                  </div>
-                )}
-              </div>
-
-              <p
-                className={[
-                  "mt-4 text-sm leading-relaxed",
-                  plan.highlighted ? "text-background/75" : "text-muted-foreground",
-                ].join(" ")}
-              >
-                {plan.description}
-              </p>
-
-              <ul className="mt-6 space-y-2.5 text-sm">
-                {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5">
-                    <Check
-                      className={[
-                        "mt-0.5 h-4 w-4 shrink-0",
-                        plan.highlighted ? "text-accent-inverse" : "text-foreground",
-                      ].join(" ")}
-                    />
-                    <span className={plan.highlighted ? "text-background/90" : ""}>
-                      {f}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <ConversionLink
-                href={plan.href}
-                placement={`pricing_${plan.code}`}
-                className={[
-                  "press mt-7 inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold transition-[opacity,transform]",
-                  plan.highlighted
-                    ? "bg-accent-solid text-accent-foreground hover:opacity-90"
-                    : "bg-foreground text-background hover:opacity-90",
-                ].join(" ")}
-              >
-                {plan.cta}
-              </ConversionLink>
-            </Reveal>
-          ))}
-        </div>
-
-        <div className="mt-10 flex flex-col items-center gap-2 text-center">
-          <p className="text-sm text-muted-foreground">
-            Цены в тенге. Оплата через Kaspi или картой Visa / Mastercard. Без автопродления.
-          </p>
         </div>
       </div>
     </section>

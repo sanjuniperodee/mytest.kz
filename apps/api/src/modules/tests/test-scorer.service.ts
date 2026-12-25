@@ -43,8 +43,11 @@ interface ScoreResult {
   score: number; // percentage
   sections: SectionScore[];
   answerScores: AnswerScore[];
-  /** Варианты, выбранные учеником, с тех пор заменены: баллы нельзя пересчитать точно. */
-  hasLostOptions: boolean;
+  /**
+   * Часть исходного теста с тех пор пропала (удалён вопрос или выбранный вариант): точно
+   * пересчитать баллы нельзя, верить нужно сохранённым.
+   */
+  isIncomplete: boolean;
 }
 
 type QuestionPlacement = {
@@ -257,7 +260,8 @@ export class TestScorerService {
     /** Экспресс-ЕНТ: каждый вопрос — 1 балл (ни scoreWeight, ни profileHeavyFrom не действуют). */
     const entExpress = examSlug === 'ent' && entScope === 'express';
 
-    let hasLostOptions = false;
+    // Вопрос удалили из банка вместе с ответом: без него баллы и формат ЕНТ уже не восстановить.
+    let isIncomplete = session.answers.length < (session.totalQuestions ?? 0);
 
     for (const answer of session.answers) {
       const correctOptionIds = answer.question.answerOptions
@@ -288,7 +292,7 @@ export class TestScorerService {
       const optionsLost =
         selectedIds.length > 0 &&
         !answer.question.answerOptions.some((option) => selectedIds.includes(option.id));
-      if (optionsLost) hasLostOptions = true;
+      if (optionsLost) isIncomplete = true;
       const { earned: wEarned, errors } =
         optionsLost && answer.isCorrect === true
           ? { earned: wMax, errors: 0 }
@@ -356,7 +360,7 @@ export class TestScorerService {
         score,
         sections,
         answerScores,
-        hasLostOptions,
+        isIncomplete,
       };
     }
 
@@ -383,7 +387,7 @@ export class TestScorerService {
       score,
       sections,
       answerScores,
-      hasLostOptions,
+      isIncomplete,
     };
   }
 }

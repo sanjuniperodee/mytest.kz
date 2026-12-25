@@ -13,14 +13,14 @@ export default function DashboardLayout() {
   const insets = useSafeAreaInsets()
   const immersive = isImmersiveRoute(pathname)
   return (
-    <View style={[styles.root, { backgroundColor: colors.secondary }]}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       <MobileHeader />
       <View style={styles.contentShell}>
         <View style={styles.contentWrap}>
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: colors.secondary },
+              contentStyle: { backgroundColor: colors.background },
             }}
           />
         </View>

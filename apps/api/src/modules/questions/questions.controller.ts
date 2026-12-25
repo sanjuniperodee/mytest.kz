@@ -14,6 +14,7 @@ import {
   UseGuards,
   UseInterceptors,
   StreamableFile,
+  ParseIntPipe,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { Readable } from 'stream';
@@ -25,6 +26,9 @@ import { existsSync, mkdirSync, unlinkSync } from 'fs';
 import { randomUUID } from 'crypto';
 import { AdminGuard } from '../../common/guards/admin.guard';
 import { isSupportedImageFile } from '../../common/files/image-signature';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { QuestionQualityService } from './question-quality.service';
+import { QuestionRescoreService } from './question-rescore.service';
 import { QuestionsService } from './questions.service';
 import { QUESTION_METADATA_LOCALE_KEY } from '../../common/question-locale';
 import { csvCell, csvHeader, toCsvRow } from '@bilimland/shared';
@@ -40,7 +44,11 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 @Controller('admin/questions')
 @UseGuards(AuthGuard('jwt'), AdminGuard)
 export class QuestionsController {
-  constructor(private questionsService: QuestionsService) {}
+  constructor(
+    private questionsService: QuestionsService,
+    private quality: QuestionQualityService,
+    private rescoring: QuestionRescoreService,
+  ) {}
 
   /** Загрузка одного файла; в БД сохраняется путь `/uploads/question-images/...` */
   @Post('images')
@@ -87,8 +95,33 @@ export class QuestionsController {
   }
 
   @Post()
-  async create(@Body() data: CreateAdminQuestionDto) {
-    return this.questionsService.create(data);
+  async create(@CurrentUser('id') adminId: string, @Body() data: CreateAdminQuestionDto) {
+    return this.questionsService.create(data, adminId);
+  }
+
+  /** Вопросы, где, судя по ответам учеников и жалобам, может быть неверен ключ. */
+  @Get('suspicious')
+  async suspicious(
+    @Query('subjectId', new ParseUUIDPipe({ optional: true })) subjectId?: string,
+    @Query('page', new ParseIntPipe({ optional: true })) page?: number,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+  ) {
+    return this.quality.suspicious({ subjectId, page, limit });
+  }
+
+  @Get(':id/history')
+  async history(@Param('id', ParseUUIDPipe) id: string) {
+    return this.questionsService.history(id);
+  }
+
+  /** Пересчитать прошлые тесты после исправления ключа; dryRun — только посчитать, сколько изменится. */
+  @Post(':id/rescore')
+  async rescore(
+    @CurrentUser('id') adminId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('dryRun') dryRun?: string,
+  ) {
+    return this.rescoring.rescore(id, adminId, { dryRun: dryRun === 'true' });
   }
 
   /** Похожие вопросы для админки (дубликаты / кривые совпадения). */
@@ -132,6 +165,7 @@ export class QuestionsController {
     @Query('difficulty') difficulty?: string,
     @Query('hasExplanation') hasExplanation?: string,
     @Query('contentLocale') contentLocale?: string,
+    @Query('status') status?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
@@ -148,6 +182,7 @@ export class QuestionsController {
       hasExplanation:
         hasExplanation === 'true' ? true : hasExplanation === 'false' ? false : undefined,
       contentLocale: loc,
+      status: status === 'archived' || status === 'active' ? status : undefined,
       page: page ? parseInt(page, 10) : 1,
       limit: Math.min(100, Math.max(1, limit ? parseInt(limit, 10) : 20)),
     });
@@ -155,27 +190,16 @@ export class QuestionsController {
 
   @Patch(':id')
   async update(
+    @CurrentUser('id') adminId: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateAdminQuestionDto,
   ) {
-    if (
-      data &&
-      (data.content !== undefined ||
-        Array.isArray(data.answerOptions) ||
-        data.imageUrls !== undefined ||
-        data.explanation !== undefined)
-    ) {
-      return this.questionsService.updateFull(id, data);
-    }
-    return this.questionsService.update(
-      id,
-      data as Parameters<QuestionsService['update']>[1],
-    );
+    return this.questionsService.updateFull(id, data, adminId);
   }
 
   @Delete(':id')
-  async delete(@Param('id', ParseUUIDPipe) id: string) {
-    return this.questionsService.delete(id);
+  async delete(@CurrentUser('id') adminId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.questionsService.delete(id, adminId);
   }
 
   @Get('export')

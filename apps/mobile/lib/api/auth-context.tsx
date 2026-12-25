@@ -9,7 +9,7 @@ import {
 } from "react"
 import { mutate as globalMutate } from "swr"
 import { clearChatMediaCache } from "@/lib/social/media"
-import { api } from "./client"
+import { ApiError, api, onSessionExpired } from "./client"
 import {
   Scope,
   clearTokens,
@@ -24,12 +24,16 @@ interface AuthContextValue {
   user: User | null
   isLoading: boolean
   isAuthenticated: boolean
+  /** Signed in on this device, but the profile could not be loaded: offer a retry, not the login form. */
+  isUnreachable: boolean
   scope: Scope
   signOut: () => void
   setSession: (data: AuthResponse) => Promise<void>
   /** Reloads the profile in place; the screen stays mounted. */
   refresh: () => Promise<User | null>
 }
+
+const PROFILE_TIMEOUT_MS = 20_000
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
@@ -42,20 +46,28 @@ export function AuthProvider({
 }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setLoading] = useState(true)
+  const [hasLoadFailed, setLoadFailed] = useState(false)
 
   const loadCurrentUser = useCallback(async (): Promise<User | null> => {
-    const token = getAccessToken(scope)
-    if (!token) {
+    if (!getAccessToken(scope)) {
       setUser(null)
       return null
     }
     try {
-      const me = await api<User>("/users/me", { scope })
+      const me = await api<User>("/users/me", { scope, timeoutMs: PROFILE_TIMEOUT_MS })
+      if (!getAccessToken(scope)) return null // signed out while the profile was loading
+      setLoadFailed(false)
       setUser(me)
       return me
-    } catch {
-      await clearTokens(scope)
-      setUser(null)
+    } catch (error) {
+      // `api` has already tried to refresh the session, so a 401 here is the server's final word.
+      if (error instanceof ApiError && error.status === 401) {
+        await clearTokens(scope)
+        setLoadFailed(false)
+        setUser(null)
+      } else {
+        setLoadFailed(true)
+      }
       return null
     }
   }, [scope])
@@ -80,9 +92,21 @@ export function AuthProvider({
     }
   }, [loadCurrentUser, scope])
 
+  // Any request can find out that the session is over, not only the profile one.
+  useEffect(
+    () =>
+      onSessionExpired((expired) => {
+        if (expired !== scope) return
+        setLoadFailed(false)
+        setUser(null)
+      }),
+    [scope],
+  )
+
   const setSession = useCallback(
     async (data: AuthResponse) => {
       await setTokens(scope, data)
+      setLoadFailed(false)
       setUser(data.user)
       setLoading(false)
     },
@@ -104,6 +128,7 @@ export function AuthProvider({
     clearChatMediaCache()
     // Cached answers belong to the previous account.
     void globalMutate(() => true, undefined, { revalidate: false })
+    setLoadFailed(false)
     setUser(null)
     setLoading(false)
   }, [scope])
@@ -115,12 +140,13 @@ export function AuthProvider({
       user,
       isLoading,
       isAuthenticated: !!user,
+      isUnreachable: !user && hasLoadFailed,
       scope,
       signOut,
       setSession,
       refresh,
     }),
-    [user, isLoading, scope, signOut, setSession, refresh],
+    [user, isLoading, hasLoadFailed, scope, signOut, setSession, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

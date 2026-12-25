@@ -113,7 +113,7 @@ export function ThemeLessonView({ themeId }: { themeId: string }) {
   )
 
   if (!lesson) return (
-    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.secondary }]}>
+    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.background }]}>
       <Pressable onPress={() => router.replace(back as never)} style={styles.back}><MaterialCommunityIcons name="arrow-left" size={18} color={colors.foreground} /><Text style={{ color: colors.foreground, fontFamily: fonts.sansSemi }}>{tr("К предмету", "Пәнге оралу")}</Text></Pressable>
       {summary}
       <Card style={{ gap: 10, borderStyle: "dashed" }}>
@@ -133,7 +133,7 @@ export function ThemeLessonView({ themeId }: { themeId: string }) {
 
   return (
     <>
-      <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.secondary }]}>
+      <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.background }]}>
         <Pressable onPress={() => router.replace(back as never)} style={styles.back}><MaterialCommunityIcons name="arrow-left" size={18} color={colors.foreground} /><Text style={{ color: colors.foreground, fontFamily: fonts.sansSemi }}>{tr("К предмету", "Пәнге оралу")}</Text></Pressable>
         {summary}
         <Card style={{ gap: 6 }}>

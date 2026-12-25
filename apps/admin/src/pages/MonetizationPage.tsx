@@ -36,6 +36,7 @@ import {
 import {
   AD_PLACEMENT_KEYS,
   AD_PLACEMENT_LABELS,
+  DAILY_PRACTICE_QUESTIONS_MAX,
   FREE_DAILY_ATTEMPTS_MAX,
   PREMIUM_FEATURE_KEYS,
   PREMIUM_FEATURE_LABELS,
@@ -48,6 +49,7 @@ import {
   type MonetizationValidationError,
 } from '@bilimland/shared';
 import { api } from '../api/client';
+import { formatKzt, pluralRu } from '../lib/format';
 import { AdminPageShell } from '../components/AdminPageShell';
 import { PageHero } from '../components/PageHero';
 import './monetization.css';
@@ -62,10 +64,6 @@ const QUERY_KEY = ['admin-monetization'];
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-function formatKzt(value: number): string {
-  return `${value.toLocaleString('ru-RU')} ₸`;
-}
-
 function formatSavedAt(iso: string | null): string {
   if (!iso) return 'ещё не сохранялось — действуют настройки по умолчанию';
   return `сохранено ${new Date(iso).toLocaleString('ru-RU', {
@@ -79,14 +77,6 @@ function formatSavedAt(iso: string | null): string {
 /** «Объяснения к вопросам» → «объяснения к вопросам», но «AI-разбор» остаётся «AI-разбор». */
 function lowerFirst(text: string): string {
   return /^[A-Z]{2}/.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-function pluralRu(n: number, one: string, few: string, many: string): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
 }
 
 function attemptsLabel(plan: Pick<MonetizationPlan, 'attemptsLimit' | 'dailyLimit'>): string {
@@ -528,7 +518,9 @@ export function MonetizationPage() {
             <GiftOutlined className="pg-money__flow-icon" />
             <div className="pg-money__flow-k">Бесплатно каждому</div>
             <div className="pg-money__flow-v">
-              {freeDaily > 0 ? `${freeDaily} ЕНТ в день` : 'выключено'}
+              {freeDaily > 0
+                ? `${freeDaily} ЕНТ ${draft.freeTier.periodDays === 7 ? 'в неделю' : 'в день'}`
+                : 'выключено'}
             </div>
             <p>Сброс в полночь по часовому поясу ученика. Бесплатный тест — «тест дня», общий для всех.</p>
           </div>
@@ -660,6 +652,49 @@ export function MonetizationPage() {
                 }
               />
             </div>
+          </section>
+
+          <section className="pg-money__panel">
+            <header className="pg-money__panel-head">
+              <h2>
+                <ThunderboltOutlined /> Тренировка дня
+              </h2>
+              <p>
+                Короткая ежедневная подборка: повторение ошибок и слабые темы. С подпиской можно брать следующую подборку в
+                тот же день.
+              </p>
+            </header>
+            {(
+              [
+                ['freeQuestions', 'Вопросов бесплатно', '0 — тренировка только по подписке.'],
+                ['paidQuestions', 'Вопросов с подпиской', 'Размер каждой подборки.'],
+              ] as const
+            ).map(([key, title, hint]) => (
+              <div key={key} className="pg-money__row">
+                <div>
+                  <div className="pg-money__row-title">{title}</div>
+                  <div className="pg-money__row-desc">{hint}</div>
+                  <FieldError text={errorAt(`dailyPractice.${key}`)} />
+                </div>
+                <InputNumber
+                  aria-label={title}
+                  min={key === 'freeQuestions' ? 0 : 1}
+                  max={DAILY_PRACTICE_QUESTIONS_MAX}
+                  precision={0}
+                  value={draft.dailyPractice[key]}
+                  onChange={(v) =>
+                    update((cfg) => ({ ...cfg, dailyPractice: { ...cfg.dailyPractice, [key]: Number(v ?? 0) } }))
+                  }
+                />
+              </div>
+            ))}
+            {!draft.premiumFeatures.mistakesPractice ? (
+              <Alert
+                type="info"
+                showIcon
+                message="«Работа над ошибками» сейчас бесплатна для всех, поэтому все получают подборки как с подпиской."
+              />
+            ) : null}
           </section>
 
           <section className="pg-money__panel">

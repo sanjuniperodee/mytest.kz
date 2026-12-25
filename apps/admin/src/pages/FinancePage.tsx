@@ -118,11 +118,11 @@ export function FinancePage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [status, setStatus] = useState<'all' | FinanceOrder['status']>('all');
+  const [status, setStatus] = useState<'all' | 'undelivered' | FinanceOrder['status']>('all');
   const [provider, setProvider] = useState<string>('all');
   const [refundingOrderId, setRefundingOrderId] = useState<string | null>(null);
 
-  const { data, isPending, isFetching } = useQuery<FinanceResponse>({
+  const { data, isPending, isFetching, refetch } = useQuery<FinanceResponse>({
     queryKey: ['admin-finance-orders', search, page, status, provider],
     queryFn: async () => {
       const { data } = await api.get<FinanceResponse>('/admin/finance/orders', {
@@ -130,7 +130,8 @@ export function FinancePage() {
           search: search || undefined,
           page,
           limit: PAGE_SIZE,
-          status,
+          status: status === 'undelivered' ? 'all' : status,
+          undelivered: status === 'undelivered',
           provider,
         },
       });
@@ -401,13 +402,14 @@ export function FinancePage() {
               }}
               options={[
                 { value: 'all', label: 'Все статусы' },
+                { value: 'undelivered', label: 'Оплачено, доступ не выдан' },
                 { value: 'paid', label: 'paid' },
                 { value: 'pending', label: 'pending' },
                 { value: 'created', label: 'created' },
                 { value: 'cancelled', label: 'cancelled' },
                 { value: 'failed', label: 'failed' },
               ]}
-              style={{ minWidth: 180 }}
+              style={{ minWidth: 240 }}
             />
             <Select
               value={provider}
@@ -418,7 +420,9 @@ export function FinancePage() {
               options={providers}
               style={{ minWidth: 180 }}
             />
-            <Button onClick={() => setPage(1)}>Обновить</Button>
+            <Button loading={isFetching} onClick={() => void refetch()}>
+              Обновить
+            </Button>
           </Space>
           <div className="pg-finance__status-line">
             <span>Всего: {data?.summary.totalOrders ?? 0}</span>

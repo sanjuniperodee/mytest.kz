@@ -88,7 +88,7 @@ function HowItWorks({ colors }: { colors: ReturnType<typeof useAppTheme>["colors
   ]
   return (
     <View style={howStyles.section}>
-      <Text style={[howStyles.kicker, { color: colors.accent }]}>Как это работает</Text>
+      <Text style={[howStyles.kicker, { color: colors.accentStrong }]}>Как это работает</Text>
       <View style={{ gap: 16, marginTop: 16 }}>
         {steps.map((s, i) => (
           <View key={i} style={howStyles.step}>
@@ -159,7 +159,7 @@ function Features({ colors }: { colors: ReturnType<typeof useAppTheme>["colors"]
   ]
   return (
     <View style={{ paddingHorizontal: 20, paddingVertical: 16 }}>
-      <Text style={[howStyles.kicker, { color: colors.accent, marginBottom: 16 }]}>
+      <Text style={[howStyles.kicker, { color: colors.accentStrong, marginBottom: 16 }]}>
         Преимущества
       </Text>
       {items.map((f, i) => (
@@ -234,7 +234,7 @@ export default function LandingScreen() {
           {/* Hero */}
           <View style={styles.hero}>
             <View style={[styles.badge, { backgroundColor: colors.secondary }]}>
-              <Text style={[styles.badgeText, { color: colors.accent }]}>
+              <Text style={[styles.badgeText, { color: colors.accentStrong }]}>
                 Подготовка к ЕНТ 2026
               </Text>
             </View>
@@ -256,7 +256,7 @@ export default function LandingScreen() {
               onPress={() => router.push("/login")}
               style={{ marginTop: 12, alignSelf: "center" }}
             >
-              <Text style={{ color: colors.accent, fontFamily: fonts.sansSemi, fontSize: 14 }}>
+              <Text style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi, fontSize: 14 }}>
                 Уже есть аккаунт? Вход
               </Text>
             </Pressable>
@@ -325,21 +325,21 @@ export default function LandingScreen() {
             </Text>
             <View style={styles.footerLinks}>
               <Text
-                style={{ color: colors.accent, fontFamily: fonts.sansSemi }}
+                style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi }}
                 onPress={() => router.push("/legal/privacy" as Href)}
               >
                 Конфиденциальность
               </Text>
               <Text style={{ color: colors.mutedForeground }}>·</Text>
               <Text
-                style={{ color: colors.accent, fontFamily: fonts.sansSemi }}
+                style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi }}
                 onPress={() => router.push("/legal/terms" as Href)}
               >
                 Условия
               </Text>
               <Text style={{ color: colors.mutedForeground }}>·</Text>
               <Text
-                style={{ color: colors.accent, fontFamily: fonts.sansSemi }}
+                style={{ color: colors.accentStrong, fontFamily: fonts.sansSemi }}
                 onPress={() => router.push("/legal/support" as Href)}
               >
                 Поддержка

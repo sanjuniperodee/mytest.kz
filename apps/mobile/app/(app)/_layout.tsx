@@ -2,6 +2,7 @@ import { Stack } from "expo-router"
 import { Redirect, router, usePathname } from "expo-router"
 import { useEffect } from "react"
 import { SafeAreaView } from "react-native-safe-area-context"
+import { SessionUnreachable } from "@/components/auth/SessionUnreachable"
 import { Spinner } from "@/components/ui/spinner"
 import { useAuth } from "@/lib/api/auth-context"
 import { useAppTheme } from "@/lib/theme/provider"
@@ -9,7 +10,7 @@ import { useAppTheme } from "@/lib/theme/provider"
 const CHANNEL_GATE = "/dashboard/channel-gate"
 
 export default function AppLayout() {
-  const { isLoading, isAuthenticated, user } = useAuth()
+  const { isLoading, isAuthenticated, isUnreachable, user } = useAuth()
   const pathname = usePathname()
   const { colors } = useAppTheme()
 
@@ -28,6 +29,7 @@ export default function AppLayout() {
     )
   }
 
+  if (isUnreachable) return <SessionUnreachable />
   if (!isAuthenticated) return <Redirect href="/login" />
 
   if (
@@ -42,5 +44,5 @@ export default function AppLayout() {
     )
   }
 
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.secondary } }} />
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
 }

@@ -18,6 +18,7 @@ export class AdminFinanceController {
     @Query('status') status?: PaymentOrderStatus | 'all',
     @Query('provider') provider?: string,
     @Query('compact') compact?: string,
+    @Query('undelivered') undelivered?: string,
   ) {
     return this.financeService.getFinanceOrders({
       search,
@@ -26,6 +27,7 @@ export class AdminFinanceController {
       status,
       provider,
       compact: compact === 'true',
+      undelivered: undelivered === 'true',
     });
   }
 

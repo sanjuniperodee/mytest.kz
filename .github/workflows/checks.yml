@@ -124,6 +124,7 @@ jobs:
           npm run build
           npx prisma migrate deploy
           npx ts-node prisma/seed.ts
+          npx ts-node prisma/seed-grant-admission.ts
       - name: API и сайт
         run: |
           (cd apps/api && node dist/main.js > /tmp/api.log 2>&1 &)
@@ -135,7 +136,7 @@ jobs:
           NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:3001
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
       - name: Путь ученика
-        run: npx playwright test e2e/student-journey.spec.ts
+        run: npx playwright test
         env:
           PW_NO_WEB_SERVER: 1
           PLAYWRIGHT_BASE_URL: http://localhost:3000

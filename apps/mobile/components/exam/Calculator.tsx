@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from "react-native"
+import { useTr } from "@/lib/i18n/use-tr"
 import { useAppTheme } from "@/lib/theme/provider"
 
 type Op = "+" | "-" | "*" | "/"
@@ -169,6 +170,7 @@ export function Calculator({
   open: boolean
   onClose: () => void
 }) {
+  const tr = useTr()
   const { colors } = useAppTheme()
   const [state, dispatch] = useReducer(calcReducer, initialState)
 
@@ -178,8 +180,8 @@ export function Calculator({
         <Pressable style={styles.backdrop} onPress={onClose} />
         <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.head, { borderColor: colors.border }]}>
-            <Text style={[styles.title, { color: colors.foreground }]}>Калькулятор</Text>
-            <Pressable hitSlop={12} onPress={onClose} accessibilityLabel="Закрыть">
+            <Text style={[styles.title, { color: colors.foreground }]}>{tr("Калькулятор", "Калькулятор")}</Text>
+            <Pressable hitSlop={12} onPress={onClose} accessibilityRole="button" accessibilityLabel={tr("Закрыть", "Жабу")}>
               <Text style={{ fontSize: 18, color: colors.mutedForeground }}>✕</Text>
             </Pressable>
           </View>

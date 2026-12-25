@@ -35,7 +35,7 @@ export function HistoryView() {
   const selectedLabel = options.find((item) => item.value === examTypeId)?.label ?? options[0].label
 
   return (
-    <ScrollView contentContainerStyle={[styles.pad, { backgroundColor: colors.secondary }]}> 
+    <ScrollView contentContainerStyle={[styles.pad, { backgroundColor: colors.background }]}> 
       <Text style={[styles.h1, { color: colors.foreground }]}>{ui === "kk" ? "Емтихандар тарихы" : "История экзаменов"}</Text>
       <Text style={[styles.lead, { color: colors.mutedForeground }]}>{ui === "kk" ? "Барлық емтихандар бойынша барлық әрекеттеріңіз" : "Все твои попытки по всем экзаменам"}</Text>
       <Pressable onPress={() => setPickerOpen(true)} style={[styles.filter, { borderColor: colors.border, backgroundColor: colors.card }]}><Text numberOfLines={1} style={[styles.filterText, { color: colors.foreground }]}>{selectedLabel}</Text><MaterialCommunityIcons name="chevron-down" size={20} color={colors.mutedForeground} /></Pressable>

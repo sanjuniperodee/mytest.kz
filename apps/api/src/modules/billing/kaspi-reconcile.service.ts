@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { TelegramBotService } from '../telegram/telegram-bot.service';
 import { BillingService } from './billing.service';
 
 // Горячий проход: каждые ~2с, но только по «свежим» pending-заказам (юзер платит прямо
@@ -10,6 +11,9 @@ const DEFAULT_FAST_WINDOW_MIN = 20;
 const DEFAULT_SLOW_INTERVAL_MS = 3 * 60 * 1000;
 const DEFAULT_LOOKBACK_HOURS = 72;
 const STARTUP_DELAY_MS = 10 * 1000;
+/** Как часто напоминать админу, пока сессия Kaspi не восстановлена. */
+const SESSION_REMINDER_MS = 12 * 60 * 60 * 1000;
+const SESSION_FAILED_PROBES_TO_ALERT = 2;
 
 /**
  * Фоновый добор Kaspi-платежей в два уровня:
@@ -36,10 +40,15 @@ export class KaspiReconcileService implements OnModuleInit, OnModuleDestroy {
   private fastWindowMs = DEFAULT_FAST_WINDOW_MIN * 60 * 1000;
   private slowIntervalMs = DEFAULT_SLOW_INTERVAL_MS;
   private lookbackHours = DEFAULT_LOOKBACK_HOURS;
+  /** Когда админу последний раз написали, что сессия не работает; null — она работает. */
+  private sessionDownNotifiedAt: Date | null = null;
+  /** Неудачных проверок сессии подряд. */
+  private sessionFailedProbes = 0;
 
   constructor(
     private readonly config: ConfigService,
     private readonly billing: BillingService,
+    private readonly telegram: TelegramBotService,
   ) {}
 
   onModuleInit() {
@@ -148,19 +157,54 @@ export class KaspiReconcileService implements OnModuleInit, OnModuleDestroy {
       this.runningSlow = false;
     }
 
-    // Probe the Kaspi POS session — it's the single dependency behind webhook AND
-    // reconcile. When it dies, payments silently stop confirming. Emit ONE distinct
-    // line so monitoring can alert (Grafana rule matches "KASPI_SESSION_INACTIVE").
     try {
-      const status = await this.billing.kaspiSetupStatus();
-      if (status.configured && !status.sessionActive) {
-        this.logger.error(
-          'KASPI_SESSION_INACTIVE: Kaspi POS session is not authenticated — payments cannot be confirmed until re-auth via OTP.',
-        );
-      }
+      await this.probeKaspiSession();
     } catch {
       // A session-probe failure must not break the reconcile loop.
     }
+  }
+
+  /**
+   * Probe the Kaspi POS session — it's the single dependency behind webhook AND
+   * reconcile. When it dies, payments silently stop confirming. Emit ONE distinct
+   * line so monitoring can alert (Grafana rule matches "KASPI_SESSION_INACTIVE"),
+   * and tell the admin in Telegram when the session goes down and when it is back.
+   */
+  async probeKaspiSession(now = new Date()): Promise<void> {
+    const status = await this.billing.kaspiSetupStatus();
+    if (!status.configured) return;
+
+    if (status.sessionActive) {
+      this.sessionFailedProbes = 0;
+      if (!this.sessionDownNotifiedAt) return;
+      const sent = await this.telegram.notifyAdmin(
+        '✅ <b>Kaspi снова на связи</b>\nОплаты подтверждаются, доступ выдаётся автоматически.',
+      );
+      if (sent) this.sessionDownNotifiedAt = null;
+      return;
+    }
+
+    this.logger.error(
+      'KASPI_SESSION_INACTIVE: Kaspi POS session is not authenticated — payments cannot be confirmed until re-auth via OTP.',
+    );
+    // Перезапуск сайдкара и сбой сети выглядят так же, поэтому пишем со второй проверки подряд.
+    this.sessionFailedProbes++;
+    if (this.sessionFailedProbes < SESSION_FAILED_PROBES_TO_ALERT) return;
+    const last = this.sessionDownNotifiedAt;
+    if (last && now.getTime() - last.getTime() < SESSION_REMINDER_MS) return;
+    const sent = await this.telegram.notifyAdmin(
+      [
+        `🔴 <b>Kaspi: сессия ${last ? 'всё ещё не работает' : 'не работает'}</b>`,
+        'Новые оплаты не подтверждаются, доступ по ним не выдаётся.',
+        `Войти заново: ${this.telegram.escapeForTelegram(this.kaspiSetupUrl())}`,
+      ].join('\n'),
+    );
+    if (sent) this.sessionDownNotifiedAt = now;
+  }
+
+  private kaspiSetupUrl(): string {
+    const site = this.config.get<string>('PUBLIC_SITE_URL')?.trim() || 'https://my-test.kz';
+    return `${site.replace(/\/+$/, '')}/dashboard/kaspi-setup`;
   }
 
   private parseBool(raw: string): boolean {

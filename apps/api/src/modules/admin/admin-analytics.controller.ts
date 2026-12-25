@@ -24,6 +24,11 @@ export class AdminAnalyticsController {
     return this.growthAnalytics.report(from, to, page === undefined ? 1 : Number(page));
   }
 
+  @Get('retention')
+  retention(@Query('weeks') weeks?: string) {
+    return this.growthAnalytics.retention(weeks === undefined ? undefined : Number(weeks));
+  }
+
   @Get('ent-trials')
   async getEntTrials() {
     return this.adminAnalyticsService.getEntTrialAnalytics();

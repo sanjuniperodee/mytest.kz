@@ -1,6 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { planAnswerOptionChanges, type AnswerOptionInput } from './domain/answer-options';
+import {
+  QUESTION_AUDIT_TARGET,
+  questionChange,
+  questionSnapshot,
+  type QuestionChange,
+} from './domain/question-audit';
 import { PrismaService } from '../../database/prisma.service';
 import {
   QUESTION_METADATA_LOCALE_KEY,
@@ -24,6 +30,13 @@ function tokenizeSearchNeedle(value: string): string[] {
       .sort((a, b) => b.length - a.length),
   )];
 }
+
+const ADMIN_QUESTION_INCLUDE = {
+  answerOptions: { orderBy: { sortOrder: 'asc' } },
+  subject: { select: { id: true, name: true, slug: true } },
+  examType: { select: { id: true, name: true, slug: true } },
+  topic: { select: { id: true, name: true } },
+} satisfies Prisma.QuestionInclude;
 
 @Injectable()
 export class QuestionsService {
@@ -62,7 +75,7 @@ export class QuestionsService {
     answerOptions: { content: Prisma.InputJsonValue; isCorrect: boolean; sortOrder: number }[];
     /** ЕНТ: явный вес в баллах (1–5); null — по правилу секции шаблона */
     scoreWeight?: number | null;
-  }) {
+  }, actorId?: string) {
     const loc = data.contentLocale ?? 'ru';
     const sw =
       data.scoreWeight === undefined || data.scoreWeight === null
@@ -74,29 +87,79 @@ export class QuestionsService {
       examTypeId: data.examTypeId,
     });
     this.assertAnswerOptions(data.type, data.answerOptions);
-    return this.prisma.question.create({
-      data: {
-        topicId: data.topicId,
-        subjectId: data.subjectId,
-        examTypeId: data.examTypeId,
-        difficulty: data.difficulty,
-        type: data.type,
-        scoreWeight: sw !== null && Number.isFinite(sw) ? Math.max(1, Math.min(5, sw)) : null,
-        content: data.content,
-        explanation: data.explanation ?? Prisma.DbNull,
-        imageUrls: data.imageUrls ?? Prisma.DbNull,
-        metadata: {
-          [QUESTION_METADATA_LOCALE_KEY]: loc,
-        } as Prisma.InputJsonValue,
-        answerOptions: {
-          create: data.answerOptions.map((opt) => ({
-            content: opt.content,
-            isCorrect: opt.isCorrect,
-            sortOrder: opt.sortOrder,
-          })),
+    return this.prisma.$transaction(async (tx) => {
+      const created = await tx.question.create({
+        data: {
+          topicId: data.topicId,
+          subjectId: data.subjectId,
+          examTypeId: data.examTypeId,
+          difficulty: data.difficulty,
+          type: data.type,
+          scoreWeight: sw !== null && Number.isFinite(sw) ? Math.max(1, Math.min(5, sw)) : null,
+          content: data.content,
+          explanation: data.explanation ?? Prisma.DbNull,
+          imageUrls: data.imageUrls ?? Prisma.DbNull,
+          metadata: {
+            [QUESTION_METADATA_LOCALE_KEY]: loc,
+          } as Prisma.InputJsonValue,
+          answerOptions: {
+            create: data.answerOptions.map((opt) => ({
+              content: opt.content,
+              isCorrect: opt.isCorrect,
+              sortOrder: opt.sortOrder,
+            })),
+          },
         },
+        include: { answerOptions: true },
+      });
+      await this.audit(tx, actorId, created.id, {
+        action: 'question.created',
+        before: {},
+        after: questionSnapshot(created) as unknown as Prisma.InputJsonObject,
+      });
+      return created;
+    });
+  }
+
+  /** Кто и что менял в вопросе, от новых к старым. */
+  async history(questionId: string) {
+    const entries = await this.prisma.adminAudit.findMany({
+      where: { targetType: QUESTION_AUDIT_TARGET, targetId: questionId },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      include: {
+        actor: { select: { id: true, firstName: true, lastName: true, telegramUsername: true } },
       },
-      include: { answerOptions: true },
+    });
+    return entries.map(({ id, action, before, after, createdAt, actor }) => ({
+      id,
+      action,
+      before,
+      after,
+      createdAt,
+      actor: {
+        id: actor.id,
+        name:
+          [actor.firstName, actor.lastName].filter(Boolean).join(' ') || actor.telegramUsername || null,
+      },
+    }));
+  }
+
+  /** Без автора пишут только импорты: они создают вопросы пачками. */
+  private async audit(
+    tx: Prisma.TransactionClient,
+    actorId: string | undefined,
+    questionId: string,
+    change: QuestionChange | null,
+  ) {
+    if (!actorId || !change) return;
+    await tx.adminAudit.create({
+      data: {
+        actorUserId: actorId,
+        targetType: QUESTION_AUDIT_TARGET,
+        targetId: questionId,
+        ...change,
+      },
     });
   }
 
@@ -109,11 +172,14 @@ export class QuestionsService {
     hasExplanation?: boolean;
     /** kk | ru — только с меткой; unset — без metadata (legacy) */
     contentLocale?: 'kk' | 'ru' | 'unset';
+    /** По умолчанию — активные, а при поиске по id — любые. */
+    status?: 'active' | 'archived';
     page?: number;
     limit?: number;
   }) {
     const { page = 1, limit = 20, contentLocale, ...where } = filters;
-    const whereClause: Prisma.QuestionWhereInput = { isActive: true };
+    const status = where.status ?? (where.id ? undefined : 'active');
+    const whereClause: Prisma.QuestionWhereInput = status ? { isActive: status === 'active' } : {};
 
     if (where.id) whereClause.id = where.id;
     if (where.examTypeId) whereClause.examTypeId = where.examTypeId;
@@ -141,12 +207,7 @@ export class QuestionsService {
     const [items, total] = await Promise.all([
       this.prisma.question.findMany({
         where: whereClause,
-        include: {
-          answerOptions: { orderBy: { sortOrder: 'asc' } },
-          subject: { select: { id: true, name: true, slug: true } },
-          examType: { select: { id: true, name: true, slug: true } },
-          topic: { select: { id: true, name: true } },
-        },
+        include: ADMIN_QUESTION_INCLUDE,
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
@@ -205,7 +266,7 @@ export class QuestionsService {
   }
 
   /**
-   * Полное обновление вопроса из админки: контент, метаданные, варианты (полная замена списка).
+   * Правка вопроса из админки: меняются только переданные поля. Список вариантов передаётся целиком.
    */
   async updateFull(
     id: string,
@@ -221,9 +282,14 @@ export class QuestionsService {
       contentLocale?: QuestionContentLocale;
       answerOptions?: AnswerOptionInput[];
       scoreWeight?: number | null;
+      isActive?: boolean;
     },
+    actorId?: string,
   ) {
-    const existing = await this.prisma.question.findUnique({ where: { id } });
+    const existing = await this.prisma.question.findUnique({
+      where: { id },
+      include: { answerOptions: { orderBy: { sortOrder: 'asc' } } },
+    });
     if (!existing) throw new NotFoundException('Question not found');
     await this.assertQuestionTopicScope({
       topicId: data.topicId ?? existing.topicId,
@@ -240,18 +306,18 @@ export class QuestionsService {
       prevMeta[QUESTION_METADATA_LOCALE_KEY] = data.contentLocale;
     }
 
-    const replaceAnswers = Array.isArray(data.answerOptions);
-    if (replaceAnswers) {
-      this.assertAnswerOptions(data.type ?? existing.type, data.answerOptions);
+    const type = data.type ?? existing.type;
+    if (data.answerOptions || type !== existing.type) {
+      this.assertAnswerOptions(type, data.answerOptions ?? existing.answerOptions);
     }
 
     return this.prisma.$transaction(async (tx) => {
-      if (replaceAnswers) {
+      if (data.answerOptions) {
         const stored = await tx.answerOption.findMany({
           where: { questionId: id },
           orderBy: { sortOrder: 'asc' },
         });
-        const changes = planAnswerOptionChanges(stored, data.answerOptions!);
+        const changes = planAnswerOptionChanges(stored, data.answerOptions);
         await tx.answerOption.deleteMany({ where: { id: { in: changes.deleteIds } } });
         for (const { id: optionId, data: option } of changes.update) {
           await tx.answerOption.update({ where: { id: optionId }, data: option });
@@ -261,14 +327,14 @@ export class QuestionsService {
         });
       }
 
-      return tx.question.update({
+      const updated = await tx.question.update({
         where: { id },
         data: {
-          ...(data.topicId !== undefined ? { topicId: data.topicId } : {}),
-          ...(data.subjectId !== undefined ? { subjectId: data.subjectId } : {}),
-          ...(data.examTypeId !== undefined ? { examTypeId: data.examTypeId } : {}),
-          ...(data.difficulty !== undefined ? { difficulty: data.difficulty } : {}),
-          ...(data.type !== undefined ? { type: data.type } : {}),
+          ...(data.topicId != null ? { topicId: data.topicId } : {}),
+          ...(data.subjectId != null ? { subjectId: data.subjectId } : {}),
+          ...(data.examTypeId != null ? { examTypeId: data.examTypeId } : {}),
+          ...(data.difficulty != null ? { difficulty: data.difficulty } : {}),
+          ...(data.type != null ? { type: data.type } : {}),
           ...(data.scoreWeight !== undefined
             ? {
                 scoreWeight:
@@ -291,14 +357,18 @@ export class QuestionsService {
               }
             : {}),
           ...(data.contentLocale !== undefined ? { metadata: prevMeta as Prisma.InputJsonValue } : {}),
+          ...(data.isActive != null ? { isActive: data.isActive } : {}),
+          updatedAt: new Date(),
         },
-        include: {
-          answerOptions: { orderBy: { sortOrder: 'asc' } },
-          subject: { select: { id: true, name: true, slug: true } },
-          examType: { select: { id: true, name: true, slug: true } },
-          topic: { select: { id: true, name: true } },
-        },
+        include: ADMIN_QUESTION_INCLUDE,
       });
+      await this.audit(
+        tx,
+        actorId,
+        id,
+        questionChange(questionSnapshot(existing), questionSnapshot(updated)),
+      );
+      return updated;
     });
   }
 
@@ -459,11 +529,9 @@ export class QuestionsService {
     return { items: scored };
   }
 
-  async delete(id: string) {
-    return this.prisma.question.update({
-      where: { id },
-      data: { isActive: false },
-    });
+  /** Вопрос уходит в архив: на него ссылаются прошлые тесты. */
+  async delete(id: string, actorId?: string) {
+    return this.updateFull(id, { isActive: false }, actorId);
   }
 
   async *exportQuestions(filters: {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Col, Row, Statistic, Table, Typography } from 'antd';
 import { api } from '../api/client';
+import { RetentionAnalytics } from './RetentionAnalytics';
 
 type Report = {
   cohort: { registered: number; started: number; finished: number; paid: number };
@@ -32,6 +33,7 @@ export function GrowthAnalytics({ from, to }: { from: string; to: string }) {
     <Row gutter={[16,16]}>
       {[['Оплачено заказов', data.revenue.paid_orders], ['Покупатели', data.revenue.buyers], ['Валовые оплаты, ₸', data.revenue.gross_kzt]].map(([title,value]) => <Col xs={24} md={8} key={String(title)}><Card><Statistic title={title} value={value} /></Card></Col>)}
     </Row>
+    <RetentionAnalytics />
     <Card title="Когорта новых пользователей">
       <Typography.Paragraph type="secondary">Зарегистрировались в выбранном периоде → начали пробный → завершили (включая таймер) → оплатили после завершения. Каждый этап — подмножество предыдущего; учитываются действия до конца периода. Молодые когорты ещё могут купить позже.</Typography.Paragraph>
       <Table pagination={false} size="small" rowKey="stage" dataSource={[

@@ -26,6 +26,7 @@ import {
   pageMetaFromPath,
   pathForKey,
 } from './lib/navigation';
+import { useHealthSummary } from './api/health';
 import { SiderNav } from './components/SiderNav';
 import { LoginPage } from './pages/LoginPage';
 
@@ -42,6 +43,7 @@ const AiLessonNotesPage = lazy(() => import('./pages/AiLessonNotesPage').then((m
 const UsersPage = lazy(() => import('./pages/UsersPage').then((m) => ({ default: m.UsersPage })));
 const UserDetailPage = lazy(() => import('./pages/UserDetailPage').then((m) => ({ default: m.UserDetailPage })));
 const QuestionsPage = lazy(() => import('./pages/QuestionsPage').then((m) => ({ default: m.QuestionsPage })));
+const SuspiciousQuestionsPage = lazy(() => import('./pages/SuspiciousQuestionsPage').then((m) => ({ default: m.SuspiciousQuestionsPage })));
 const ExamCatalogPage = lazy(() => import('./pages/ExamCatalogPage').then((m) => ({ default: m.ExamCatalogPage })));
 const MonetizationPage = lazy(() => import('./pages/MonetizationPage').then((m) => ({ default: m.MonetizationPage })));
 const SubscriptionsPage = lazy(() => import('./pages/SubscriptionsPage').then((m) => ({ default: m.SubscriptionsPage })));
@@ -93,7 +95,11 @@ function AdminLayout() {
   const isMobile = !screens.lg;
   const selectedKey = useMemo(() => navKeyFromPath(location.pathname), [location.pathname]);
   const pageMeta = useMemo(() => pageMetaFromPath(location.pathname), [location.pathname]);
-  const menuItems = useMemo(() => buildMenuItems(), []);
+  const { data: health } = useHealthSummary();
+  const menuItems = useMemo(
+    () => buildMenuItems({ appeals: health?.queues.appealsPending, leads: health?.queues.leadsNew }),
+    [health],
+  );
   const userDisplayName = useMemo(() => {
     if (!user) return 'Администратор';
     const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
@@ -276,6 +282,7 @@ function AdminLayout() {
               <Route path="/users" element={<UsersPage />} />
               <Route path="/users/:id" element={<UserDetailPage />} />
               <Route path="/questions" element={<QuestionsPage />} />
+              <Route path="/questions/suspicious" element={<SuspiciousQuestionsPage />} />
               <Route path="/exams" element={<ExamCatalogPage />} />
               <Route path="/monetization" element={<MonetizationPage />} />
               <Route path="/subscriptions" element={<SubscriptionsPage />} />

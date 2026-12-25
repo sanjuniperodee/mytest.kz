@@ -66,7 +66,7 @@ export function ChannelGateView() {
   const bottomPad = Math.max(insets.bottom, 12) + FAB_CLEARANCE
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.secondary }]}>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}

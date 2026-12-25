@@ -18,7 +18,7 @@ import { Card } from "@/components/ui/card"
 import { api, ApiError } from "@/lib/api/client"
 import { useAuth } from "@/lib/api/auth-context"
 import { localize, type Locale } from "@/lib/api/i18n"
-import type { AccessByExamItem, BillingPlan, CurrentTariff, TrialStatusItem, User } from "@/lib/api/types"
+import type { AccessByExamItem, BillingPlan, CurrentTariff, User } from "@/lib/api/types"
 import {
   normalizeBillingPlan,
   type NormalizedPlan,
@@ -33,6 +33,8 @@ import { useAppTheme } from "@/lib/theme/provider"
 import type { ThemeColors } from "@/lib/theme/colors"
 import { fonts } from "@/lib/theme/fonts"
 import { t, useUiLocale, type UiLocale } from "@/lib/i18n/ui"
+import { attemptsLeft, formatNextFree, freePeriodLabel, type AttemptsLeft } from "@/lib/billing/free-attempts"
+import { useFreePeriod } from "@/lib/billing/use-free-period"
 import { StoreBillingProvider, useStoreBilling } from "@/lib/billing/store-billing"
 
 function formatPrice(plan: NormalizedPlan, ui: UiLocale): string {
@@ -171,7 +173,6 @@ function BillingViewContent() {
   const sorted = [...plans].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
   const currentTariff = user?.currentTariff ?? null
   const entAccess = user?.accessByExam?.find((item) => item.examSlug === "ent")
-  const entTrial = user?.trialStatus?.ent
   const hasPaidSubscription = Boolean(user?.hasActiveSubscription)
 
   const highlightedIdx = (() => {
@@ -189,10 +190,10 @@ function BillingViewContent() {
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.pad, { backgroundColor: colors.secondary }]}> 
+    <ScrollView contentContainerStyle={[styles.pad, { backgroundColor: colors.background }]}> 
       <View style={[styles.pill, { backgroundColor: `${colors.accent}22` }]}> 
         <MaterialCommunityIcons name="star-four-points-small" size={14} color={colors.accent} />
-        <Text style={[styles.pillText, { color: colors.accent }]}>{t("billPill", ui)}</Text>
+        <Text style={[styles.pillText, { color: colors.accentStrong }]}>{t("billPill", ui)}</Text>
       </View>
       <Text style={[styles.h1, { color: colors.foreground }]}>{t("billTitle", ui)}</Text>
       <Text style={[styles.lead, { color: colors.mutedForeground }]}>
@@ -202,7 +203,6 @@ function BillingViewContent() {
       <CurrentTariffCard
         tariff={currentTariff}
         entAccess={entAccess}
-        trial={entTrial}
         locale={locale}
         ui={ui}
         hasPaid={hasPaidSubscription}
@@ -576,7 +576,7 @@ function PlanCard({
               style={[
                 styles.miniPill,
                 {
-                  backgroundColor: plan.badge ? colors.accent : colors.foreground,
+                  backgroundColor: plan.badge ? colors.accentSolid : colors.foreground,
                 },
               ]}
             >
@@ -628,7 +628,7 @@ function PlanCard({
                   },
                 ]}
               >
-                <Text style={{ fontSize: 11, fontWeight: "700", color: colors.accent }}>
+                <Text style={{ fontSize: 11, fontWeight: "700", color: colors.accentStrong }}>
                   −{discountPct}%
                 </Text>
               </View>
@@ -865,7 +865,6 @@ function PlanCard({
 function CurrentTariffCard({
   tariff,
   entAccess,
-  trial,
   locale,
   ui,
   hasPaid,
@@ -873,7 +872,6 @@ function CurrentTariffCard({
 }: {
   tariff: CurrentTariff | null
   entAccess?: AccessByExamItem
-  trial?: TrialStatusItem
   locale: Locale
   ui: UiLocale
   hasPaid: boolean
@@ -886,6 +884,9 @@ function CurrentTariffCard({
     hasPaid ? t("billTariffDefaultPaid", ui) : t("billTariffDefaultFree", ui),
   )
   const description = localize(tariff?.description, locale)
+  const freePeriod = useFreePeriod()
+  const left = attemptsLeft(entAccess)
+  const nextFree = left?.kind === "free" && left.free.remainingToday === 0 ? formatNextFree(left.free.nextResetAt, ui) : null
 
   const paidSurface =
     resolved === "dark"
@@ -954,10 +955,8 @@ function CurrentTariffCard({
         </View>
 
         <View style={[styles.metricsGrid, !hasPaid && styles.metricsGridTwo]}>
-          <TariffMetric label={t("billMetricDailyLeft", ui)} value={formatDailyRemaining(entAccess, ui)} colors={colors} />
-          {!hasPaid ? (
-            <TariffMetric label={t("billMetricTrial", ui)} value={formatFreeTrialRemaining(trial)} colors={colors} />
-          ) : null}
+          <TariffMetric label={left?.kind === "free" ? freePeriodLabel(freePeriod, ui) : t("billMetricLeft", ui)} value={formatAttemptsLeft(left, ui)} colors={colors} />
+          {nextFree ? <TariffMetric label={t("billMetricNextFree", ui)} value={nextFree} colors={colors} /> : null}
         </View>
       </View>
     </Card>
@@ -981,18 +980,11 @@ function TariffMetric({
   )
 }
 
-function formatDailyRemaining(item: AccessByExamItem | undefined, ui: UiLocale): string {
-  if (!item) return "—"
-  if (item.daily.isUnlimited) return t("billUnlimited", ui)
-  if (item.daily.limit == null) return "—"
-  return `${item.daily.remaining ?? 0}/${item.daily.limit}`
-}
-
-function formatFreeTrialRemaining(trial: TrialStatusItem | undefined): string {
-  if (!trial) return "—"
-  const remaining = trial.freeRemaining ?? trial.remaining ?? 0
-  const limit = trial.freeLimit ?? trial.limit ?? 0
-  return `${remaining}/${limit}`
+function formatAttemptsLeft(left: AttemptsLeft | null, ui: UiLocale): string {
+  if (!left) return "—"
+  if (left.kind === "unlimited") return t("billUnlimited", ui)
+  if (left.kind === "paid") return String(left.remaining)
+  return left.kind === "free" ? `${left.free.remainingToday}/${left.free.dailyLimit}` : "0"
 }
 
 const styles = StyleSheet.create({

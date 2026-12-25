@@ -22,6 +22,7 @@ import { FlagOutlined, SyncOutlined } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import { HEALTH_SUMMARY_KEY } from '../api/health';
 import { AdminPageShell } from '../components/AdminPageShell';
 import { PageHero } from '../components/PageHero';
 import { HigTableCard } from '../components/HigBlocks';
@@ -231,6 +232,7 @@ export function QuestionAppealsPage() {
       message.success('Апелляция обновлена');
       setSelected(updated);
       queryClient.invalidateQueries({ queryKey: ['admin-question-appeals'] });
+      queryClient.invalidateQueries({ queryKey: HEALTH_SUMMARY_KEY });
     },
     onError: (error: unknown) => {
       const msg = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;

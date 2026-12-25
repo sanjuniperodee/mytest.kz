@@ -72,7 +72,7 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
       await mutate(result, { revalidate: false })
       setOpen(false)
     } catch {
-      setFailure(tr("Не удалось отправить. Попробуйте ещё раз — текст сохранён в форме.", "Жіберілмеді. Қайта көріңіз — мәтін нысанда сақталды."))
+      setFailure(tr("Не удалось отправить. Попробуй ещё раз — текст сохранён в форме.", "Жіберілмеді. Қайта көр — мәтін нысанда сақталды."))
     } finally {
       setBusy(false)
     }
@@ -82,7 +82,7 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
   if (data?.submittedAt) {
     return (
       <Text accessibilityRole="text" style={[styles.thanks, { color: colors.mutedForeground }]}>
-        {tr("Спасибо за отзыв! Он поможет улучшить пробный.", "Пікіріңізге рақмет! Ол сынақты жақсартуға көмектеседі.")}
+        {tr("Спасибо за отзыв! Он поможет улучшить пробный.", "Пікіріңе рақмет! Ол сынақты жақсартуға көмектеседі.")}
       </Text>
     )
   }
@@ -116,10 +116,10 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
       <Sheet
         visible={open}
         onClose={dismiss}
-        title={tr("Как вам пробный?", "Сынақ қалай өтті?")}
+        title={tr("Как тебе пробный?", "Сынақ қалай өтті?")}
         description={tr(
-          "Оцените пользу и подскажите, что улучшить. Это необязательно — к разбору можно вернуться в любой момент.",
-          "Пайдасын бағалап, нені жақсартуға болатынын айтыңыз. Бұл міндетті емес — талдауға кез келген уақытта орала аласыз.",
+          "Оцени пользу и подскажи, что улучшить. Это необязательно — к разбору можно вернуться в любой момент.",
+          "Пайдасын бағалап, нені жақсартуға болатынын айт. Бұл міндетті емес — талдауға кез келген уақытта орала аласың.",
         )}
       >
         <View style={styles.form}>
@@ -142,15 +142,15 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
             <Text style={[styles.small, { color: colors.mutedForeground }]}>{tr("Очень полезен", "Өте пайдалы")}</Text>
           </View>
           <SelectSheet
-            label={tr("Планируете купить доступ?", "Ақылы қолжетімділікті алуды жоспарлайсыз ба?")}
+            label={tr("Планируешь купить доступ?", "Ақылы қолжетімділікті алуды жоспарлайсың ба?")}
             value={intent}
-            options={[{ value: "", label: tr("Выберите ответ", "Жауапты таңдаңыз") }, ...intents.map(([value, ru, kk]) => ({ value, label: tr(ru, kk) }))]}
+            options={[{ value: "", label: tr("Выбери ответ", "Жауапты таңда") }, ...intents.map(([value, ru, kk]) => ({ value, label: tr(ru, kk) }))]}
             onChange={setIntent}
           />
           <SelectSheet
             label={tr("Что мешает продолжить?", "Жалғастыруға не кедергі?")}
             value={blocker}
-            options={[{ value: "", label: tr("Выберите ответ", "Жауапты таңдаңыз") }, ...blockers.map(([value, ru, kk]) => ({ value, label: tr(ru, kk) }))]}
+            options={[{ value: "", label: tr("Выбери ответ", "Жауапты таңда") }, ...blockers.map(([value, ru, kk]) => ({ value, label: tr(ru, kk) }))]}
             onChange={setBlocker}
           />
           <Text style={[styles.label, { color: colors.foreground }]}>{tr("Что улучшить? Необязательно", "Нені жақсарту керек? Міндетті емес")}</Text>
@@ -160,7 +160,7 @@ export function TestFeedback({ sessionId }: { sessionId: string }) {
             maxLength={1000}
             multiline
             editable={!busy}
-            placeholder={tr("Не указывайте телефон и другие личные данные", "Телефон мен басқа жеке деректерді жазбаңыз")}
+            placeholder={tr("Не указывай телефон и другие личные данные", "Телефон мен басқа жеке деректерді жазба")}
             placeholderTextColor={colors.mutedForeground}
             style={[styles.input, { borderColor: colors.border, color: colors.foreground, backgroundColor: colors.background }]}
           />

@@ -1,36 +1,44 @@
 /**
- * Light/dark palettes aligned with apps/web/app/globals.css (oklch → hex approx).
+ * The palette of apps/web/app/globals.css, converted from oklch: React Native has no oklch.
+ * colors.test.mjs fails when the two drift apart and prints the expected values.
+ *
+ * `accent` is for shapes, borders and icons only: as text it has 3.2:1. `accentStrong` is for text,
+ * `accentSolid` for a fill under `accentForeground` text.
  */
 export const lightColors = {
-  background: "#F7F6F3",
-  foreground: "#2A2826",
+  background: "#F7F3EB",
+  foreground: "#16100C",
   card: "#FFFFFF",
-  cardForeground: "#2A2826",
-  mutedForeground: "#6E6863",
-  secondary: "#EDEAE4",
-  secondaryForeground: "#2A2826",
-  border: "#DBD6CF",
-  accent: "#E06050",
-  accentForeground: "#FFFDFB",
-  destructive: "#DC2626",
-  destructiveForeground: "#FAFAFA",
-  ring: "#E06050",
+  cardForeground: "#16100C",
+  mutedForeground: "#5B544D",
+  secondary: "#ECE7DF",
+  secondaryForeground: "#1A1511",
+  border: "#DCD7CD",
+  accent: "#E75C3A",
+  accentStrong: "#B8330D",
+  accentSolid: "#C93B14",
+  accentForeground: "#FEFBF8",
+  destructive: "#BB0916",
+  destructiveForeground: "#FCFCFC",
+  ring: "#E75C3A",
 }
 
 export const darkColors = {
-  background: "#242220",
-  foreground: "#F5F3EF",
-  card: "#2E2C29",
-  cardForeground: "#F5F3EF",
-  mutedForeground: "#B5AEA5",
-  secondary: "#3A3834",
-  secondaryForeground: "#F5F3EF",
-  border: "#45423D",
-  accent: "#EB7A6A",
-  accentForeground: "#1E1C1A",
-  destructive: "#EF4444",
-  destructiveForeground: "#FAFAFA",
-  ring: "#EB7A6A",
+  background: "#110C08",
+  foreground: "#F4F1EC",
+  card: "#1A1511",
+  cardForeground: "#F4F1EC",
+  mutedForeground: "#A59D95",
+  secondary: "#29231E",
+  secondaryForeground: "#F4F1EC",
+  border: "#2D2823",
+  accent: "#F96C4A",
+  accentStrong: "#F96C4A",
+  accentSolid: "#F96C4A",
+  accentForeground: "#110C08",
+  destructive: "#FD736F",
+  destructiveForeground: "#110C08",
+  ring: "#F96C4A",
 }
 
 export type ThemeColors = typeof lightColors

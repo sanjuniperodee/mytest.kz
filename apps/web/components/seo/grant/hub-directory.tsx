@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { programName, universityName, type GrantData, type SeoLang } from "@/lib/seo/grant-cutoffs"
 import { GRANT_ROUTES } from "@/lib/seo/grant-routes"
+import { RowFilter } from "./row-filter"
 
 const tx = (lang: SeoLang, ru: string, kk: string) => (lang === "kk" ? kk : ru)
 
@@ -29,20 +30,25 @@ export function GrantHubDirectory({ data, lang }: { data: GrantData; lang: SeoLa
               "ҚР ҒЖБМ грант иегерлерінің ресми тізімдері бойынша нақты деректер. «Бастап» — ЖОО-лар арасындағы ең төменгі өту балы, медиана — ел бойынша әдеттегі балл. Әр ЖОО бойынша балдарды көру үшін топты басыңыз.",
             )}
           </p>
-          <div className="mt-6 overflow-x-auto rounded-xl border border-border bg-card">
+          <div className="mt-6">
+          <RowFilter
+            label={tx(lang, "Найти специальность", "Мамандықты табу")}
+            emptyText={tx(lang, "Такой специальности нет. Попробуй другое слово.", "Мұндай мамандық жоқ. Басқа сөзбен көр.")}
+          >
+          <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border bg-secondary/50 text-left text-xs text-muted-foreground">
                   <th className="px-3 py-3 font-medium sm:px-4">{tx(lang, "Группа образовательных программ", "Білім беру бағдарламаларының тобы")}</th>
                   <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Балл от", "Балл, бастап")}</th>
-                  <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Медиана", "Медиана")}</th>
+                  <th className="hidden px-2 py-3 text-right font-medium sm:table-cell sm:px-3">{tx(lang, "Медиана", "Медиана")}</th>
                   <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Грантов", "Грант")}</th>
                   <th className="hidden px-4 py-3 text-right font-medium sm:table-cell">{tx(lang, "Вузов", "ЖОО")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {programs.map(({ program, lowest, median, grants, universities: count }) => (
-                  <tr key={program.code} className="transition-colors hover:bg-secondary/30">
+                  <tr key={program.code} data-filter={`${programName(program, lang)} ${program.code}`} className="transition-colors hover:bg-secondary/30">
                     <td className="px-3 py-3 sm:px-4">
                       <Link href={routes.program(program.slug)} className="font-medium hover:underline">
                         {programName(program, lang)}
@@ -50,13 +56,15 @@ export function GrantHubDirectory({ data, lang }: { data: GrantData; lang: SeoLa
                       <span className="ml-2 text-xs text-muted-foreground">{program.code}</span>
                     </td>
                     <td className="px-2 py-3 text-right sm:px-3 font-semibold tabular-nums">{lowest}</td>
-                    <td className="px-2 py-3 text-right sm:px-3 tabular-nums text-muted-foreground">{median}</td>
+                    <td className="hidden px-2 py-3 text-right text-muted-foreground tabular-nums sm:table-cell sm:px-3">{median}</td>
                     <td className="px-2 py-3 text-right sm:px-3 tabular-nums">{grants.toLocaleString("ru-RU")}</td>
                     <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground sm:table-cell">{count}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+          </RowFilter>
           </div>
         </div>
       </section>
@@ -72,9 +80,14 @@ export function GrantHubDirectory({ data, lang }: { data: GrantData; lang: SeoLa
             "ЖОО-ның барлық мамандықтары бойынша өту балдарының аралығы және жалпы конкурстағы гранттар саны.",
           )}
         </p>
-        <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+        <div className="mt-6">
+        <RowFilter
+          label={tx(lang, "Найти вуз", "ЖОО табу")}
+          emptyText={tx(lang, "Такого вуза нет. Попробуй другое слово.", "Мұндай ЖОО жоқ. Басқа сөзбен көр.")}
+        >
+        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {universities.map(({ university, lowest, highest, grants }) => (
-            <li key={university.code}>
+            <li key={university.code} data-filter={`${universityName(university, lang)} ${university.shortName ?? ""}`}>
               <Link
                 href={routes.university(university.slug)}
                 className="flex h-full items-start justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm transition-colors hover:bg-secondary/50"
@@ -89,6 +102,8 @@ export function GrantHubDirectory({ data, lang }: { data: GrantData; lang: SeoLa
             </li>
           ))}
         </ul>
+        </RowFilter>
+        </div>
       </section>
     </>
   )

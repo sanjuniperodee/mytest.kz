@@ -1,5 +1,6 @@
 import { requireApiOrigin, getApiOrigin } from "@/lib/config"
 import { getRequestLocale } from "./locale"
+import { createSessionRefresher, type RefreshResult } from "./session-refresh"
 import {
   Scope,
   clearTokens,
@@ -9,6 +10,8 @@ import {
 } from "./storage"
 
 const API_PREFIX = "/api/v1"
+/** Generous: when the answer to a refresh is lost, the old refresh token no longer works. */
+const REFRESH_TIMEOUT_MS = 30_000
 
 export class ApiError extends Error {
   status: number
@@ -28,6 +31,8 @@ interface ApiOptions {
   scope?: Scope
   auth?: boolean
   formData?: FormData
+  /** Gives up like a lost connection. Without it a hung request can wait for minutes. */
+  timeoutMs?: number
 }
 
 function buildUrl(path: string, query?: ApiOptions["query"]) {
@@ -43,38 +48,59 @@ function buildUrl(path: string, query?: ApiOptions["query"]) {
   return url.toString()
 }
 
-let refreshInFlight: Promise<boolean> | null = null
-
-async function refresh(scope: Scope): Promise<boolean> {
-  const refreshToken = getRefreshToken(scope)
-  if (!refreshToken) return false
-  if (refreshInFlight) return refreshInFlight
-  refreshInFlight = (async () => {
-    try {
-      const res = await fetch(buildUrl("/auth/refresh"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
-      })
-      if (!res.ok) {
-        await clearTokens(scope)
-        return false
-      }
-      const data = (await res.json()) as { accessToken: string; refreshToken: string }
-      await setTokens(scope, data)
-      return true
-    } catch {
-      await clearTokens(scope)
-      return false
-    } finally {
-      refreshInFlight = null
-    }
-  })()
-  return refreshInFlight
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs?: number): Promise<Response> {
+  if (!timeoutMs) return fetch(url, init)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
-/** Exchanges the stored refresh token for a new access token; false when signed out. */
-export const refreshSession = refresh
+async function exchangeRefreshToken(refreshToken: string): Promise<unknown> {
+  const res = await fetchWithTimeout(
+    buildUrl("/auth/refresh"),
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    },
+    REFRESH_TIMEOUT_MS,
+  )
+  if (!res.ok) throw new ApiError(res.status, res.statusText || "Session refresh failed", null)
+  return res.json()
+}
+
+const createScopeRefresher = (scope: Scope) =>
+  createSessionRefresher({
+    getRefreshToken: () => getRefreshToken(scope),
+    saveTokens: (tokens) => setTokens(scope, tokens),
+    clearTokens: () => clearTokens(scope),
+    exchange: exchangeRefreshToken,
+  })
+
+const refreshers: Record<Scope, () => Promise<RefreshResult>> = {
+  user: createScopeRefresher("user"),
+  admin: createScopeRefresher("admin"),
+}
+
+type ExpiryListener = (scope: Scope) => void
+const expiryListeners = new Set<ExpiryListener>()
+
+/** Called when the server has refused to prolong a session. Returns the unsubscribe function. */
+export function onSessionExpired(listener: ExpiryListener): () => void {
+  expiryListeners.add(listener)
+  return () => void expiryListeners.delete(listener)
+}
+
+/** Exchanges the stored refresh token for a new access token. Only a refusal by the server signs out. */
+export async function refreshSession(scope: Scope): Promise<RefreshResult> {
+  const result = await refreshers[scope]()
+  if (result.status === "expired") for (const listener of expiryListeners) listener(scope)
+  return result
+}
 
 export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Promise<T> {
   const scope: Scope = opts.scope ?? "user"
@@ -97,20 +123,16 @@ export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Pro
       const token = getAccessToken(scope)
       if (token) headers.Authorization = `Bearer ${token}`
     }
-    return fetch(url, {
-      method: opts.method || "GET",
-      headers,
-      body,
-    })
+    return fetchWithTimeout(url, { method: opts.method || "GET", headers, body }, opts.timeoutMs)
   }
 
   let res = await doFetch()
 
   if (res.status === 401 && useAuth) {
-    const ok = await refresh(scope)
-    if (ok) {
-      res = await doFetch()
-    }
+    const refreshed = await refreshSession(scope)
+    // Not a 401 for the caller: nobody has said yet that the student is signed out.
+    if (refreshed.status === "unavailable") throw refreshed.error
+    if (refreshed.status === "refreshed") res = await doFetch()
   }
 
   const contentType = res.headers.get("content-type") || ""

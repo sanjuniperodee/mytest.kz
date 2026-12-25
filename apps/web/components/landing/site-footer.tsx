@@ -8,10 +8,10 @@ const groups = [
   {
     title: "Платформа",
     links: [
-      { label: "Возможности", href: "#features" },
-      { label: "Предметы", href: "#subjects" },
-      { label: "Тарифы", href: "#pricing" },
-      { label: "Отзывы", href: "#reviews" },
+      { label: "Как это работает", href: "/#how" },
+      { label: "Предметы", href: "/#subjects" },
+      { label: "Тарифы", href: "/#pricing" },
+      { label: "Родителям и школам", href: "/#lead" },
     ],
   },
   {

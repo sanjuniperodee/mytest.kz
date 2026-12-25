@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
+import { findReleaseBlockers } from "./release-blockers.mjs"
 
 const root = new URL("../", import.meta.url)
 const app = JSON.parse(await readFile(new URL("app.json", root), "utf8")).expo
@@ -84,5 +85,11 @@ assert.doesNotMatch(login, /isInKZ|expo-location/)
 assert.match(client, /Accept-Language/)
 // Legal texts are shared with the website; a stale copy would publish the wrong privacy policy.
 assert.equal(mobileLegal, webLegal, "apps/mobile/lib/legal/content.ts must be identical to apps/web/lib/legal-content.ts")
+
+const blockers = findReleaseBlockers({ legal: mobileLegal, env: { ...process.env, ...eas.build.production.env } })
+if (blockers.length > 0) {
+  console.error(["Сборку нельзя отправлять в магазины, пока не заполнено:", ...blockers.map((line) => `- ${line}`)].join("\n"))
+  process.exit(1)
+}
 
 console.log("MOBILE_RELEASE_CONTRACT_OK")
