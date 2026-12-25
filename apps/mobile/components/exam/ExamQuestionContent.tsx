@@ -3,12 +3,14 @@ import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from "
 import { Card } from "@/components/ui/card"
 import { QuestionMedia } from "@/components/exam/QuestionMedia"
 import { ExamAnswerOptionsWebView } from "@/components/exam/ExamAnswerOptionsWebView"
+import { QuestionSource } from "@/components/exam/QuestionSource"
 import { RichHtml } from "@/components/exam/RichHtml"
 import { RichHtmlLayoutGateContext } from "@/lib/exam/rich-html-layout-gate"
 import { examRichColumnWidth } from "@/lib/exam/layout"
 import { getDetachedImageUrls } from "@/lib/exam/rich-html"
 import { localize, type Locale } from "@/lib/api/i18n"
 import type { FlatSessionQuestion } from "@/lib/api/test-session"
+import { useTr } from "@/lib/i18n/use-tr"
 import { fonts } from "@/lib/theme/fonts"
 
 type ThemeColors = {
@@ -29,7 +31,6 @@ type Props = {
   total: number
   question: FlatSessionQuestion
   selectedIds: string[]
-  saving: boolean
   locale: Locale
   colors: ThemeColors
   onOptionPress: (optionId: string) => void
@@ -42,11 +43,11 @@ export const ExamQuestionContent = memo(
     total,
     question,
     selectedIds,
-    saving,
     locale,
     colors,
     onOptionPress,
   }: Props) {
+    const tr = useTr()
     const { width: winW, height: winH } = useWindowDimensions()
     const richColW = useMemo(() => examRichColumnWidth(winW), [winW])
     /** Пока WebView замеряют высоту, ограничиваем карточку — иначе ScrollView дёргается на каждом шаге. */
@@ -119,18 +120,12 @@ export const ExamQuestionContent = memo(
 
         <View style={styles.titleRow}>
           <Text style={[styles.qTitle, { color: colors.foreground }]}>
-            Вопрос{" "}
+            {tr("Вопрос", "Сұрақ")}{" "}
             <Text style={styles.qTitleNum}>
               {activeIdx + 1}
               <Text style={[styles.qTitleSlash, { color: colors.mutedForeground }]}> / {total}</Text>
             </Text>
           </Text>
-          {saving ? (
-            <View style={styles.savingRow}>
-              <ActivityIndicator size="small" color={colors.mutedForeground} />
-              <Text style={[styles.savingTxt, { color: colors.mutedForeground }]}>Сохраняем</Text>
-            </View>
-          ) : null}
         </View>
 
         <Card padded={false} style={styles.cardOuter}>
@@ -212,6 +207,8 @@ export const ExamQuestionContent = memo(
                     fixedContentWidth={richColW}
                     colors={colors}
                     selectedIds={selectedIds}
+                    isMultiple={question.multiSelect}
+                    accessibilityLabel={tr("Варианты ответа", "Жауап нұсқалары")}
                     minHeight={optionsMinH}
                     onOptionPress={onOptionPress}
                   />
@@ -220,6 +217,11 @@ export const ExamQuestionContent = memo(
             </View>
           </RichHtmlLayoutGateContext.Provider>
         </Card>
+        {question.source ? (
+          <View style={styles.source}>
+            <QuestionSource source={question.source} />
+          </View>
+        ) : null}
       </>
     )
   },
@@ -227,7 +229,6 @@ export const ExamQuestionContent = memo(
     prev.question.id === next.question.id &&
     prev.activeIdx === next.activeIdx &&
     prev.total === next.total &&
-    prev.saving === next.saving &&
     prev.locale === next.locale &&
     selectedSig(prev.selectedIds) === selectedSig(next.selectedIds) &&
     prev.colors.foreground === next.colors.foreground &&
@@ -262,8 +263,7 @@ const styles = StyleSheet.create({
   },
   qTitleNum: { fontVariant: ["tabular-nums"] },
   qTitleSlash: { fontFamily: fonts.sansSemi, fontWeight: "400" },
-  savingRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  savingTxt: { fontSize: 11 },
+  source: { marginTop: 12 },
   cardOuter: { overflow: "hidden" },
   cardBodyWrap: { position: "relative" },
   cardLoadingOverlay: {

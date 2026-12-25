@@ -139,7 +139,7 @@ export function Conversation({ id, room, onRead, standalone = false }: { id: str
             ]}
           >
             {!mine ? (
-              <Text onPress={() => router.push(profileHref(m.authorId))} style={[styles.author, { color: colors.accent }]}>
+              <Text onPress={() => router.push(profileHref(m.authorId))} style={[styles.author, { color: colors.accentStrong }]}>
                 {personName(m.author)}
               </Text>
             ) : null}

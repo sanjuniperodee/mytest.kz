@@ -81,7 +81,7 @@ export function CommunityGate({ children }: { children: ReactNode }) {
         ))}
         <Text style={[styles.small, { color: colors.mutedForeground }]}>
           {tr("Продолжая, вы соглашаетесь с ", "Жалғастыру арқылы сіз ")}
-          <Text style={{ color: colors.accent }} onPress={() => router.push("/legal/terms" as never)}>
+          <Text style={{ color: colors.accentStrong }} onPress={() => router.push("/legal/terms" as never)}>
             {tr("Условиями использования", "Пайдалану шарттарымен")}
           </Text>
           {tr(".", " келісесіз.")}

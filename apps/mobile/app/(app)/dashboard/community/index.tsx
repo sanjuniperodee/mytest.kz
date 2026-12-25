@@ -49,7 +49,7 @@ export default function CommunityScreen() {
               >
                 {tr("Сообщения", "Хабарламалар")}
                 {unread > 0 ? (
-                  <View style={[styles.badge, { backgroundColor: colors.accent }]}>
+                  <View style={[styles.badge, { backgroundColor: colors.accentSolid }]}>
                     <Text style={[styles.badgeText, { color: colors.accentForeground }]}>{unread > 99 ? "99+" : unread}</Text>
                   </View>
                 ) : null}

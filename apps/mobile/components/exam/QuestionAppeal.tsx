@@ -68,7 +68,7 @@ export function QuestionAppealButton({
   const submit = async () => {
     const text = message.trim()
     if (text.length < 12) {
-      Alert.alert(tr("Опишите проблему чуть подробнее", "Мәселені толығырақ сипаттаңыз"))
+      Alert.alert(tr("Опиши проблему чуть подробнее", "Мәселені толығырақ сипатта"))
       return
     }
     setBusy(true)
@@ -121,7 +121,7 @@ export function QuestionAppealButton({
             editable={editable && !busy}
             multiline
             maxLength={2000}
-            placeholder={tr("Опишите, что не так (не меньше 12 символов)", "Не дұрыс екенін сипаттаңыз (кемінде 12 таңба)")}
+            placeholder={tr("Опиши, что не так (не меньше 12 символов)", "Не дұрыс екенін сипатта (кемінде 12 таңба)")}
             placeholderTextColor={colors.mutedForeground}
             style={[styles.input, { borderColor: colors.border, color: colors.foreground, backgroundColor: colors.background }]}
           />

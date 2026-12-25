@@ -6,6 +6,7 @@ import { useRichHtmlLayoutGate } from "@/lib/exam/rich-html-layout-gate"
 import type { Locale } from "@/lib/api/i18n"
 import { resolveMediaUrl } from "@/lib/api/client"
 import type { AnswerOption } from "@/lib/api/types"
+import { optionListAttributes, optionRowAttributes, selectionScript } from "@/lib/exam/option-selection"
 import { bodyHtmlNeedsKatexAssets, renderRichTextHtml } from "@/lib/exam/rich-html"
 import { KATEX_MIN_CSS } from "@/lib/exam/katex-inline-css"
 
@@ -40,6 +41,10 @@ type Props = {
   fixedContentWidth: number
   colors: ExamOptionThemeColors
   selectedIds: string[]
+  /** Several options can be chosen. */
+  isMultiple: boolean
+  /** What the list is, for screen readers. */
+  accessibilityLabel: string
   minHeight?: number
   onOptionPress: (optionId: string) => void
 }
@@ -53,6 +58,8 @@ export function ExamAnswerOptionsWebView({
   fixedContentWidth,
   colors,
   selectedIds,
+  isMultiple,
+  accessibilityLabel,
   minHeight = 72,
   onOptionPress,
 }: Props) {
@@ -80,7 +87,7 @@ export function ExamAnswerOptionsWebView({
         extra = `<div class="exam-opt-extra-img"><img class="markdown-inline-image" src="${src}" alt="" /></div>`
       }
       rows.push(
-        `<div class="exam-opt-row" data-opt-id="${idAttr}" role="button" tabindex="0">` +
+        `<div class="exam-opt-row" data-opt-id="${idAttr}" ${optionRowAttributes(isMultiple)}>` +
           `<div class="exam-opt-letter">${letter}</div>` +
           `<div class="exam-opt-body">${body || " "}</div>` +
           extra +
@@ -88,7 +95,7 @@ export function ExamAnswerOptionsWebView({
       )
     }
     return rows.join("")
-  }, [options, locale, imageUrls])
+  }, [options, locale, imageUrls, isMultiple])
 
   const htmlDoc = useMemo(() => {
     if (!optionsMarkup) return null
@@ -174,31 +181,12 @@ ${katexCss ? `<style>\n${katexCss}\n</style>` : ""}
     margin: 8px 0;
   }
   .exam-opt-extra-img { width: 100%; }
-</style></head><body><div class="exam-opt-list">${optionsMarkup}</div></body></html>`
-  }, [optionsMarkup, viewportWidth, colors])
+</style></head><body><div class="exam-opt-list" ${optionListAttributes(isMultiple, escapeAttr(accessibilityLabel))}>${optionsMarkup}</div></body></html>`
+  }, [optionsMarkup, viewportWidth, colors, isMultiple, accessibilityLabel])
 
   const webViewInstanceKey = useMemo(
     () => `examopts:${questionId}:${viewportWidth}:${fnv1a32(optionsMarkup)}`,
     [questionId, viewportWidth, optionsMarkup],
-  )
-
-  const applySelectionJs = useCallback(
-    (ids: string[]) => {
-      return `(function(){
-        try {
-          var ids = ${JSON.stringify(ids)};
-          var set = {};
-          for (var i = 0; i < ids.length; i++) set[ids[i]] = true;
-          document.querySelectorAll('.exam-opt-row').forEach(function(row){
-            var id = row.getAttribute('data-opt-id');
-            if (id && set[id]) row.classList.add('exam-opt-on');
-            else row.classList.remove('exam-opt-on');
-          });
-        } catch (e) {}
-        true;
-      })();`
-    },
-    [],
   )
 
   const applyMeasureJs = useCallback(() => {
@@ -216,8 +204,8 @@ ${katexCss ? `<style>\n${katexCss}\n</style>` : ""}
   }, [])
 
   useEffect(() => {
-    webRef.current?.injectJavaScript(applySelectionJs(selectedIds))
-  }, [applySelectionJs, selectedIds])
+    webRef.current?.injectJavaScript(selectionScript(selectedIds))
+  }, [selectedIds])
 
   useEffect(() => {
     settledHeightRef.current = minHeight
@@ -370,7 +358,7 @@ ${katexCss ? `<style>\n${katexCss}\n</style>` : ""}
         onLoadEnd={() => {
           const w = webRef.current
           if (!w) return
-          w.injectJavaScript(applySelectionJs(selectedIds))
+          w.injectJavaScript(selectionScript(selectedIds))
           w.injectJavaScript(applyMeasureJs())
         }}
         injectedJavaScript={`${clickBridge}\n${injectedMeasure}\ntrue;`}

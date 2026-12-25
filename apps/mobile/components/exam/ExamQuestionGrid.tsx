@@ -1,6 +1,8 @@
 import { useMemo } from "react"
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native"
 import type { FlatSessionQuestion } from "@/lib/api/test-session"
+import type { Answers } from "@/lib/exam/answer-outbox"
+import { useTr } from "@/lib/i18n/use-tr"
 import type { ThemeColors } from "@/lib/theme/colors"
 import { fonts } from "@/lib/theme/fonts"
 
@@ -29,7 +31,7 @@ export function ExamQuestionGrid({
   gridInnerWidth,
 }: {
   flat: FlatSessionQuestion[]
-  answers: Record<string, string[]>
+  answers: Answers
   activeIdx: number
   onSelect: (i: number) => void
   answered: number
@@ -39,6 +41,7 @@ export function ExamQuestionGrid({
   gridInnerWidth?: number
 }) {
   const { width: winW } = useWindowDimensions()
+  const tr = useTr()
   const groups = useMemo(() => buildGroups(flat), [flat])
   const innerW = gridInnerWidth ?? Math.max(280, winW - 32)
   const cell = (innerW - GAP * (COLS - 1)) / COLS
@@ -46,7 +49,7 @@ export function ExamQuestionGrid({
   return (
     <View style={styles.wrap}>
       <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.card }]}>
-        <Text style={[styles.cardLbl, { color: colors.mutedForeground }]}>Прогресс</Text>
+        <Text style={[styles.cardLbl, { color: colors.mutedForeground }]}>{tr("Отвечено", "Жауап берілді")}</Text>
         <Text style={[styles.cardNum, { color: colors.foreground }]}>
           {answered}/{total}
         </Text>
@@ -71,6 +74,13 @@ export function ExamQuestionGrid({
                 return (
                   <Pressable
                     key={q.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isActive }}
+                    accessibilityLabel={
+                      isAnswered
+                        ? tr(`Вопрос ${idx + 1}, есть ответ`, `${idx + 1}-сұрақ, жауап берілді`)
+                        : tr(`Вопрос ${idx + 1}, нет ответа`, `${idx + 1}-сұрақ, жауап жоқ`)
+                    }
                     onPress={() => onSelect(idx)}
                     style={[
                       styles.cell,

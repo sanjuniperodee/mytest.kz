@@ -23,6 +23,16 @@ export interface AccessByExamItem {
   hasPaidTier: boolean
   total: AccessLimit
   daily: AccessLimit & { nextResetAt: string | null }
+  /** Free attempts of the current period (a day or a week), or null when there is no free tier. */
+  free?: FreeAttempts | null
+}
+
+/** `today` in the names is historical: the period comes from the monetization settings. */
+export interface FreeAttempts {
+  dailyLimit: number
+  usedToday: number
+  remainingToday: number
+  nextResetAt: string
 }
 
 export interface TrialStatusItem {
@@ -151,11 +161,15 @@ export interface AnswerOption {
   imageUrl?: string | null
 }
 
+/** Material whose licence requires a credit under the question (OpenStax textbooks, CC BY 4.0). */
+export type QuestionSource = "openstax"
+
 export interface Question {
   id: string
   difficulty?: number
   type?: string
   content: unknown
+  source?: QuestionSource | null
   /** Session payloads never carry the explanation text (paid: `/review/:questionId/explanation`). */
   hasExplanation?: boolean
   explanationImageUrls?: unknown
@@ -283,7 +297,14 @@ export interface PaginatedResponse<T> {
 }
 
 export type SessionListItem = TestSession
-export type ReviewResponse = TestSession
+
+/** ENT score out of 140 estimated from the short express test. */
+export interface EntScoreEstimate {
+  score: number
+  max: number
+}
+
+export type ReviewResponse = TestSession & { entEstimate?: EntScoreEstimate | null }
 
 export interface BillingPlan {
   id: string

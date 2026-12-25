@@ -61,7 +61,7 @@ export default function LoginScreen() {
         <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
           <View style={[styles.chip, { backgroundColor: `${colors.accent}14`, borderColor: `${colors.accent}33` }]}>
             <MaterialCommunityIcons name="gift-outline" size={14} color={colors.accent} />
-            <Text style={[styles.chipText, { color: colors.accent }]}>
+            <Text style={[styles.chipText, { color: colors.accentStrong }]}>
               {tr("1 полный пробный бесплатно · без карты", "1 толық сынақ тегін · картасыз")}
             </Text>
           </View>
@@ -86,11 +86,11 @@ export default function LoginScreen() {
             {tr("Назад", "Артқа")}
           </Text>
           <View style={styles.legalRow}>
-            <Text style={[styles.legalLink, { color: colors.accent }]} onPress={() => router.push("/legal/privacy" as never)}>
+            <Text style={[styles.legalLink, { color: colors.accentStrong }]} onPress={() => router.push("/legal/privacy" as never)}>
               {tr("Политика конфиденциальности", "Құпиялылық саясаты")}
             </Text>
             <Text style={[styles.legalLink, { color: colors.mutedForeground }]}> · </Text>
-            <Text style={[styles.legalLink, { color: colors.accent }]} onPress={() => router.push("/legal/terms" as never)}>
+            <Text style={[styles.legalLink, { color: colors.accentStrong }]} onPress={() => router.push("/legal/terms" as never)}>
               {tr("Условия", "Шарттар")}
             </Text>
           </View>

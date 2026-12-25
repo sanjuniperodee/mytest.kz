@@ -12,14 +12,17 @@ import {
   useWindowDimensions,
   View,
 } from "react-native"
-import { router } from "expo-router"
+import { useIsFocused } from "@react-navigation/native"
+import { router, useLocalSearchParams } from "expo-router"
+import { ENT_CONFIG, ENT_SCOPES, type EntScope } from "@bilimland/shared"
+import { FreeAttemptNote } from "@/components/dashboard/exams/FreeAttemptNote"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { api, ApiError } from "@/lib/api/client"
 import { useAuth } from "@/lib/api/auth-context"
 import { localize, type Locale } from "@/lib/api/i18n"
-import type { ExamType, Subject, TestSession, TestTemplate } from "@/lib/api/types"
+import type { ExamType, PaginatedResponse, Subject, TestSession, TestTemplate } from "@/lib/api/types"
 import {
   buildEntProfilePairOptions,
   getSelectedEntProfilePairKey,
@@ -29,8 +32,6 @@ import { useAppTheme } from "@/lib/theme/provider"
 import type { ThemeColors } from "@/lib/theme/colors"
 import { fonts } from "@/lib/theme/fonts"
 import { t as tr, useUiLocale, type UiLocale } from "@/lib/i18n/ui"
-
-type EntScope = "mandatory" | "profile" | "full" | "creative"
 
 const ENT_CREATIVE_QUESTION_COUNT = 30
 const ENT_CREATIVE_DURATION_MINS = 70
@@ -43,6 +44,9 @@ function entModePreview(
 ) {
   if (mode === "creative") {
     return { totalQ: ENT_CREATIVE_QUESTION_COUNT, displayMins: ENT_CREATIVE_DURATION_MINS }
+  }
+  if (mode === "express") {
+    return { totalQ: ENT_CONFIG.express.totalQuestions, displayMins: ENT_CONFIG.express.durationMins }
   }
   if (!template) return { totalQ: 0, displayMins: 0 }
   const templateQ =
@@ -142,7 +146,7 @@ function SubjectPill({
 export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
   const { colors } = useAppTheme()
   const { width: winW } = useWindowDimensions()
-  const { user } = useAuth()
+  const { user, refresh } = useAuth()
   const { locale: ui } = useUiLocale()
   const { locale: uiLocale } = useUiLocale()
   const locale = uiLocale as Locale
@@ -151,7 +155,14 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
   const [language, setLanguage] = useState<"ru" | "kk">(
     uiLocale === "kk" ? "kk" : "ru",
   )
-  const [entScope, setEntScope] = useState<EntScope>("full")
+  const { scope: requestedScope } = useLocalSearchParams<{ scope?: string }>()
+  /** The student's own choice; until it is made, the default for their history applies. */
+  const [chosenScope, setChosenScope] = useState<EntScope | null>(null)
+  // A link can bring a mode to a screen that is already mounted, so the initial state is not enough.
+  useEffect(() => {
+    const requested = ENT_SCOPES.find((scope) => scope === requestedScope)
+    if (requested) setChosenScope(requested)
+  }, [requestedScope])
   const [profileSubjectIds, setProfileSubjectIds] = useState<string[]>([])
   const [starting, setStarting] = useState(false)
 
@@ -169,15 +180,28 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
     )
   const entActiveSessionId = entInProgressResp?.items?.[0]?.id
 
+  // Only from the visible screen: `replace` acts on whatever screen is on top.
+  const isFocused = useIsFocused()
   useEffect(() => {
-    if (!entActiveSessionId || entInProgressError) return
+    if (!isFocused || !entActiveSessionId || entInProgressError) return
     router.replace(`/exam/${entActiveSessionId}` as never)
-  }, [entActiveSessionId, entInProgressError])
+  }, [entActiveSessionId, entInProgressError, isFocused])
 
   const entResumeBlocking =
     isENT &&
     Boolean(examTypeId) &&
     (entInProgressLoading || (!!entActiveSessionId && !entInProgressError))
+
+  // Whoever has never seen an ENT result starts with the short express, the others with the full test.
+  const finishedKey = (status: "completed" | "timed_out") =>
+    isENT ? `/tests/sessions?page=1&limit=1&examTypeId=${encodeURIComponent(examTypeId)}&status=${status}` : null
+  const completedEnt = useSWR<PaginatedResponse<TestSession>>(finishedKey("completed"))
+  const timedOutEnt = useSWR<PaginatedResponse<TestSession>>(finishedKey("timed_out"))
+  const hasFinishedEnt = (completedEnt.data?.total ?? 0) > 0 || (timedOutEnt.data?.total ?? 0) > 0
+  const isHistoryKnown = [completedEnt, timedOutEnt].every((request) => request.data || request.error)
+  const entScope: EntScope | null = chosenScope ?? (hasFinishedEnt ? "full" : isHistoryKnown ? "express" : null)
+  const isNewcomer = completedEnt.data?.total === 0 && timedOutEnt.data?.total === 0
+  const entAccess = user?.accessByExam?.find((item) => item.examTypeId === examTypeId)
 
   const { data: subjects, isLoading: subjLoading } = useSWR<Subject[]>(
     examTypeId ? `/exams/types/${examTypeId}/subjects` : null,
@@ -221,9 +245,9 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
   )
   const activeEntTemplate = isENT ? entTemplatesSorted[0] : undefined
   const profileQuestionCount = isENT ? 40 : 10
-  const requiresProfiles = isENT && (entScope === "profile" || entScope === "full")
+  const requiresProfiles = isENT && (entScope === "profile" || entScope === "full" || entScope === "express")
   const showsMandatorySubjects =
-    entScope === "mandatory" || entScope === "full" || entScope === "creative"
+    entScope === "mandatory" || entScope === "full" || entScope === "creative" || entScope === "express"
 
   const pad = 16
   const gap = 16
@@ -243,6 +267,7 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
       Alert.alert(tr("examAlertUnavailableTitle", ui), tr("examAlertUnavailableBody", ui))
       return
     }
+    if (isENT && !entScope) return
     if (requiresProfiles && !selectedProfilePairKey) {
       Alert.alert(tr("examAlertProfileTitle", ui), tr("examAlertProfileBody", ui))
       return
@@ -260,6 +285,7 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
         },
       })
       setSelectedTemplate(null)
+      void refresh() // the attempts left are part of the profile
       router.push(`/exam/${session.id}`)
     } catch (err) {
       const message = err instanceof ApiError ? err.message : ""
@@ -268,7 +294,10 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
         return
       }
       if (message === "DAILY_LIMIT_REACHED") {
-        router.push("/dashboard/billing?reason=daily_limit")
+        const body = err instanceof ApiError ? (err.body as { nextAllowedAt?: unknown } | null) : null
+        const nextAllowedAt = typeof body?.nextAllowedAt === "string" ? body.nextAllowedAt : undefined
+        router.push({ pathname: "/dashboard/ent-limit-reached", params: { kind: "daily", nextAllowedAt } })
+        void refresh()
         return
       }
       Alert.alert(tr("examAlertErrorTitle", ui), message || tr("examAlertStartFail", ui))
@@ -280,6 +309,11 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
   const scopeOptions = useMemo(
     () =>
       [
+        {
+          v: "express" as const,
+          l: tr("examScopeExpress", ui),
+          s: tr("examScopeExpressSub", ui),
+        },
         {
           v: "mandatory" as const,
           l: tr("examScopeMandatory", ui),
@@ -307,19 +341,20 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
   const entStartDisabled =
     starting ||
     !activeEntTemplate ||
+    !entScope ||
     tplLoading ||
     (requiresProfiles && !selectedProfilePairKey)
 
   if (entResumeBlocking) {
     return (
-      <View style={[styles.entResumeGate, { backgroundColor: colors.secondary }]}>
+      <View style={[styles.entResumeGate, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.foreground} />
       </View>
     )
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.secondary }]}>
+    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.background }]}>
       <Pressable onPress={() => router.back()} style={styles.backRow}>
         <MaterialCommunityIcons name="arrow-left" size={16} color={colors.mutedForeground} />
         <Text style={[styles.backText, { color: colors.mutedForeground }]}>{tr("examBackToCatalog", ui)}</Text>
@@ -399,7 +434,9 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
                     return (
                       <Pressable
                         key={option.v}
-                        onPress={() => setEntScope(option.v)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: sel }}
+                        onPress={() => setChosenScope(option.v)}
                         style={[
                           styles.scopeRow,
                           {
@@ -496,11 +533,12 @@ export function ExamTypeDetailView({ examTypeId }: { examTypeId: string }) {
                   <>
                     <MaterialCommunityIcons name="play" size={18} color={colors.background} />
                     <Text style={[styles.startBtnText, { color: colors.background }]}>
-                      {tr("examStartEnt", ui)}
+                      {tr(entScope === "express" ? "examStartExpress" : "examStartEnt", ui)}
                     </Text>
                   </>
                 )}
               </Pressable>
+              <FreeAttemptNote access={entAccess} isExpress={entScope === "express"} isNewcomer={isNewcomer} />
             </View>
           </Card>
 

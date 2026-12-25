@@ -13,7 +13,7 @@ export default function NotFoundScreen() {
           <Text style={[styles.title, { color: colors.foreground }]}>Экран не найден</Text>
           <Link href="/" asChild>
             <Pressable>
-              <Text style={{ color: colors.accent, fontSize: 16 }}>На главную</Text>
+              <Text style={{ color: colors.accentStrong, fontSize: 16 }}>На главную</Text>
             </Pressable>
           </Link>
         </View>

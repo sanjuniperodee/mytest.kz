@@ -37,16 +37,17 @@ export async function setTokens(
   tokens: { accessToken: string; refreshToken: string },
 ) {
   const k = KEYS[scope]
-  await SecureStore.setItemAsync(k.access, tokens.accessToken)
-  await SecureStore.setItemAsync(k.refresh, tokens.refreshToken)
+  // Memory first: after a refresh the old token is dead, even if the device fails to store the new one.
   cache[scope].access = tokens.accessToken
   cache[scope].refresh = tokens.refreshToken
+  await SecureStore.setItemAsync(k.access, tokens.accessToken)
+  await SecureStore.setItemAsync(k.refresh, tokens.refreshToken)
 }
 
 export async function clearTokens(scope: Scope = "user") {
   const k = KEYS[scope]
-  await SecureStore.deleteItemAsync(k.access).catch(() => {})
-  await SecureStore.deleteItemAsync(k.refresh).catch(() => {})
   cache[scope].access = null
   cache[scope].refresh = null
+  await SecureStore.deleteItemAsync(k.access).catch(() => {})
+  await SecureStore.deleteItemAsync(k.refresh).catch(() => {})
 }

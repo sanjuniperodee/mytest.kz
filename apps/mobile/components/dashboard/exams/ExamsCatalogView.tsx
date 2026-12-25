@@ -35,11 +35,11 @@ export function ExamsCatalogView() {
   const tileW = cols > 1 ? (usable - gap * (cols - 1)) / cols : usable
 
   return (
-    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.secondary }]}>
+    <ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: colors.background }]}>
       <View style={styles.hero}>
         <View style={[styles.pill, { backgroundColor: `${colors.accent}22` }]}>
           <MaterialCommunityIcons name="star-four-points-small" size={14} color={colors.accent} />
-          <Text style={[styles.pillText, { color: colors.accent }]}>{t("examsPill", ui)}</Text>
+          <Text style={[styles.pillText, { color: colors.accentStrong }]}>{t("examsPill", ui)}</Text>
         </View>
         <Text style={[styles.h1, { color: colors.foreground }]}>{t("examsTitle", ui)}</Text>
         <Text style={[styles.sub, { color: colors.mutedForeground }]}>{t("examsLead", ui)}</Text>

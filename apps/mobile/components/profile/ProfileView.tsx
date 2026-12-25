@@ -411,7 +411,7 @@ function AccountCard() {
           ] as const
         ).map(([href, label]) => (
           <Pressable key={href} accessibilityRole="link" onPress={() => router.push(href as never)} style={styles.docRow}>
-            <Text style={[styles.docText, { color: colors.accent }]}>{label}</Text>
+            <Text style={[styles.docText, { color: colors.accentStrong }]}>{label}</Text>
             <MaterialCommunityIcons name="chevron-right" size={18} color={colors.mutedForeground} />
           </Pressable>
         ))}

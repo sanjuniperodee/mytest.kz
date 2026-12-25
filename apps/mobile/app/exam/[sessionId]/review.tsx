@@ -13,11 +13,13 @@ import {
 } from "react-native"
 import { router, useLocalSearchParams } from "expo-router"
 import { QuestionMedia } from "@/components/exam/QuestionMedia"
+import { QuestionSource } from "@/components/exam/QuestionSource"
 import { RichHtml } from "@/components/exam/RichHtml"
 import { Button } from "@/components/ui/button"
 import { LogoMark } from "@/components/ui/logo-mark"
 import { Card } from "@/components/ui/card"
 import { SegmentedTabs } from "@/components/ui/segmented-tabs"
+import { SessionLoadError } from "@/components/exam/SessionLoadError"
 import { TestFeedback } from "@/components/exam/TestFeedbackSheet"
 import { QuestionAppealButton, upsertAppeal } from "@/components/exam/QuestionAppeal"
 import { api, ApiError } from "@/lib/api/client"
@@ -34,7 +36,7 @@ import { useTr } from "@/lib/i18n/use-tr"
 import { useAppTheme } from "@/lib/theme/provider"
 import { fonts } from "@/lib/theme/fonts"
 import { reviewContentColumnWidth } from "@/lib/exam/layout"
-import { t, useUiLocale } from "@/lib/i18n/ui"
+import { useUiLocale } from "@/lib/i18n/ui"
 
 /** Tailwind emerald / rose / amber — match apps/web review borders & badges */
 const EM = { 50: "#ECFDF5", 200: "#A7F3D0", 300: "#6EE7B7", 600: "#059669" }
@@ -80,7 +82,7 @@ function questionPreview(q: FlatSessionQuestion, locale: Locale): string {
   const topic = q.display.topicLine?.trim()
   if (stem) return stem.replace(/\s+/g, " ")
   if (topic) return topic.replace(/\s+/g, " ")
-  return localize(q.subjectName, locale) || "Вопрос"
+  return localize(q.subjectName, locale) || (locale === "kk" ? "Сұрақ" : "Вопрос")
 }
 
 export default function ExamReviewScreen() {
@@ -110,10 +112,14 @@ export default function ExamReviewScreen() {
     data?.correctCount ?? sections.reduce((sum, sec) => sum + sec.correctCount, 0)
   const overallTotal =
     data?.totalQuestions ?? sections.reduce((sum, sec) => sum + sec.totalCount, 0)
-  const displayScore = data?.rawScore ?? data?.score ?? overallCorrect
-  const displayMax = data?.maxScore ?? overallTotal
+  // An express test has 32 points of its own; what the student wants to know is the ENT score out of 140.
+  const isExpress = data?.examType?.slug === "ent" && data.metadata?.entScope === "express"
+  const entEstimate = isExpress ? (data?.entEstimate ?? null) : null
+  const displayScore = entEstimate?.score ?? data?.rawScore ?? data?.score ?? overallCorrect
+  const displayMax = entEstimate?.max ?? data?.maxScore ?? overallTotal
   const accuracy = displayMax ? Math.round((displayScore / displayMax) * 100) : 0
   const hasPremium = Boolean(user?.hasActiveSubscription || user?.currentTariff?.isPaid)
+  const fullEntHref = `/dashboard/exams/${data?.examTypeId ?? data?.examType?.id ?? ""}?scope=full`
   const canRetakeEnt = data?.examType?.slug === "ent" && data.metadata?.kind !== "remediation"
 
   const weakSections = useMemo(
@@ -228,17 +234,12 @@ export default function ExamReviewScreen() {
         <View style={[styles.contentWrap, { maxWidth: CONTENT_MAX_W }]}>
           {isLoading ? (
             <ReviewSkeleton />
-          ) : error ? (
-            <Card>
-              <View style={styles.errorBox}>
-                <Text style={[styles.errorTitle, { color: colors.foreground }]}>
-                  {tr("Не удалось загрузить разбор", "Талдауды жүктеу мүмкін болмады")}
-                </Text>
-                <Text style={[styles.errorSub, { color: colors.mutedForeground }]}>
-                  {(error as ApiError).message || tr("Попробуйте позже", "Кейінірек көріңіз")}
-                </Text>
-              </View>
-            </Card>
+          ) : error && !data ? (
+            <SessionLoadError
+              title={tr("Не удалось загрузить разбор", "Талдауды жүктеу мүмкін болмады")}
+              error={error}
+              onRetry={() => void mutate()}
+            />
           ) : data ? (
             <>
               <Card padded={false} style={styles.scoreCard}>
@@ -250,14 +251,14 @@ export default function ExamReviewScreen() {
                 >
                   <View style={styles.scoreCol}>
                     <Text style={[styles.resultLbl, { color: colors.mutedForeground }]}>
-                      {tr("Ваш результат", "Сіздің нәтижеңіз")}
+                      {entEstimate ? tr("Примерный балл ЕНТ", "Болжамды ҰБТ балы") : tr("Твой результат", "Сенің нәтижең")}
                     </Text>
                     <View style={styles.scoreNums}>
                       <Text style={[styles.scoreBig, { color: colors.foreground }]}>
-                        {displayScore}
+                        {entEstimate ? `≈ ${displayScore}` : displayScore}
                       </Text>
                       <Text style={[styles.scoreSlash, { color: colors.mutedForeground }]}>
-                        / {displayMax}
+                        {entEstimate ? tr(`из ${displayMax}`, `/ ${displayMax}`) : `/ ${displayMax}`}
                       </Text>
                     </View>
                     <View style={styles.accuracyRow}>
@@ -271,6 +272,19 @@ export default function ExamReviewScreen() {
                     <Text style={[styles.correctLine, { color: colors.mutedForeground }]}>
                       {tr("Точно верных ответов", "Толық дұрыс жауаптар")}: {overallCorrect} / {overallTotal}
                     </Text>
+                    {entEstimate ? (
+                      <View style={styles.express}>
+                        <Text style={[styles.nextBody, { color: colors.mutedForeground }]}>
+                          {tr(
+                            "Экспресс-тест короче настоящего ЕНТ, поэтому балл примерный. Точный покажет полный пробник, как на экзамене.",
+                            "Экспресс-тест нағыз ҰБТ-дан қысқа, сондықтан балл болжамды. Нақты балды емтихандағыдай толық сынақ көрсетеді.",
+                          )}
+                        </Text>
+                        <Button onPress={() => router.push(fullEntHref as never)}>
+                          {tr("Сдать полный ЕНТ", "Толық ҰБТ тапсыру")}
+                        </Button>
+                      </View>
+                    ) : null}
                     {canRetakeEnt ? (
                       <View style={styles.retakeRow}>
                         {hasPremium ? (
@@ -297,16 +311,16 @@ export default function ExamReviewScreen() {
                       {hasPremium ? <Text style={[styles.premiumTag, { borderColor: colors.border, color: colors.foreground }]}>Premium</Text> : null}
                     </View>
                     <Text style={[styles.nextTitle, { color: colors.foreground }]}>
-                      {mistakeCount > 0 ? tr("Работа над ошибками", "Қателермен жұмыс") : tr("Закрепите результат", "Нәтижені бекітіңіз")}
+                      {mistakeCount > 0 ? tr("Работа над ошибками", "Қателермен жұмыс") : tr("Закрепи результат", "Нәтижені бекіт")}
                     </Text>
                     <Text style={[styles.nextBody, { color: colors.mutedForeground }]}>
                       {mistakeCount > 0
-                        ? tr("Разберите неверные ответы и потренируйтесь в темах, где потеряли баллы.", "Қате жауаптарды талдап, балл жоғалтқан тақырыптар бойынша жаттығыңыз.")
-                        : tr("Просмотрите ответы и решения, чтобы закрепить пройденные темы.", "Өткен тақырыптарды бекіту үшін жауаптар мен шешімдерді қарап шығыңыз.")}
+                        ? tr("Разбери неверные ответы и потренируйся в темах, где потеряны баллы.", "Қате жауаптарды талдап, балл жоғалтқан тақырыптар бойынша жаттық.")
+                        : tr("Просмотри ответы и решения, чтобы закрепить пройденные темы.", "Өткен тақырыптарды бекіту үшін жауаптар мен шешімдерді қарап шық.")}
                     </Text>
                     {mistakeCount > 0 && primaryWeak ? (
                       <Text style={[styles.nextBody, { color: colors.foreground }]}>
-                        <Text style={{ color: colors.mutedForeground }}>{tr("Начните с: ", "Осыдан бастаңыз: ")}</Text>
+                        <Text style={{ color: colors.mutedForeground }}>{tr("Начни с: ", "Осыдан баста: ")}</Text>
                         {primaryWeak.title}
                       </Text>
                     ) : null}
@@ -578,7 +592,7 @@ export default function ExamReviewScreen() {
                                             <View
                                               style={[styles.badgeOk, { backgroundColor: EM[600] }]}
                                             >
-                                              <Text style={styles.badgeOkTxt}>Верно</Text>
+                                              <Text style={styles.badgeOkTxt}>{tr("Верно", "Дұрыс")}</Text>
                                             </View>
                                           ) : null}
                                           {isSelected && !opt.isCorrect ? (
@@ -588,7 +602,7 @@ export default function ExamReviewScreen() {
                                                 { backgroundColor: RO[600] },
                                               ]}
                                             >
-                                              <Text style={styles.badgeBadTxt}>Ваш ответ</Text>
+                                              <Text style={styles.badgeBadTxt}>{tr("Твой ответ", "Сенің жауабың")}</Text>
                                             </View>
                                           ) : null}
                                         </View>
@@ -596,6 +610,8 @@ export default function ExamReviewScreen() {
                                     )
                                   })}
                                 </View>
+
+                                <QuestionSource source={q.source} />
 
                                 {q.hasExplanation && sessionId ? (
                                   <ExplanationBlock
@@ -643,8 +659,8 @@ function ExplanationBlock({
   locale: Locale
   innerCol: number
 }) {
+  const tr = useTr()
   const { colors } = useAppTheme()
-  const { locale: ui } = useUiLocale()
   const [open, setOpen] = useState(false)
   const [payload, setPayload] = useState<ExplanationData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -664,7 +680,7 @@ function ExplanationBlock({
       if (apiErr.status === 402 || apiErr.status === 403) {
         setErr("premium")
       } else {
-        setErr(apiErr.message || "Не удалось загрузить объяснение")
+        setErr(apiErr.message || tr("Не удалось загрузить объяснение", "Түсіндірмені жүктеу мүмкін болмады"))
       }
     } finally {
       setLoading(false)
@@ -677,12 +693,15 @@ function ExplanationBlock({
         <MaterialCommunityIcons name="crown" size={18} color={AM[600]} style={{ marginTop: 2 }} />
         <View style={{ flex: 1, gap: 8 }}>
           <Text style={[styles.premiumTitle, { color: AM[900] }]}>
-            Объяснение доступно в Premium
+            {tr("Объяснение доступно в Premium", "Түсіндірме Premium-де қолжетімді")}
           </Text>
           <Text style={[styles.premiumBody, { color: AM[800] }]}>
-            Получите подробные разборы каждой ошибки, чтобы быстрее закрывать пробелы.
+            {tr(
+              "Подробный разбор каждой ошибки поможет быстрее закрыть пробелы.",
+              "Әр қатенің толық талдауы олқылықтарды тезірек жабуға көмектеседі.",
+            )}
           </Text>
-          <Button onPress={() => router.push("/dashboard/billing")}>Подключить Premium</Button>
+          <Button onPress={() => router.push("/dashboard/billing")}>{tr("Подключить Premium", "Premium қосу")}</Button>
         </View>
       </View>
     )
@@ -710,9 +729,9 @@ function ExplanationBlock({
           <MaterialCommunityIcons name="lightbulb-on-outline" size={20} color={colors.foreground} />
         </View>
         <View style={styles.exToggleTextCol}>
-          <Text style={[styles.exToggleLbl, { color: colors.foreground }]}>Объяснение</Text>
+          <Text style={[styles.exToggleLbl, { color: colors.foreground }]}>{tr("Объяснение", "Түсіндірме")}</Text>
           <Text style={[styles.exToggleHint, { color: colors.mutedForeground }]}>
-            Разбор задания и формулы
+            {tr("Разбор задания и формулы", "Тапсырма мен формулаларды талдау")}
           </Text>
         </View>
         <MaterialCommunityIcons
@@ -736,7 +755,7 @@ function ExplanationBlock({
             <View style={styles.exLoading}>
               <ActivityIndicator size="small" color={colors.mutedForeground} />
               <Text style={[styles.exLoadingTxt, { color: colors.mutedForeground }]}>
-                Загружаем объяснение
+                {tr("Загружаем объяснение", "Түсіндірме жүктелуде")}
               </Text>
             </View>
           ) : err ? (
@@ -777,6 +796,7 @@ function ExplanationBody({
   locale: Locale
   innerCol: number
 }) {
+  const tr = useTr()
   const { colors } = useAppTheme()
   const explanationText = formatExplanation(data.explanation, locale)
   const detachedImageUrls = getDetachedImageUrls(data.imageUrls, [explanationText])
@@ -785,7 +805,7 @@ function ExplanationBody({
   if (!explanationText && detachedImageUrls.length === 0) {
     return (
       <Text style={{ fontSize: 15, lineHeight: 22, color: colors.mutedForeground, fontStyle: "italic" }}>
-        Текст объяснения недоступен.
+        {tr("Текст объяснения недоступен.", "Түсіндірме мәтіні қолжетімсіз.")}
       </Text>
     )
   }
@@ -816,6 +836,7 @@ function ExplanationBody({
 }
 
 const styles = StyleSheet.create({
+  express: { gap: 10, marginTop: 8 },
   retakeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   nextStep: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 16, gap: 10 },
   nextHead: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -870,9 +891,6 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     gap: 24,
   },
-  errorBox: { paddingVertical: 40, paddingHorizontal: 16, alignItems: "center" },
-  errorTitle: { fontSize: 16, fontFamily: fonts.sansSemi, textAlign: "center" },
-  errorSub: { marginTop: 6, fontSize: 14, textAlign: "center", lineHeight: 20 },
   scoreCard: { overflow: "hidden" },
   scoreCardInner: {
     padding: 24,
