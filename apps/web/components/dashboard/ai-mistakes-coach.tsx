@@ -714,6 +714,32 @@ function ExplanationView({ data }: { data: AiMistakeExplanation }) {
           <p className="leading-relaxed">{r.value}</p>
         </div>
       ))}
+      <ExplanationRating questionId={data.questionId} />
+    </div>
+  )
+}
+
+function ExplanationRating({ questionId }: { questionId: string }) {
+  const [isRated, setIsRated] = useState(false)
+  const rate = (helpful: "yes" | "no") => {
+    setIsRated(true)
+    void recordFunnelEvent("ai_explanation_rated", { questionId, helpful })
+  }
+  return (
+    <div role="status" className="flex min-h-11 flex-wrap items-center gap-2 border-t border-border/70 pt-3 text-muted-foreground">
+      {isRated ? (
+        "Спасибо, учтём"
+      ) : (
+        <>
+          <span>Разбор помог?</span>
+          <Button variant="outline" size="sm" onClick={() => rate("yes")}>
+            Да
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => rate("no")}>
+            Нет
+          </Button>
+        </>
+      )}
     </div>
   )
 }

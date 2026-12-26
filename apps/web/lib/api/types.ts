@@ -204,6 +204,7 @@ export interface TestAnswer {
   errorCount?: number
   reviewStatus?: "correct" | "partial" | "incorrect" | "unanswered"
   answeredAt?: string | null
+  timeSpentSecs?: number | null
   question: Question
 }
 

@@ -19,6 +19,9 @@ export function freeTestDayKey(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Almaty' }).format(now);
 }
 
+/** Больше суток на вопрос — не измерение; ответ из-за этого не отклоняем. */
+const MAX_TIME_SPENT_SECS = 86_400;
+
 @Injectable()
 export class TestSessionService {
   constructor(
@@ -513,6 +516,7 @@ export class TestSessionService {
     userId: string,
     questionId: string,
     selectedIds: string[],
+    timeSpentSecs?: number,
   ) {
     let shouldFinishTimedOut = false;
     try {
@@ -574,6 +578,10 @@ export class TestSessionService {
           data: {
             selectedIds,
             answeredAt: new Date(),
+            // Клиент шлёт накопленное время, поэтому повтор запроса или второе устройство его не удваивает.
+            ...(timeSpentSecs != null && {
+              timeSpentSecs: Math.max(Math.min(timeSpentSecs, MAX_TIME_SPENT_SECS), answer.timeSpentSecs ?? 0),
+            }),
           },
         });
 

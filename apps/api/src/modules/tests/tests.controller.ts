@@ -127,6 +127,7 @@ export class TestsController {
       userId,
       dto.questionId,
       dto.selectedIds,
+      dto.timeSpentSecs,
     );
   }
 

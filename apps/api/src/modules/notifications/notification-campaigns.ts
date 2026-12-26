@@ -4,6 +4,7 @@ export type NotificationCampaignKey =
   | 'community_reply'
   | 'abandoned_test'
   | 'free_ent_available'
+  | 'practice_due'
   | 'channel_gate_day1'
   | 'channel_gate_day3'
   | 'no_trial_day1'
@@ -133,6 +134,21 @@ export const NOTIFICATION_CAMPAIGNS: readonly NotificationCampaignDefinition[] =
     message: {
       ru: 'Бесплатный пробный ЕНТ снова доступен. Регулярный пробник — лучший способ увидеть, как растёт ваш балл.',
       kk: 'Тегін сынақ ҰБТ қайта қолжетімді. Тұрақты сынақ — балыңыздың қалай өсетінін көрудің ең жақсы жолы.',
+    },
+  },
+  {
+    key: 'practice_due',
+    title: 'Пора повторить свои ошибки',
+    cooldownHours: 72,
+    channels: ALL_CHANNELS,
+    defaultActive: false,
+    frequencyCap: { max: 2, windowHours: 168 },
+    path: '/dashboard/practice',
+    headline: { ru: 'Пора повторить свои ошибки', kk: 'Қателеріңізді қайталайтын кез' },
+    cta: { ru: 'Начать тренировку', kk: 'Жаттығуды бастау' },
+    message: {
+      ru: 'Вопросы, в которых вы ошиблись, готовы к повторению. Короткая тренировка с разбором после каждого ответа, бесплатно.',
+      kk: 'Қателескен сұрақтарыңызды қайталайтын уақыт келді. Әр жауаптан кейін талдауы бар қысқа жаттығу, тегін.',
     },
   },
   {

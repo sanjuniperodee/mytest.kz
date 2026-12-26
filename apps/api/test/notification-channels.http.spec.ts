@@ -27,6 +27,7 @@ import {
   selectChannels,
   userChannelEligibility,
 } from '../src/modules/notifications/notification-channels';
+import { studyDay } from '../src/modules/study/domain/study-day';
 import { NotificationPreferencesService } from '../src/modules/notifications/notification-preferences.service';
 import {
   TELEGRAM_LINK_PREFIX,
@@ -529,6 +530,7 @@ describe('NotificationsService channels', () => {
     mail?: boolean;
     telegram?: boolean;
     score?: object;
+    outcomes?: Record<string, unknown[]>;
   }) {
     const deliveryUpsert = jest.fn(({ create }: { create: { dedupeKey: string } }) =>
       Promise.resolve({ id: `delivery:${create.dedupeKey}` }),
@@ -549,7 +551,9 @@ describe('NotificationsService channels', () => {
         update: jest.fn().mockResolvedValue({}),
       },
       user: {
-        findMany: jest.fn().mockResolvedValue(options.users ?? []),
+        findMany: jest.fn(async ({ skip = 0, take }: { where?: any; skip?: number; take?: number }) =>
+          (options.users ?? []).slice(skip, take && skip + take),
+        ),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       testSession: { findMany: jest.fn().mockResolvedValue(options.sessions ?? []) },
@@ -585,7 +589,11 @@ describe('NotificationsService channels', () => {
     };
     const preferences = new NotificationPreferencesService(prisma as any, quietOff as any, telegramBot as any);
     const scorer = { calculateScore: jest.fn().mockResolvedValue(options.score) };
-    const monetization = { getConfig: jest.fn().mockResolvedValue({ freeTier: { enabled: true, dailyEntAttempts: 1 } }) };
+    const monetization = { getConfig: jest.fn().mockResolvedValue({ freeTier: { enabled: true, dailyEntAttempts: 1 }, dailyPractice: { freeQuestions: 5 } }) };
+    const study = {
+      entExam: jest.fn().mockResolvedValue({ id: 'ent' }),
+      outcomesByUser: jest.fn(async () => new Map(Object.entries(options.outcomes ?? {}))),
+    };
     const service = new NotificationsService(
       prisma as any,
       quietOff as any,
@@ -596,6 +604,7 @@ describe('NotificationsService channels', () => {
       preferences,
       scorer as any,
       monetization as any,
+      study as any,
     );
     return { service, prisma, telegramBot, mailer, webPush, scorer };
   }
@@ -789,7 +798,7 @@ describe('NotificationsService channels', () => {
     const created = new Map(
       prisma.notificationCampaign.upsert.mock.calls.map(([args]: [any]) => [args.create.key, args]),
     );
-    for (const key of ['welcome', 'result_recap', 'community_reply', 'free_ent_available']) {
+    for (const key of ['welcome', 'result_recap', 'community_reply', 'free_ent_available', 'practice_due']) {
       expect(created.get(key).create.isActive).toBe(false);
     }
     expect(created.get('no_trial_day1').create.isActive).toBe(true);
@@ -845,6 +854,41 @@ describe('NotificationsService channels', () => {
     const result = await service.runAutomation('manual', { campaignKey: 'free_ent_available' });
     expect(result.sent).toBe(0);
     expect(mailer.send).not.toHaveBeenCalled();
+  });
+
+  it('calls back to practice only when a mistake is due for review today', async () => {
+    const day = (ago: number) => studyDay(new Date(Date.now() - ago * 86_400_000));
+    const wrong = (ago: number) => ({ questionId: 'q1', topicId: 't', subjectId: 's', isCorrect: false, day: day(ago) });
+    const run = async (outcomes: unknown[]) => {
+      const { service, mailer } = harness({
+        campaignKey: 'practice_due',
+        users: [googleUser],
+        mail: true,
+        outcomes: { [USER_ID]: outcomes },
+      });
+      const { sent } = await service.runAutomation('manual', { campaignKey: 'practice_due' });
+      return { sent, mail: mailer.send.mock.calls[0]?.[0] };
+    };
+
+    const due = await run([wrong(3)]);
+    expect(due.sent).toBe(1);
+    expect(JSON.stringify(due.mail)).toContain('/dashboard/practice');
+    expect((await run([wrong(0)])).sent).toBe(0);
+    expect((await run([])).sent).toBe(0);
+  });
+
+  it('finds a student with a due mistake behind a page of newer ones with nothing to review', async () => {
+    const newer = Array.from({ length: 700 }, (_, i) => ({ ...googleUser, id: `newer-${i}` }));
+    const { service } = harness({
+      campaignKey: 'practice_due',
+      users: [...newer, googleUser],
+      mail: true,
+      outcomes: {
+        [USER_ID]: [{ questionId: 'q1', isCorrect: false, day: studyDay(new Date(Date.now() - 3 * 86_400_000)) }],
+      },
+    });
+    const { sent } = await service.runAutomation('manual', { campaignKey: 'practice_due' });
+    expect(sent).toBe(1);
   });
 
   it('tells about community replies from others, never about own or blocked users’ replies', async () => {

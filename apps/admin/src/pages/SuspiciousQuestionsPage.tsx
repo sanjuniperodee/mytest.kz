@@ -32,6 +32,11 @@ const REASONS: Record<SuspicionReason, { label: string; hint: string; color: str
     color: 'orange',
   },
   appeals: { label: 'Жалобы', hint: 'Две и более жалобы после последней правки вопроса.', color: 'purple' },
+  ai_unhelpful: {
+    label: 'AI-разбор не помог',
+    hint: 'Так ответили двое и больше учеников. Проверьте условие и добавьте своё объяснение: AI на него опирается.',
+    color: 'blue',
+  },
 };
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -125,6 +130,7 @@ export function SuspiciousQuestionsPage() {
         <div className="ops-suspicious__stat">
           <strong>{question.answered.toLocaleString('ru-RU')}</strong>
           <small>жалоб: {question.appeals}</small>
+          {question.aiUnhelpful > 0 ? <small>AI не помог: {question.aiUnhelpful}</small> : null}
         </div>
       ),
     },

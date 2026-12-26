@@ -14,6 +14,7 @@ const ALLOWED_FUNNEL_EVENTS = new Set([
   'premium_gate_shown',
   'ai_weakzone_analyze',
   'ai_topic_lesson_open',
+  'ai_explanation_rated',
   'subject_requested',
   'daily_practice_started',
   'daily_practice_finished',
@@ -37,6 +38,7 @@ const DISTINCT_BY: Record<string, string[]> = {
   checkout_error: ['provider', 'reason', 'planCode', 'paymentType'],
   premium_gate: ['feature'],
   premium_gate_shown: ['feature'],
+  ai_explanation_rated: ['questionId'],
 };
 
 const ALLOWED_PUBLIC_FUNNEL_EVENTS = new Set([

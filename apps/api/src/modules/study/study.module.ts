@@ -9,5 +9,6 @@ import { StudyService } from './study.service';
   imports: [TelegramModule],
   controllers: [StudyController],
   providers: [StudyService, StudyRepository, ChannelMemberGuard],
+  exports: [StudyRepository],
 })
 export class StudyModule {}

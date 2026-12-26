@@ -14,6 +14,7 @@ import {
   type SendErrorKind,
 } from "./answer-outbox"
 import { saveExamView } from "./player"
+import { QuestionClock } from "./question-clock"
 
 /** `timeRemaining` only means something together with the moment it was true. */
 export type ExamSession = TestSession & { receivedAt: number }
@@ -31,13 +32,13 @@ const fetchSession = async (path: string): Promise<ExamSession> => ({
 })
 
 /** A hung connection must fail, otherwise one request would block every answer behind it. */
-async function postAnswer(sessionId: string, questionId: string, selectedIds: readonly string[]) {
+async function postAnswer(sessionId: string, questionId: string, selectedIds: readonly string[], timeSpentSecs: number) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS)
   try {
     return await api<AnswerReceipt>(`${sessionPath(sessionId)}/answer`, {
       method: "POST",
-      body: { questionId, selectedIds },
+      body: { questionId, selectedIds, timeSpentSecs },
       signal: controller.signal,
     })
   } finally {
@@ -46,7 +47,7 @@ async function postAnswer(sessionId: string, questionId: string, selectedIds: re
 }
 
 /** Last chance while the page is closing: `keepalive` lets the request outlive the tab, unlike `api()`. */
-function postPendingOnClose(sessionId: string, pending: Answers) {
+function postPendingOnClose(sessionId: string, pending: Answers, clock: QuestionClock) {
   const token = getAccessToken("user")
   for (const [questionId, selectedIds] of Object.entries(pending)) {
     void fetch(`/api/v1${sessionPath(sessionId)}/answer`, {
@@ -57,25 +58,28 @@ function postPendingOnClose(sessionId: string, pending: Answers) {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ questionId, selectedIds }),
+      body: JSON.stringify({ questionId, selectedIds, timeSpentSecs: clock.seconds(questionId, Date.now()) }),
     }).catch(() => undefined) // Still in the outbox: it is sent again when the exam is reopened.
   }
 }
 
-/** One outbox per session for the life of the tab: it keeps sending after the student leaves the exam page. */
-const outboxes = new Map<string, AnswerOutbox>()
+/** One per session for the life of the tab: the outbox keeps sending after the student leaves the exam page. */
+const channels = new Map<string, { outbox: AnswerOutbox; clock: QuestionClock }>()
 
-function outboxFor(sessionId: string): AnswerOutbox {
-  let outbox = outboxes.get(sessionId)
-  if (!outbox) {
-    outbox = new AnswerOutbox({
+function channelFor(sessionId: string) {
+  let channel = channels.get(sessionId)
+  if (!channel) {
+    const clock = new QuestionClock()
+    const outbox = new AnswerOutbox({
       key: `mytest:exam-outbox:${sessionId}`,
       storage: browserStorage(),
-      send: (questionId, selectedIds) => postAnswer(sessionId, questionId, selectedIds),
+      send: (questionId, selectedIds) =>
+        postAnswer(sessionId, questionId, selectedIds, clock.seconds(questionId, Date.now())),
     })
-    outboxes.set(sessionId, outbox)
+    channel = { outbox, clock }
+    channels.set(sessionId, channel)
   }
-  return outbox
+  return channel
 }
 
 function browserStorage(): Storage | null {
@@ -107,7 +111,7 @@ export function useExamSession(sessionId: string) {
     isValidating,
     mutate,
   } = useSWR<ExamSession, unknown>(sessionPath(sessionId), fetchSession, { revalidateOnFocus: true })
-  const [outbox] = useState(() => outboxFor(sessionId))
+  const [{ outbox, clock }] = useState(() => channelFor(sessionId))
   const { pending, rejected, state: saveState } = useSyncExternalStore(
     outbox.subscribe,
     outbox.getSnapshot,
@@ -144,14 +148,16 @@ export function useExamSession(sessionId: string) {
   const inProgress = session?.status === "in_progress"
   const answeredAt = useRef<Record<string, string | null | undefined>>({})
   useEffect(() => {
-    answeredAt.current = Object.fromEntries((session?.answers ?? []).map((answer) => [answer.questionId, answer.answeredAt]))
-  }, [session?.answers])
+    const saved = session?.answers ?? []
+    answeredAt.current = Object.fromEntries(saved.map((answer) => [answer.questionId, answer.answeredAt]))
+    clock.seed(Object.fromEntries(saved.map((answer) => [answer.questionId, answer.timeSpentSecs ?? 0])))
+  }, [clock, session?.answers])
 
   // Resend whenever there is a reason to believe it will work now, and before the page can disappear.
   useEffect(() => {
     if (!inProgress) return
     const flush = () => void outbox.flush()
-    const onPageHide = () => postPendingOnClose(sessionId, outbox.getSnapshot().pending)
+    const onPageHide = () => postPendingOnClose(sessionId, outbox.getSnapshot().pending, clock)
     outbox.dropOlderThan(answeredAt.current)
     flush()
     window.addEventListener("online", flush)
@@ -165,7 +171,7 @@ export function useExamSession(sessionId: string) {
       window.removeEventListener("pagehide", onPageHide)
       flush()
     }
-  }, [inProgress, outbox, sessionId])
+  }, [clock, inProgress, outbox, sessionId])
 
   /** Forgets what the device kept for the session. Returns how many answers the server never took. */
   const discardLocal = useCallback(() => {
@@ -226,6 +232,8 @@ export function useExamSession(sessionId: string) {
     (questionId: string, selectedIds: readonly string[]) => outbox.set(questionId, selectedIds),
     [outbox],
   )
+  /** Counts time for the question on screen; `null` stops counting. */
+  const watchQuestion = useCallback((questionId: string | null) => clock.show(questionId, Date.now()), [clock])
   const retrySaving = useCallback(() => void outbox.flush(), [outbox])
 
   const serverAnswers = useMemo<Answers>(
@@ -244,6 +252,7 @@ export function useExamSession(sessionId: string) {
     unsentCount: Object.keys(pending).length,
     rejected,
     selectAnswer,
+    watchQuestion,
     retrySaving,
     patch,
     pause,

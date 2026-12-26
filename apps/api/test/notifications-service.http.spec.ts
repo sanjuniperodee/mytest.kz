@@ -76,6 +76,7 @@ describe('NotificationsService', () => {
       preferences as any,
       {} as any,
       {} as any,
+      {} as any,
     );
 
     const result = await service.runAutomation('manual', {
