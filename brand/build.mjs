@@ -7,7 +7,7 @@ import { COLORS, WAYS, markSvg, tileMark } from "./mark.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const { chromium } = createRequire(join(root, "package.json"))("playwright")
-const fonts = join(root, "node_modules/@expo-google-fonts/manrope")
+const fonts = join(root, "node_modules/@expo-google-fonts/onest")
 const out = (...p) => join(root, ...p)
 const write = async (path, data) => {
   await mkdir(dirname(path), { recursive: true })
@@ -17,8 +17,8 @@ const write = async (path, data) => {
 
 // about:blank can't load file:// fonts, so inline them.
 const face = async (weight, dir) =>
-  `@font-face{font-family:Manrope;font-weight:${weight};src:url(data:font/ttf;base64,${(
-    await readFile(`${fonts}/${dir}/Manrope_${dir}.ttf`)
+  `@font-face{font-family:Onest;font-weight:${weight};src:url(data:font/ttf;base64,${(
+    await readFile(`${fonts}/${dir}/Onest_${dir}.ttf`)
   ).toString("base64")})}`
 const fontCss = (await Promise.all([face(400, "400Regular"), face(600, "600SemiBold"), face(700, "700Bold")])).join("\n")
 
@@ -87,13 +87,13 @@ await write(out("apps/mobile/store-assets/app-store-icon-1024.png"), await squar
 await write(out("apps/mobile/store-assets/play-icon-512.png"), await square(tileMark("onInk", { radius: 0, scale: 0.98 }), 512))
 
 const wordmark = (color, size) =>
-  `<span style="font:700 ${size}px/1 Manrope,sans-serif;letter-spacing:-.03em;color:${color}">mytest</span>`
+  `<span style="font:700 ${size}px/1 Onest,sans-serif;letter-spacing:-.03em;color:${color}">mytest</span>`
 const feature = `
-  <div style="width:1024px;height:500px;background:${COLORS.ink};position:relative;font-family:Manrope,sans-serif">
+  <div style="width:1024px;height:500px;background:${COLORS.ink};position:relative;font-family:Onest,sans-serif">
     <div style="position:absolute;left:72px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:22px">
       <div style="display:flex;align-items:center;gap:22px">${tileMark("onPaper", { radius: 15, scale: 1.08, size: 110, id: "f" })}${wordmark(COLORS.paper, 92)}</div>
-      <div style="font:600 34px/1.25 Manrope;color:${COLORS.paper};opacity:.92">Пробный ЕНТ<br>с разбором ошибок</div>
-      <div style="font:400 22px Manrope;color:${COLORS.coral}">my-test.kz</div>
+      <div style="font:600 34px/1.25 Onest;color:${COLORS.paper};opacity:.92">Пробный ЕНТ<br>с разбором ошибок</div>
+      <div style="font:400 22px Onest;color:${COLORS.coral}">my-test.kz</div>
     </div>
     <div style="position:absolute;right:-70px;top:50%;transform:translateY(-50%);opacity:.14">${markSvg({ glyph: COLORS.paper, badge: COLORS.coral, check: COLORS.ink, size: 560, id: "g" })}</div>
   </div>`
@@ -101,16 +101,16 @@ await write(out("apps/mobile/store-assets/play-feature-graphic-1024x500.png"), a
 
 // ---------- Social preview (Open Graph) ----------
 const og = `
-  <div style="width:1200px;height:630px;background:${COLORS.paper};position:relative;font-family:Manrope,sans-serif">
+  <div style="width:1200px;height:630px;background:${COLORS.paper};position:relative;font-family:Onest,sans-serif">
     <div style="position:absolute;inset:0;background:radial-gradient(900px 500px at 88% 8%, ${COLORS.coralDeep}22, transparent 60%)"></div>
     <div style="position:absolute;left:84px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:34px">
       <div style="display:flex;align-items:center;gap:30px">${tileMark("onInk", { radius: 15, scale: 1.08, size: 150, id: "o" })}${wordmark(COLORS.ink, 128)}</div>
-      <div style="font:700 60px/1.12 Manrope;color:${COLORS.ink};letter-spacing:-.02em;max-width:900px">Пробные ЕНТ с&nbsp;разбором<br>каждой ошибки</div>
+      <div style="font:700 60px/1.12 Onest;color:${COLORS.ink};letter-spacing:-.02em;max-width:900px">Пробные ЕНТ с&nbsp;разбором<br>каждой ошибки</div>
       <div style="display:flex;gap:14px">${["140 вопросов", "реальный таймер", "результат сразу"]
-        .map((t) => `<span style="font:600 26px Manrope;color:${COLORS.ink};background:#fff;border:2px solid #DBD6CF;border-radius:999px;padding:12px 24px">${t}</span>`)
+        .map((t) => `<span style="font:600 26px Onest;color:${COLORS.ink};background:#fff;border:2px solid #DBD6CF;border-radius:999px;padding:12px 24px">${t}</span>`)
         .join("")}</div>
     </div>
-    <div style="position:absolute;right:84px;bottom:64px;font:600 30px Manrope;color:${COLORS.coralDeep}">my-test.kz</div>
+    <div style="position:absolute;right:84px;bottom:64px;font:600 30px Onest;color:${COLORS.coralDeep}">my-test.kz</div>
   </div>`
 await write(out("apps/web/public/og-image.png"), await png(og, 1200, 630))
 

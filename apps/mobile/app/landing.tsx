@@ -240,7 +240,7 @@ export default function LandingScreen() {
             </View>
             <Text style={[styles.h1, { color: colors.foreground }]}>
               Ваш пробный ЕНТ — в{" "}
-              <Text style={{ fontFamily: fonts.serif, fontStyle: "italic" }}>mytest</Text>
+              <Text style={{ fontFamily: fonts.sansBold }}>mytest</Text>
             </Text>
             <Text style={[styles.p, { color: colors.mutedForeground }]}>
               Пробные тесты в формате экзамена, разбор ошибок и аналитика по предметам.
