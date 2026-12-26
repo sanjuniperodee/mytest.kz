@@ -5,6 +5,7 @@ import { PRACTICE_SESSION_STATUS } from '../tests/session-status';
 import {
   SUSPICIOUS_MIN_ANSWERS,
   SUSPICIOUS_MIN_APPEALS,
+  SUSPICIOUS_MIN_UNHELPFUL,
   suspicionOf,
 } from './domain/suspicious-question';
 
@@ -14,6 +15,7 @@ interface StatsRow {
   answered: number;
   correct: number;
   appeals: number;
+  aiUnhelpful: number;
   optionIds: string[];
   correctIds: string[];
   picks: Record<string, number> | null;
@@ -74,6 +76,7 @@ export class QuestionQualityService {
             accuracy: row.answered > 0 ? row.correct / row.answered : null,
             guessChance,
             appeals: row.appeals,
+            aiUnhelpful: row.aiUnhelpful,
             reasons,
             severity,
             options: question.answerOptions.map((option) => {
@@ -93,7 +96,7 @@ export class QuestionQualityService {
   /**
    * Ответы сверяются с нынешним ключом, а не с сохранённым is_correct: после исправления ключа
    * вопрос сразу уходит из списка. Не ответы — пропуски и варианты, которых у вопроса больше нет.
-   * Жалобы — непогашенные отказом и новее последней правки вопроса.
+   * Жалобы — непогашенные отказом и новее последней правки вопроса; оценки AI-разбора — тоже новее неё.
    */
   private stats(subjectId?: string): Promise<StatsRow[]> {
     return this.prisma.$queryRaw<StatsRow[]>`
@@ -143,6 +146,16 @@ export class QuestionQualityService {
         JOIN keys k ON k.id = qa.question_id
         WHERE qa.status <> 'rejected' AND qa.created_at >= k.updated_at
         GROUP BY qa.question_id
+      ),
+      unhelpful AS (
+        SELECT k.id AS question_id, COUNT(DISTINCT v.user_id)::int AS votes
+        FROM funnel_steps fs
+        JOIN visit_events v ON v.id = fs.visit_id
+        JOIN keys k ON k.id::text = fs.metadata ->> 'questionId'
+        WHERE fs.step = 'ai_explanation_rated'
+          AND fs.metadata ->> 'helpful' = 'no'
+          AND fs.timestamp >= k.updated_at
+        GROUP BY k.id
       )
       SELECT
         k.id,
@@ -150,6 +163,7 @@ export class QuestionQualityService {
         COALESCE(t.answered, 0) AS answered,
         COALESCE(t.correct, 0) AS correct,
         COALESCE(c.appeals, 0) AS appeals,
+        COALESCE(u.votes, 0) AS "aiUnhelpful",
         k.option_ids AS "optionIds",
         k.correct_ids AS "correctIds",
         p.picks
@@ -157,7 +171,9 @@ export class QuestionQualityService {
       LEFT JOIN totals t ON t.question_id = k.id
       LEFT JOIN picks p ON p.question_id = k.id
       LEFT JOIN complaints c ON c.question_id = k.id
+      LEFT JOIN unhelpful u ON u.question_id = k.id
       WHERE t.answered >= ${SUSPICIOUS_MIN_ANSWERS} OR c.appeals >= ${SUSPICIOUS_MIN_APPEALS}
+        OR u.votes >= ${SUSPICIOUS_MIN_UNHELPFUL}
     `;
   }
 }

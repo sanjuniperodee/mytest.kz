@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils"
 import { ENT_MAX, ENT_TOTAL_MAX, totalEntScore } from "@bilimland/shared"
 import type { AdmissionCycle, ChanceProgram, ChanceUniversity } from "@/lib/api/types"
 import { ChanceBadge, ChanceLegend, CutoffTrend, grantsLabel, useT } from "@/components/admission/chance"
+import { ScoreTotal } from "@/components/admission/score-total"
 import { ConversionLink } from "@/components/landing/conversion-link"
 import { loginHref, START_ENT_PATH } from "@/lib/api/login-return"
 
@@ -318,19 +319,8 @@ export default function AdmissionPage() {
                     2
                   </span>
                   <Label>Баллы ЕНТ</Label>
-                  <span
-                    className={cn(
-                      "ml-auto rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums",
-                      total >= 100
-                        ? "bg-success/10 text-success"
-                        : total >= 70
-                          ? "bg-warning/10 text-warning"
-                          : "bg-secondary text-muted-foreground",
-                    )}
-                  >
-                    {total}/{ENT_TOTAL_MAX}
-                  </span>
                 </div>
+                <ScoreTotal total={total} program={programs?.find((p) => p.programId === programId) ?? null} />
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {SCORE_FIELDS.map((f) => {
                     const label =

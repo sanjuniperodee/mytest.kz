@@ -87,9 +87,14 @@ export class StudyRepository {
   }
 
   /** Все ответы ученика по ЕНТ от старых к новым; пропуски — не ответы. */
-  outcomes(userId: string, examTypeId: string): Promise<OutcomeRow[]> {
-    return this.prisma.$queryRaw<OutcomeRow[]>`
+  async outcomes(userId: string, examTypeId: string): Promise<OutcomeRow[]> {
+    return (await this.outcomesByUser([userId], examTypeId)).get(userId) ?? [];
+  }
+
+  async outcomesByUser(userIds: string[], examTypeId: string): Promise<Map<string, OutcomeRow[]>> {
+    const rows = await this.prisma.$queryRaw<Array<OutcomeRow & { userId: string }>>`
       SELECT
+        ts.user_id AS "userId",
         ta.question_id AS "questionId",
         q.topic_id AS "topicId",
         q.subject_id AS "subjectId",
@@ -98,7 +103,7 @@ export class StudyRepository {
       FROM test_answers ta
       JOIN test_sessions ts ON ts.id = ta.session_id
       JOIN questions q ON q.id = ta.question_id
-      WHERE ts.user_id = ${userId}::uuid
+      WHERE ts.user_id = ANY(${userIds}::uuid[])
         AND ts.exam_type_id = ${examTypeId}::uuid
         AND ts.status IN ('completed', 'timed_out', ${PRACTICE_SESSION_STATUS})
         AND ta.is_correct IS NOT NULL
@@ -106,6 +111,13 @@ export class StudyRepository {
         AND COALESCE(ta.answered_at, ts.finished_at) IS NOT NULL
       ORDER BY COALESCE(ta.answered_at, ts.finished_at), ta.id
     `;
+    const byUser = new Map<string, OutcomeRow[]>();
+    for (const { userId, ...outcome } of rows) {
+      const outcomes = byUser.get(userId);
+      if (outcomes) outcomes.push(outcome);
+      else byUser.set(userId, [outcome]);
+    }
+    return byUser;
   }
 
   /** Активные вопросы подборки повторений на языке ученика. */

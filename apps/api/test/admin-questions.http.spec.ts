@@ -318,6 +318,32 @@ const url = process.env.EXAM_TEST_DATABASE_URL;
       });
     });
 
+    it('lists a question whose AI explanation did not help two students, until it is edited', async () => {
+      const [bad, once] = [await newQuestion(), await newQuestion()];
+      const rate = async (questionId: string, userId: string, helpful: 'yes' | 'no') =>
+        db.visitEvent.create({
+          data: {
+            visitorId: userId,
+            userId,
+            landingPath: '/dashboard/mistakes',
+            funnelSteps: { create: { step: 'ai_explanation_rated', metadata: { questionId, helpful } } },
+          },
+        });
+      const [first, second] = [await newUser(), await newUser()];
+      await rate(bad.id, first, 'no');
+      await rate(bad.id, second, 'no');
+      await rate(once.id, first, 'no');
+      await rate(once.id, first, 'no');
+      await rate(once.id, second, 'yes');
+
+      const { items } = await quality.suspicious({});
+      expect(items.map((item) => item.id)).toEqual([bad.id]);
+      expect(items[0]).toMatchObject({ aiUnhelpful: 2, reasons: ['ai_unhelpful'] });
+
+      await questions.updateFull(bad.id, { answerOptions: optionsWithKey(bad, 1) }, adminId);
+      expect((await quality.suspicious({})).total).toBe(0);
+    });
+
     it('judges by the current key, so a corrected question leaves the list', async () => {
       const question = await newQuestion();
       await answer(question, [2, 18, 0, 0]);

@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Share2, Send, Users } from "lucide-react";
+import { Image as ImageIcon, MessageCircle, Share2, Send, Users } from "lucide-react";
+import useSWR from "swr";
+import { ENT_TOTAL_MAX } from "@bilimland/shared";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,24 +16,29 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api/client";
+import type { AdmissionGoalResponse } from "@/lib/api/types";
 import { useUiI18n } from "@/lib/i18n/ui";
+import { renderResultImage, type ResultImage } from "@/lib/share/result-image";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://my-test.kz";
 const INVITE_URL = `${SITE}/probnyy-ent?utm_source=share&utm_medium=result&utm_campaign=friend`;
 
 /**
  * «Поделиться результатом»: пост в сообществе (наполняет ленту живыми результатами,
- * на которые отвечают) и ссылка другу в мессенджер — так приходят новые люди.
+ * на которые отвечают) и картинка или ссылка другу — так приходят новые люди.
  */
 export function ShareResult({
   score,
   maxScore,
   subjectLines,
+  picture,
 }: {
   score: number;
   maxScore: number;
   /** «Математика 30/50» — по предмету. */
   subjectLines: string[];
+  /** Что рисуем на картинке; у экспресса это оценка ЕНТ. */
+  picture: Omit<ResultImage, "lang" | "goal">;
 }) {
   const { locale } = useUiI18n();
   const t = (ru: string, kk: string) => (locale === "kk" ? kk : ru);
@@ -48,6 +55,47 @@ export function ShareResult({
     `Сдал пробный ЕНТ на my-test.kz — ${score}/${maxScore}. Попробуй тоже, это бесплатно:`,
     `my-test.kz-те ҰБТ сынағын тапсырдым — ${score}/${maxScore}. Сен де байқап көр, тегін:`,
   );
+
+  // Тот же ключ, что у шапки результата: запрос не повторяется.
+  const { data: goalData } = useSWR<AdmissionGoalResponse>(
+    picture.maxScore === ENT_TOTAL_MAX ? "/admission/goal" : null,
+  );
+  const goal = goalData?.goal;
+  // Строка, а не объект: картинка перерисовывается только когда меняется то, что на ней.
+  const imageKey = JSON.stringify({
+    ...picture,
+    lang: locale === "kk" ? "kk" : "ru",
+    goal:
+      goal?.requiredScore != null
+        ? { score: goal.requiredScore, label: goal.universityShortName }
+        : null,
+  } satisfies ResultImage);
+  // Картинка готовится заранее: navigator.share работает только сразу после нажатия.
+  const [image, setImage] = useState<{ file: File; url: string } | "failed" | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let stale = false;
+    let url: string | null = null;
+    setImage(null);
+    renderResultImage(JSON.parse(imageKey) as ResultImage).then(
+      (file) => {
+        if (stale) return;
+        url = URL.createObjectURL(file);
+        setImage({ file, url });
+      },
+      (e: unknown) => {
+        if (stale) return;
+        console.error(e);
+        setImage("failed");
+        toast.error(locale === "kk" ? "Суретті жасау мүмкін болмады" : "Не удалось сделать картинку");
+      },
+    );
+    return () => {
+      stale = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [open, imageKey, locale]);
 
   const openDialog = () => {
     setText(defaultText);
@@ -69,16 +117,25 @@ export function ShareResult({
     }
   };
 
-  const shareToFriend = async () => {
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+  const shareImage = async () => {
+    if (!image || image === "failed") return;
+    const data = { files: [image.file], text: `${friendText} ${INVITE_URL}` };
+    if (navigator.canShare?.({ files: data.files })) {
       try {
-        await navigator.share({ text: friendText, url: INVITE_URL });
-        return;
-      } catch {
-        // отменили системное меню — покажем ссылки ниже
+        await navigator.share(data);
+      } catch (e) {
+        // AbortError — человек сам закрыл системное меню.
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        console.error(e);
+        toast.error(t("Не удалось отправить картинку", "Суретті жіберу мүмкін болмады"));
       }
+      return;
     }
-    window.open(`https://wa.me/?text=${encodeURIComponent(`${friendText} ${INVITE_URL}`)}`, "_blank", "noopener");
+    const link = document.createElement("a");
+    link.href = image.url;
+    link.download = image.file.name;
+    link.click();
+    toast.success(t("Картинка скачана — отправь её другу", "Сурет жүктелді — досыңа жібер"));
   };
 
   return (
@@ -93,8 +150,8 @@ export function ShareResult({
             <DialogTitle>{t("Поделиться результатом", "Нәтижемен бөлісу")}</DialogTitle>
             <DialogDescription>
               {t(
-                "Опубликуй в сообществе — сравнишь результат с другими и получишь советы. Или отправь другу.",
-                "Қауымдастықта жарияла — нәтижеңді басқалармен салыстырып, кеңес аласың. Немесе досыңа жібер.",
+                "Опубликуй в сообществе — сравнишь результат с другими и получишь советы. Или отправь другу картинку.",
+                "Қауымдастықта жарияла — нәтижеңді басқалармен салыстырып, кеңес аласың. Немесе досыңа сурет жібер.",
               )}
             </DialogDescription>
           </DialogHeader>
@@ -118,9 +175,27 @@ export function ShareResult({
             </div>
           )}
           <div className="grid gap-2 border-t border-border pt-3 sm:grid-cols-2">
-            <Button type="button" variant="outline" onClick={() => void shareToFriend()}>
-              <Share2 className="size-4" aria-hidden="true" />
-              {t("Отправить другу", "Досыңа жіберу")}
+            <Button
+              type="button"
+              variant="outline"
+              className="sm:col-span-2"
+              disabled={!image || image === "failed"}
+              onClick={() => void shareImage()}
+            >
+              <ImageIcon className="size-4" aria-hidden="true" />
+              {image
+                ? t("Отправить картинку", "Суретті жіберу")
+                : t("Готовим картинку…", "Сурет дайындалуда…")}
+            </Button>
+            <Button asChild variant="outline">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${friendText} ${INVITE_URL}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="size-4" aria-hidden="true" />
+                WhatsApp
+              </a>
             </Button>
             <Button asChild variant="outline">
               <a

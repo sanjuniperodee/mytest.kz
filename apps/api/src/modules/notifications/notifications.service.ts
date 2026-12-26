@@ -13,6 +13,9 @@ import { PrismaService } from '../../database/prisma.service';
 import { REDIS_CLIENT } from '../../database/redis.module';
 import { TelegramBotService } from '../telegram/telegram-bot.service';
 import { TestScorerService } from '../tests/test-scorer.service';
+import { scheduleReviews } from '../study/domain/review-schedule';
+import { studyDay } from '../study/domain/study-day';
+import { StudyRepository } from '../study/infrastructure/study.repository';
 import { MonetizationService } from '../subscriptions/monetization.service';
 import { MailerService } from './channels/mailer.service';
 import { WebPushService } from './channels/web-push.service';
@@ -47,6 +50,7 @@ import {
 
 const FINISHED_SESSION_STATUSES = ['completed', 'timed_out'] as const;
 const GLOBAL_USER_COOLDOWN_HOURS = 24;
+const PRACTICE_DUE_PAGE = 500;
 const ALMATY = 'Asia/Almaty';
 
 /** Everything channel selection and rendering need about a recipient. */
@@ -114,6 +118,7 @@ export class NotificationsService {
     private preferences: NotificationPreferencesService,
     private scorer: TestScorerService,
     private monetization: MonetizationService,
+    private study: StudyRepository,
   ) {}
 
   async ensureDefaultCampaigns() {
@@ -832,6 +837,9 @@ export class NotificationsService {
       case 'free_ent_available':
         candidates = await this.getFreeEntAvailableCandidates(definition, now, limit);
         break;
+      case 'practice_due':
+        candidates = await this.getPracticeDueCandidates(definition, now, limit);
+        break;
       case 'channel_gate_day1':
         candidates = await this.getChannelGateCandidates(definition, now, 24, limit);
         break;
@@ -1183,6 +1191,66 @@ export class NotificationsService {
       user,
       dedupeKey: `free_ent_available:${user.id}:${day}`,
     }));
+  }
+
+  /**
+   * Took a test in the last 30 days, nothing in the last two, and at least one of their mistakes is
+   * due for review today by the schedule of the daily practice.
+   */
+  private async getPracticeDueCandidates(
+    definition: NotificationCampaignDefinition,
+    now: Date,
+    limit: number,
+  ): Promise<NotificationCandidate[]> {
+    const { dailyPractice } = await this.monetization.getConfig();
+    if (dailyPractice.freeQuestions <= 0) return [];
+    const exam = await this.study.entExam();
+    if (!exam) return [];
+    const today = studyDay(now);
+    const due: NotificationCandidate[] = [];
+    // Who has a review due is known only from their answers, so users are read page by page until
+    // there are enough: a fixed first page would hide everyone behind it.
+    for (let skip = 0; due.length < limit; skip += PRACTICE_DUE_PAGE) {
+      const users = await this.prisma.user.findMany({
+        where: {
+          AND: [
+            this.reachable(definition),
+            NOT_CHANNEL_GATED,
+            {
+              testSessions: {
+                some: {
+                  examTypeId: exam.id,
+                  startedAt: { gte: this.addHours(now, -30 * 24) },
+                  status: { in: [...FINISHED_SESSION_STATUSES] },
+                },
+              },
+            },
+            { testSessions: { none: { startedAt: { gte: this.addHours(now, -48) } } } },
+            {
+              notificationDeliveries: {
+                none: {
+                  campaignKey: definition.key,
+                  attemptedAt: { gte: this.addHours(now, -definition.cooldownHours) },
+                },
+              },
+            },
+          ],
+        },
+        select: CANDIDATE_USER_SELECT,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip,
+        take: PRACTICE_DUE_PAGE,
+      });
+      const outcomes = await this.study.outcomesByUser(users.map((user) => user.id), exam.id);
+      for (const user of users) {
+        const reviews = scheduleReviews(outcomes.get(user.id) ?? []);
+        if ([...reviews.values()].some((dueOn) => dueOn <= today)) {
+          due.push({ campaignKey: definition.key, user, dedupeKey: `practice_due:${user.id}:${today}` });
+        }
+      }
+      if (users.length < PRACTICE_DUE_PAGE) break;
+    }
+    return due.slice(0, limit);
   }
 
   /** Calendar date in Almaty as [year, monthIndex, day]. */

@@ -268,6 +268,40 @@ const url = process.env.EXAM_TEST_DATABASE_URL;
     expect(stored.filter((a) => a.selectedIds.length === 1)).toHaveLength(bank.length);
   });
 
+  it('keeps the longest time per question, so a resent answer never doubles or shortens it', async () => {
+    const userId = await newUser();
+    const question = await db.question.findFirstOrThrow({
+      where: { subjectId: subject.math },
+      include: { answerOptions: true },
+    });
+    const session = await db.testSession.create({
+      data: {
+        userId,
+        examTypeId,
+        language: 'ru',
+        totalQuestions: 1,
+        answers: { create: [{ questionId: question.id, selectedIds: [] }] },
+      },
+    });
+    const answer = (secs?: number) =>
+      sessions.submitAnswer(session.id, userId, question.id, [question.answerOptions[0].id], secs);
+    const stored = async () =>
+      (await db.testAnswer.findFirstOrThrow({ where: { sessionId: session.id } })).timeSpentSecs;
+
+    await answer();
+    expect(await stored()).toBeNull();
+    await answer(40);
+    await answer(40);
+    expect(await stored()).toBe(40);
+    await answer(5);
+    await answer();
+    expect(await stored()).toBe(40);
+    await answer(65);
+    expect(await stored()).toBe(65);
+    await answer(1e9);
+    expect(await stored()).toBe(86_400);
+  });
+
   it('never accepts an answer after the test is finished', async () => {
     const userId = await newUser();
     const { sessionId, bank } = await finished(userId, () => 'right');

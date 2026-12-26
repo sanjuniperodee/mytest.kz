@@ -115,6 +115,17 @@ export function ExamPlayer({
     window.scrollTo({ top: 0, behavior: "instant" })
   }, [current.id])
 
+  const { watchQuestion } = exam
+  useEffect(() => {
+    const watch = () => watchQuestion(isBlocked || document.hidden ? null : current.id)
+    watch()
+    document.addEventListener("visibilitychange", watch)
+    return () => {
+      document.removeEventListener("visibilitychange", watch)
+      watchQuestion(null)
+    }
+  }, [watchQuestion, isBlocked, current.id])
+
   const goTo = (index: number) => setActiveIdx(Math.min(total - 1, Math.max(0, index)))
   const showDialog = (dialog: typeof openDialog) => {
     setFailure(null)

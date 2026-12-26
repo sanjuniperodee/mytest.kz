@@ -20,6 +20,7 @@ export function ScoreScale({
   goalLabel,
   surface = "page",
   className,
+  lang,
 }: {
   score: number | null
   /** Балл — оценка по экспрессу. */
@@ -28,9 +29,11 @@ export function ScoreScale({
   goalLabel?: string
   surface?: "page" | "inverse"
   className?: string
+  /** Для страниц со своим переключателем языка; без него — язык интерфейса. */
+  lang?: "ru" | "kk"
 }) {
   const { locale } = useUiI18n()
-  const t = (ru: string, kk: string) => (locale === "kk" ? kk : ru)
+  const t = (ru: string, kk: string) => ((lang ?? locale) === "kk" ? kk : ru)
   const inverse = surface === "inverse"
   const muted = inverse ? "text-background/70" : "text-muted-foreground"
   const gap = score != null && goal != null && goal > score ? goal - score : null

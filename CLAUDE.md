@@ -14,7 +14,6 @@ Bilimland is a Kazakh ENT (Единое Национальное Тестиро�
 - **Admin** (`apps/admin`): Vite + React 18 + Ant Design + TanStack Query + axios.
 - **Mobile** (`apps/mobile`): Expo 54 / React Native 0.81, expo-router, EAS builds.
 - **Shared** (`packages/shared`): framework-agnostic TS — ENT scoring, admission DTOs, validators, i18n types. Imported as `@bilimland/shared`, must be built (`dist/`) before consumers compile.
-- **`apps/old_apps/`**: the **legacy Vite web app** (the LandingV3/V4 + React Router SPA that older docs describe). Kept for reference; not in the active build.
 
 ## Commands
 

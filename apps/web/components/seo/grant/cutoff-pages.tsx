@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight, Calculator, Info, TrendingDown, TrendingUp } from "lucide-react"
 import { AdSlot } from "@/components/ads/ad-slot"
+import { RowFilter } from "@/components/seo/grant/row-filter"
 import { ScoreCheck } from "@/components/seo/grant/score-check"
 import { TopicDiscussion } from "@/components/seo/grant/topic-discussion"
 import { SeoShell } from "@/components/seo/seo-shell"
@@ -20,6 +21,7 @@ import {
   type SeoUniversity,
 } from "@/lib/seo/grant-cutoffs"
 import { GRANT_ROUTES, otherLang } from "@/lib/seo/grant-routes"
+import { programPairKeys, subjectPairOptions } from "@/lib/seo/subject-pairs"
 import { getSiteUrl } from "@/lib/site"
 
 const tx = (lang: SeoLang, ru: string, kk: string) => (lang === "kk" ? kk : ru)
@@ -328,40 +330,56 @@ export function UniversityCutoffsPage({ data, university, lang }: { data: GrantD
             <h2 className="text-2xl font-semibold tracking-tight">
               {tx(lang, `Проходные баллы ${short} по специальностям`, `${short} өту балдары мамандықтар бойынша`)}
             </h2>
-            <div className="mt-5 overflow-x-auto rounded-xl border border-border bg-card">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-secondary/40 text-left text-xs text-muted-foreground">
-                    <th className="px-3 py-3 font-medium sm:px-4">{tx(lang, "Группа образовательных программ", "Білім беру бағдарламаларының тобы")}</th>
-                    <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Проходной", "Өту балы")}</th>
-                    <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, "Средний", "Орташа")}</th>
-                    <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Грантов", "Грант")}</th>
-                    <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, `К ${LATEST_YEAR - 1}`, "Өзгеріс")}</th>
-                    <th className="hidden px-4 py-3 text-right font-medium md:table-cell">{tx(lang, "Сельская квота", "Ауыл квотасы")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {list.map((s) => {
-                    const program = data.getProgramByCode(s.programCode)
-                    if (!program) return null
-                    return (
-                      <tr key={s.programCode} className="transition-colors hover:bg-secondary/30">
-                        <td className="px-3 py-3 sm:px-4">
-                          <Link href={routes.program(program.slug)} className="font-medium hover:underline">
-                            {programName(program, lang)}
-                          </Link>
-                          <span className="ml-2 text-xs text-muted-foreground">{program.code}</span>
-                        </td>
-                        <td className="px-2 py-3 text-right sm:px-3 font-semibold tabular-nums">{s.latest.min}</td>
-                        <td className="hidden px-3 py-3 text-right tabular-nums text-muted-foreground sm:table-cell">{s.latest.avg}</td>
-                        <td className="px-2 py-3 text-right sm:px-3 tabular-nums">{s.latest.grants}</td>
-                        <td className="hidden px-3 py-3 text-right sm:table-cell"><ChangeBadge series={s} lang={lang} /></td>
-                        <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground md:table-cell">{s.latest.ruralMin ?? "—"}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+            <div className="mt-5">
+              <RowFilter
+                label={tx(lang, "Найти специальность", "Мамандықты табу")}
+                emptyText={tx(lang, "Такой специальности нет. Попробуй другое слово или другую пару предметов.", "Мұндай мамандық жоқ. Басқа сөзбен немесе басқа пәндер жұбымен көр.")}
+                foundLabel={tx(lang, "Найдено", "Табылды")}
+                subjects={{
+                  label: tx(lang, "Мои предметы", "Менің пәндерім"),
+                  anyLabel: tx(lang, "Все предметы", "Барлық пәндер"),
+                  options: subjectPairOptions(
+                    list.flatMap((s) => data.getProgramByCode(s.programCode) ?? []),
+                    lang,
+                  ),
+                }}
+              >
+              <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-secondary/40 text-left text-xs text-muted-foreground">
+                      <th className="px-3 py-3 font-medium sm:px-4">{tx(lang, "Группа образовательных программ", "Білім беру бағдарламаларының тобы")}</th>
+                      <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Проходной", "Өту балы")}</th>
+                      <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, "Средний", "Орташа")}</th>
+                      <th className="px-2 py-3 text-right sm:px-3 font-medium">{tx(lang, "Грантов", "Грант")}</th>
+                      <th className="hidden px-3 py-3 text-right font-medium sm:table-cell">{tx(lang, `К ${LATEST_YEAR - 1}`, "Өзгеріс")}</th>
+                      <th className="hidden px-4 py-3 text-right font-medium md:table-cell">{tx(lang, "Сельская квота", "Ауыл квотасы")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {list.map((s) => {
+                      const program = data.getProgramByCode(s.programCode)
+                      if (!program) return null
+                      return (
+                        <tr key={s.programCode} data-filter={`${programName(program, lang)} ${program.code}`} data-pairs={programPairKeys(program).join("|")} className="transition-colors hover:bg-secondary/30">
+                          <td className="px-3 py-3 sm:px-4">
+                            <Link href={routes.program(program.slug)} className="font-medium hover:underline">
+                              {programName(program, lang)}
+                            </Link>
+                            <span className="ml-2 text-xs text-muted-foreground">{program.code}</span>
+                          </td>
+                          <td className="px-2 py-3 text-right sm:px-3 font-semibold tabular-nums">{s.latest.min}</td>
+                          <td className="hidden px-3 py-3 text-right tabular-nums text-muted-foreground sm:table-cell">{s.latest.avg}</td>
+                          <td className="px-2 py-3 text-right sm:px-3 tabular-nums">{s.latest.grants}</td>
+                          <td className="hidden px-3 py-3 text-right sm:table-cell"><ChangeBadge series={s} lang={lang} /></td>
+                          <td className="hidden px-4 py-3 text-right tabular-nums text-muted-foreground md:table-cell">{s.latest.ruralMin ?? "—"}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              </RowFilter>
             </div>
             <SourceNote lang={lang} latestYear={LATEST_YEAR} nextYear={NEXT_YEAR} />
           </div>

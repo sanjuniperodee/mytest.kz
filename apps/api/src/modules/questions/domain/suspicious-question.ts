@@ -3,14 +3,17 @@ export const SUSPICIOUS_MIN_ANSWERS = 20;
 /** Во сколько раз неверный вариант должен обгонять ключ. */
 export const SUSPICIOUS_WRONG_RATIO = 1.5;
 export const SUSPICIOUS_MIN_APPEALS = 2;
+/** Сколько учеников должны отметить, что AI-разбор вопроса не помог. */
+export const SUSPICIOUS_MIN_UNHELPFUL = 2;
 
-export type SuspicionReason = 'below_guess' | 'wrong_option_preferred' | 'appeals';
+export type SuspicionReason = 'below_guess' | 'wrong_option_preferred' | 'appeals' | 'ai_unhelpful';
 
 export interface QuestionAnswerStats {
   type: string;
   answered: number;
   correct: number;
   appeals: number;
+  aiUnhelpful?: number;
   options: Array<{ id: string; isCorrect: boolean; count: number }>;
 }
 
@@ -25,7 +28,8 @@ export function guessChance(type: string, options: number, correct: number): num
 
 /**
  * Почему вопрос похож на ошибочный. Тяжесть складывается из трёх долей (каждая 0–1): насколько
- * неверный вариант обогнал ключ, насколько результат хуже угадывания и сколько жалоб.
+ * неверный вариант обогнал ключ, насколько результат хуже угадывания и сколько жалоб. Плохой
+ * AI-разбор — слабый признак: он добавляет вопрос в список, но не поднимает над остальными.
  */
 export function suspicionOf(stats: QuestionAnswerStats): {
   reasons: SuspicionReason[];
@@ -59,5 +63,6 @@ export function suspicionOf(stats: QuestionAnswerStats): {
     reasons.push('appeals');
     severity += Math.min(stats.appeals, 5) / 5;
   }
+  if ((stats.aiUnhelpful ?? 0) >= SUSPICIOUS_MIN_UNHELPFUL) reasons.push('ai_unhelpful');
   return { reasons, severity, guessChance: chance };
 }

@@ -22,7 +22,7 @@ export interface Question {
   topic?: { id: string; name: unknown };
 }
 
-export type SuspicionReason = 'below_guess' | 'wrong_option_preferred' | 'appeals';
+export type SuspicionReason = 'below_guess' | 'wrong_option_preferred' | 'appeals' | 'ai_unhelpful';
 
 export type SuspiciousQuestion = {
   id: string;
@@ -36,6 +36,7 @@ export type SuspiciousQuestion = {
   accuracy: number | null;
   guessChance: number;
   appeals: number;
+  aiUnhelpful: number;
   reasons: SuspicionReason[];
   options: Array<AnswerOption & { count: number; share: number }>;
 };

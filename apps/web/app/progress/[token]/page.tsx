@@ -2,12 +2,14 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { headers } from "next/headers"
 import type { ReactNode } from "react"
-import { ArrowRight, CalendarCheck, Lock, Target, TrendingUp } from "lucide-react"
-import type { BillingPlanDto, ParentReportDto, ParentReportLang } from "@bilimland/shared"
+import { ArrowRight, CalendarCheck, Lock, TrendingUp } from "lucide-react"
+import type { ParentReportDto, ParentReportLang } from "@bilimland/shared"
 import { Logo } from "@/components/landing/logo"
+import { PlanComparison } from "@/components/parent-report/plan-comparison"
 import { ParentReportCtaLink, ParentReportViewBeacon } from "@/components/parent-report/report-tracking"
+import { ScoreScale } from "@/components/score/score-scale"
 import { clientIpFromNginx } from "@/lib/client-ip"
-import { fetchParentReport, fetchPlansForParents } from "@/lib/parent-report-server"
+import { fetchOfferForParents, fetchParentReport, type ParentOffer } from "@/lib/parent-report-server"
 import { cn } from "@/lib/utils"
 
 /**
@@ -86,9 +88,9 @@ export default async function ParentReportPage({
   // IP родителя для лимита запросов в API: только то, что записал nginx (lib/client-ip.ts).
   const clientIp = clientIpFromNginx(requestHeaders)
 
-  const [result, plans] = await Promise.all([
+  const [result, offer] = await Promise.all([
     fetchParentReport(token, lang, clientIp),
-    fetchPlansForParents(lang),
+    fetchOfferForParents(lang),
   ])
 
   return (
@@ -121,7 +123,7 @@ export default async function ParentReportPage({
         {result.status === "ok" ? (
           <>
             {!preview && <ParentReportViewBeacon lang={lang} />}
-            <Report report={result.report} plans={plans} lang={lang} t={t} />
+            <Report report={result.report} offer={offer} lang={lang} t={t} />
           </>
         ) : (
           <section className="rounded-2xl border border-border bg-card p-6 text-center sm:p-8">
@@ -148,23 +150,22 @@ export default async function ParentReportPage({
 
 function Report({
   report,
-  plans,
+  offer,
   lang,
   t,
 }: {
   report: ParentReportDto
-  plans: BillingPlanDto[]
+  offer: ParentOffer
   lang: ParentReportLang
   t: Copy
 }) {
   const name = report.studentFirstName
   const { fullEnt, goal, weakSubjects } = report
-  const points = (n: number) => (lang === "kk" ? `${n} балл` : `${n} ${ruPlural(n, ["балл", "балла", "баллов"])}`)
   const topWeak = weakSubjects?.items[0]?.name ?? null
 
   return (
     <>
-      {/* Главное: кто, когда, четыре цифры */}
+      {/* Главное: кто, когда, где ученик на шкале и сколько до цели */}
       <section className="rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6" aria-labelledby="report-title">
         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {t("Отчёт о подготовке к ЕНТ", "ҰБТ-ға дайындық есебі")}
@@ -181,13 +182,48 @@ function Report({
           )}
         </p>
 
-        <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
-          <Metric
-            label={t("Последний полный ЕНТ", "Соңғы толық ҰБТ")}
-            value={fullEnt.latest ? String(fullEnt.latest.score) : "—"}
-            suffix={fullEnt.latest ? `/${fullEnt.maxScore}` : undefined}
-            hint={fullEnt.latest ? formatDate(fullEnt.latest.date, lang) : undefined}
+        <div className="mt-5">
+          {fullEnt.latest ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {t("Последний полный ЕНТ", "Соңғы толық ҰБТ")}, {formatDate(fullEnt.latest.date, lang)}
+              </p>
+              <p className="mt-1 text-6xl leading-none font-semibold tracking-tight">
+                {fullEnt.latest.score}
+                <span className="text-2xl font-normal text-muted-foreground"> {t(`из ${fullEnt.maxScore}`, `/ ${fullEnt.maxScore}`)}</span>
+              </p>
+            </>
+          ) : (
+            <p className="text-xl font-semibold tracking-tight">
+              {t("Полного пробного ЕНТ ещё не было", "Толық ҰБТ сынағы әлі тапсырылмаған")}
+            </p>
+          )}
+          <ScoreScale
+            className="mt-3"
+            lang={lang}
+            score={fullEnt.latest?.score ?? null}
+            goal={goal?.requiredScore}
+            goalLabel={t("грант", "грант")}
           />
+          {goal ? (
+            <div className="mt-4">
+              <p className="text-base font-medium">{goalStatus(goal, fullEnt.latest?.score ?? null, lang, t)}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {goal.university} · {goal.programCode} {goal.program}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+              {t(
+                "Вуз и специальность пока не выбраны. Когда ученик выберет их в кабинете, здесь появится, сколько баллов не хватает до гранта.",
+                "ЖОО мен мамандық әлі таңдалмаған. Оқушы оларды кабинетте таңдағанда, мұнда грантқа қанша балл жетпейтіні көрсетіледі.",
+              )}
+            </p>
+          )}
+        </div>
+
+        {fullEnt.count > 0 ? (
+          <dl className="mt-5 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border bg-border">
           <Metric
             label={t("Лучший результат", "Ең жақсы нәтиже")}
             value={fullEnt.best ? String(fullEnt.best.score) : "—"}
@@ -209,13 +245,12 @@ function Report({
             value={String(report.testsLast7Days)}
             hint={t(`всего полных ЕНТ: ${fullEnt.count}`, `барлық толық ҰБТ: ${fullEnt.count}`)}
           />
-        </dl>
-
-        {fullEnt.count === 0 && (
+          </dl>
+        ) : (
           <p className="mt-4 rounded-lg bg-muted/60 px-3 py-2.5 text-sm leading-relaxed text-muted-foreground">
             {t(
-              "Полный пробный ЕНТ (120 заданий, 140 баллов) ещё не сдан — итоговые цифры появятся после него. Короткие тесты показаны ниже, но в общий балл не входят.",
-              "Толық ҰБТ сынағы (120 тапсырма, 140 балл) әлі тапсырылмаған — қорытынды сандар содан кейін шығады. Қысқа тесттер төменде көрсетілген, бірақ жалпы балға кірмейді.",
+              `Балл появится после полного пробного ЕНТ (120 заданий, 140 баллов); короткие тесты в него не входят. Тестов за 7 дней: ${report.testsLast7Days}.`,
+              `Балл толық ҰБТ сынағынан (120 тапсырма, 140 балл) кейін шығады; қысқа тесттер оған кірмейді. 7 күндегі тест саны: ${report.testsLast7Days}.`,
             )}
           </p>
         )}
@@ -226,71 +261,6 @@ function Report({
           <TrendBars series={fullEnt.series} max={fullEnt.maxScore} goal={goal?.requiredScore ?? null} lang={lang} t={t} />
         </Card>
       )}
-
-      <Card icon={<Target className="size-4" />} title={t("Цель поступления", "Түсу мақсаты")}>
-        {goal ? (
-          <div className="space-y-3">
-            <div>
-              <p className="font-medium leading-snug">{goal.university}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                {goal.programCode} · {goal.program}
-              </p>
-            </div>
-            {goal.requiredScore != null ? (
-              <>
-                <p className="text-sm">
-                  {goal.admissionYear
-                    ? t(`Проходной балл на грант (ЕНТ ${goal.admissionYear}): `, `Грантқа өту балы (ҰБТ ${goal.admissionYear}): `)
-                    : t("Проходной балл на грант: ", "Грантқа өту балы: ")}
-                  <span className="font-semibold tabular-nums">{goal.requiredScore}</span>
-                </p>
-                {goal.currentScore != null && (
-                  <div
-                    className="h-2 overflow-hidden rounded-full bg-muted"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={goal.requiredScore}
-                    aria-valuenow={Math.min(goal.currentScore, goal.requiredScore)}
-                    aria-label={t("Путь к цели", "Мақсатқа дейінгі жол")}
-                  >
-                    <div
-                      className={cn("h-full rounded-full", goal.gap === 0 ? "bg-success" : "bg-accent")}
-                      style={{ width: `${Math.min(100, Math.round((goal.currentScore / Math.max(1, goal.requiredScore)) * 100))}%` }}
-                    />
-                  </div>
-                )}
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  {goal.currentScore == null
-                    ? t(
-                        "Чтобы сравнить с целью, нужен хотя бы один полный пробный ЕНТ.",
-                        "Мақсатпен салыстыру үшін кемінде бір толық ҰБТ сынағы керек.",
-                      )
-                    : goal.gap && goal.gap > 0
-                      ? t(
-                          `Лучший результат — ${goal.currentScore}. До цели не хватает ${points(goal.gap)}.`,
-                          `Ең жақсы нәтиже — ${goal.currentScore}. Мақсатқа ${points(goal.gap)} жетпейді.`,
-                        )
-                      : t(
-                          `Лучший результат — ${goal.currentScore}: уже на уровне проходного. Важно удержать его на экзамене.`,
-                          `Ең жақсы нәтиже — ${goal.currentScore}: өту балы деңгейінде. Емтиханда осы деңгейді сақтау маңызды.`,
-                        )}
-                </p>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {t("Проходной балл по этой цели пока не опубликован.", "Бұл мақсат бойынша өту балы әлі жарияланбаған.")}
-              </p>
-            )}
-          </div>
-        ) : (
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {t(
-              "Вуз и специальность пока не выбраны. Когда ученик выберет их в кабинете, здесь появится, сколько баллов не хватает до гранта.",
-              "ЖОО мен мамандық әлі таңдалмаған. Оқушы оларды кабинетте таңдағанда, мұнда грантқа қанша балл жетпейтіні көрсетіледі.",
-            )}
-          </p>
-        )}
-      </Card>
 
       {weakSubjects && (
         <Card
@@ -356,7 +326,7 @@ function Report({
         )}
       </Card>
 
-      <WhatYouCanDo report={report} plans={plans} lang={lang} t={t} topWeak={topWeak} />
+      <WhatYouCanDo report={report} offer={offer} lang={lang} t={t} topWeak={topWeak} />
 
       <footer className="px-1 pt-2 text-xs leading-relaxed text-muted-foreground">
         <p className="flex gap-2">
@@ -381,20 +351,46 @@ function Report({
   )
 }
 
+function goalStatus(
+  goal: NonNullable<ParentReportDto["goal"]>,
+  latest: number | null,
+  lang: ParentReportLang,
+  t: Copy,
+) {
+  const required = goal.requiredScore
+  if (required == null) {
+    return t("Проходной балл по этой цели пока не опубликован.", "Бұл мақсат бойынша өту балы әлі жарияланбаған.")
+  }
+  const year = goal.admissionYear
+  const cutoff = year
+    ? t(`проходной на грант по ЕНТ ${year} — ${required}`, `ҰБТ ${year} бойынша грантқа өту балы — ${required}`)
+    : t(`проходной на грант — ${required}`, `грантқа өту балы — ${required}`)
+  if (latest == null) return t(`Цель: ${cutoff}.`, `Мақсат: ${cutoff}.`)
+  const gap = required - latest
+  if (gap <= 0) {
+    return t(
+      `Последний результат — на уровне гранта: ${cutoff}.`,
+      `Соңғы нәтиже грант деңгейінде: ${cutoff}.`,
+    )
+  }
+  const points = lang === "kk" ? `${gap} балл` : `${gap} ${ruPlural(gap, ["балл", "балла", "баллов"])}`
+  return t(`До гранта не хватает ${points}: ${cutoff}.`, `Грантқа ${points} жетпейді: ${cutoff}.`)
+}
+
 function WhatYouCanDo({
   report,
-  plans,
+  offer,
   lang,
   t,
   topWeak,
 }: {
   report: ParentReportDto
-  plans: BillingPlanDto[]
+  offer: ParentOffer
   lang: ParentReportLang
   t: Copy
   topWeak: string | null
 }) {
-  const priceLine = plans
+  const priceLine = offer.plans
     .slice(0, 4)
     .map((plan) => `${plan.name} — ${formatKzt(plan.priceKzt)}`)
     .join(" · ")
@@ -419,7 +415,7 @@ function WhatYouCanDo({
             "Тұрақтылық маңызды: аптасына 2–3 толық сынақ және әр сынақтан кейін қателерді талдау.",
           )}
         </Tip>
-        {report.plan.active ? (
+        {report.plan.active && (
           <Tip>
             {report.plan.until
               ? t(
@@ -431,22 +427,29 @@ function WhatYouCanDo({
                   "Ақылы қолжетімділік ашық: қателерді талдау, әлсіз тақырыптарды жаттықтыру және сынақтар.",
                 )}
           </Tip>
-        ) : (
-          <Tip>
-            {t(
-              "Платный доступ открывает разбор каждой ошибки, тренировку слабых тем и дополнительные пробные. Без автопродления.",
-              "Ақылы қолжетімділік әр қатенің талдауын, әлсіз тақырыптарды жаттықтыруды және қосымша сынақтарды ашады. Автоматты түрде ұзартылмайды.",
-            )}
-            {priceLine && <span className="mt-1 block font-medium tabular-nums">{priceLine}</span>}
-          </Tip>
         )}
         <Tip>
           {t(
-            "Оплатить можно с вашего Kaspi: ученик выбирает тариф в кабинете, в поле «Кто платит?» отмечает «Родитель» и вводит ваш номер. Счёт придёт в Kaspi → «Платежи» → «Счета на оплату», доступ откроется сразу после оплаты.",
-            "Kaspi арқылы өзіңіз төлей аласыз: оқушы кабинетте тарифті таңдап, «Кім төлейді?» жолында «Ата-ана» деп белгілеп, нөміріңізді енгізеді. Шот Kaspi → «Төлемдер» → «Төлемге арналған шоттар» бөліміне келеді, қолжетімділік төлемнен кейін бірден ашылады.",
+            "Оплатить можно с вашего Kaspi: скажите ребёнку, что готовы, — он выбирает тариф в кабинете, в поле «Кто платит?» отмечает «Родитель» и вводит ваш номер. Счёт придёт в Kaspi → «Платежи» → «Счета на оплату», доступ откроется сразу после оплаты.",
+            "Kaspi арқылы өзіңіз төлей аласыз: дайын екеніңізді балаңызға айтыңыз — ол кабинетте тарифті таңдап, «Кім төлейді?» жолында «Ата-ана» деп белгілеп, нөміріңізді енгізеді. Шот Kaspi → «Төлемдер» → «Төлемге арналған шоттар» бөліміне келеді, қолжетімділік төлемнен кейін бірден ашылады.",
           )}
         </Tip>
       </ul>
+
+      {!report.plan.active && (
+        <div className="mt-5">
+          <h3 className="text-sm font-semibold">{t("Что меняется с тарифом", "Тарифпен не өзгереді")}</h3>
+          <PlanComparison offer={offer} t={t} />
+          <p className="mt-3 text-sm leading-relaxed">
+            {priceLine ? (
+              <span className="block font-medium tabular-nums">{priceLine}</span>
+            ) : (
+              <span className="block">{t("Цены и условия — на странице тарифов.", "Бағалар мен шарттар тарифтер бетінде.")}</span>
+            )}
+            <span className="text-muted-foreground">{t("Без автопродления.", "Автоматты түрде ұзартылмайды.")}</span>
+          </p>
+        </div>
+      )}
 
       <ParentReportCtaLink
         href="/payment"
@@ -456,12 +459,6 @@ function WhatYouCanDo({
         {t("Поддержать подготовку", "Дайындыққа қолдау көрсету")}
         <ArrowRight className="size-4" aria-hidden />
       </ParentReportCtaLink>
-      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        {t(
-          "Ответить ученику через этот отчёт нельзя — мы не знаем ваш номер. Просто скажите ребёнку, что готовы оплатить, и счёт придёт вам в Kaspi.",
-          "Бұл есеп арқылы оқушыға жауап беру мүмкін емес — біз сіздің нөміріңізді білмейміз. Балаңызға төлеуге дайын екеніңізді айтыңыз — шот сізге Kaspi-ге келеді.",
-        )}
-      </p>
     </section>
   )
 }
