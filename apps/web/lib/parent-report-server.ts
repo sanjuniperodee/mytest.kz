@@ -1,4 +1,4 @@
-import type { BillingPlanDto, ParentReportDto, ParentReportLang } from "@bilimland/shared"
+import type { BillingPlanDto, ParentReportDto, ParentReportLang, PublicMonetizationConfig } from "@bilimland/shared"
 
 /**
  * Отчёт для родителей — только для серверных компонентов. Токен из ссылки уходит в API
@@ -36,17 +36,27 @@ export async function fetchParentReport(
   }
 }
 
-/** Тарифы в продаже на языке отчёта; пустой список, если API недоступен. */
-export async function fetchPlansForParents(lang: ParentReportLang): Promise<BillingPlanDto[]> {
+/** Тарифы и бесплатный доступ. Поля необязательны: API перезапускается отдельно от веба. */
+export type ParentOffer = Partial<Pick<PublicMonetizationConfig, "freeTier" | "dailyPractice" | "premiumFeatures">> & {
+  plans: BillingPlanDto[]
+}
+
+/** Условия на языке отчёта; без тарифов и лимитов, если API недоступен. */
+export async function fetchOfferForParents(lang: ParentReportLang): Promise<ParentOffer> {
   try {
     const res = await fetch(`${apiInternalOrigin()}/api/v1/public/monetization?lang=${lang}`, {
       next: { revalidate: 300 },
       signal: AbortSignal.timeout(2500),
     })
-    if (!res.ok) return []
-    const data = (await res.json()) as { plans?: BillingPlanDto[] }
-    return Array.isArray(data.plans) ? data.plans.filter((p) => p && p.priceKzt > 0) : []
+    if (!res.ok) return { plans: [] }
+    const data = (await res.json()) as Partial<ParentOffer>
+    return { ...data, plans: Array.isArray(data.plans) ? data.plans.filter((p) => p && p.priceKzt > 0) : [] }
   } catch {
-    return []
+    return { plans: [] }
   }
+}
+
+/** Только тарифы — для страницы оплаты по ссылке. */
+export async function fetchPlansForParents(lang: ParentReportLang): Promise<BillingPlanDto[]> {
+  return (await fetchOfferForParents(lang)).plans
 }

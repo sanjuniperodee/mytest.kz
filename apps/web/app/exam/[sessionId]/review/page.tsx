@@ -297,8 +297,14 @@ export default function ReviewPage({
               }
               footer={
                 <>
-                  {/* Делимся реальным результатом попытки (у экспресса — из 32), а не оценкой. */}
+                  {/* В тексте — реальный результат попытки (у экспресса из 32); на картинке — тот же балл, что на экране. */}
                   <ShareResult
+                    picture={{
+                      score: displayScore,
+                      maxScore: displayMax,
+                      estimated: entEstimate !== null,
+                      subjects: subjectPoints,
+                    }}
                     score={rawScore}
                     maxScore={rawMax}
                     subjectLines={sections
